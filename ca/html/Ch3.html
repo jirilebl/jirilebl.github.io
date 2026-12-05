@@ -12,6 +12,9 @@
 <link rel="prev" href="Ch2.html" title="2i \\ Holomorphic and Analytic Functions ‣ Guide to Cultivating Complex Analysis">
 <link rel="next" href="Ch4.html" title="4i \\ The Logarithm and Cauchy ‣ Guide to Cultivating Complex Analysis">
 <link rel="bibliography" href="bib.html" title="Further Reading ‣ Guide to Cultivating Complex Analysis">
+<link rel="index" href="idx.html" title="Index ‣ Guide to Cultivating Complex Analysis">
+<link rel="glossary" href="glo.main.html" title="List of Notation ‣ Guide to Cultivating Complex Analysis">
+<meta name="keywords" lang="en" content="Cartan’s uniqueness theorem, Cauchy estimates, Cauchy integral formula, Cauchy kernel, Cauchy transform, Cauchy–Goursat theorem, Cauchy’s theorem, Jacobian conjecture, Liouville’s theorem, ML-estimate, Morera’s theorem, Poincaré lemma, Schwarz–Pick lemma, Schwarz’s lemma, antiderivative, chain, chains, closed path, contour integral, converges, convex, curve integral, cycle, derivatives, disc, entire holomorphic function, equivalent chains, exponential order, for derivatives, for polynomials, fundamental theorem of algebra, fundamental theorem of calculus, holomorphic functions, holomorphic primitive, irrotational vector field, line integral, line integrals, maximum modulus principle, maximum principle, minimum modulus principle, path, path in , path integral, piecewise-, polygonal, positive chain, primitive, reparametrization of paths, segment, simple closed path, star-like, star-like domains, supremum norm, triangle, triangle inequality, uniform norm, uniformly on compact subsets, zero chain">
 </head>
 <body>
 <div class="ltx_page_main">
@@ -20,7 +23,7 @@
 </div></header>
 <div class="ltx_page_content">
 <section class="ltx_chapter">
-<h1 class="ltx_title ltx_align_right ltx_font_bold ltx_title_chapter" style="font-size:298%;">3<span class="ltx_text ltx_font_medium ltx_font_italic">i</span> <span class="ltx_text" style="--ltx-fg-color:#808080;">\\</span> Line Integrals and Rudimentary Cauchy Theorems</h1>
+<h1 class="ltx_title ltx_align_right ltx_font_bold ltx_title_chapter" style="font-size:207%;">3<span class="ltx_text ltx_font_medium ltx_font_italic">i</span>  <span class="ltx_text" style="--ltx-fg-color:#808080;">\\</span>  Line Integrals and Rudimentary Cauchy Theorems</h1>
 
 <div id="p1" class="ltx_para">
 <blockquote class="ltx_quote">
@@ -40,17 +43,17 @@
 <p class="ltx_p">A <em class="ltx_emph ltx_font_italic">piecewise-<math id="S1.Thmthm1.p1.m1" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math> path</em> or a <em class="ltx_emph ltx_font_italic">path</em> for short
 is
 a continuous complex-valued piecewise continuously
-differentiable function <math id="S1.Thmthm1.p1.m2" class="ltx_Math" alttext="\gamma\colon[a,b]\to{\mathbb{C}}" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math>
-such that <math id="S1.Thmthm1.p1.m3" class="ltx_Math" alttext="\gamma^{\prime}(t)" display="inline"><mrow><msup><mi>γ</mi><mo>′</mo></msup><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></math> and all its one-sided limits are never
-<math id="S1.Thmthm1.p1.m4" class="ltx_Math" alttext="0" display="inline"><mn>0</mn></math>.<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">1</sup>
+differentiable function <math id="S1.Thmthm1.p1.m3" class="ltx_Math" alttext="\gamma\colon[a,b]\to{\mathbb{C}}" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math>
+such that <math id="S1.Thmthm1.p1.m4" class="ltx_Math" alttext="\gamma^{\prime}(t)" display="inline"><mrow><msup><mi>γ</mi><mo>′</mo></msup><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></math> and all its one-sided limits are never
+<math id="S1.Thmthm1.p1.m5" class="ltx_Math" alttext="0" display="inline"><mn>0</mn></math>.<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">1</sup>
                   <span class="ltx_tag ltx_tag_note">1</span>
                   
                   
                   
                 Some authors do not require the derivative to be nonzero.</span></span></span>
-A path <math id="S1.Thmthm1.p1.m5" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math> is <em class="ltx_emph ltx_font_italic">closed</em> if <math id="S1.Thmthm1.p1.m6" class="ltx_Math" alttext="\gamma(a)=\gamma(b)" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.
-A path <math id="S1.Thmthm1.p1.m7" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math> is <em class="ltx_emph ltx_font_italic">simple closed</em>
-if <math id="S1.Thmthm1.p1.m8" class="ltx_Math" alttext="\gamma(a)=\gamma(b)" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math> and <math id="S1.Thmthm1.p1.m9" class="ltx_Math" alttext="\gamma|_{(a,b]}" display="inline"><msub><mrow><mi>γ</mi><mo stretchy="false">|</mo></mrow><mrow><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></msub></math> is injective.</p>
+A path <math id="S1.Thmthm1.p1.m6" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math> is <em class="ltx_emph ltx_font_italic">closed</em> if <math id="S1.Thmthm1.p1.m7" class="ltx_Math" alttext="\gamma(a)=\gamma(b)" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.
+A path <math id="S1.Thmthm1.p1.m8" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math> is <em class="ltx_emph ltx_font_italic">simple closed</em>
+if <math id="S1.Thmthm1.p1.m9" class="ltx_Math" alttext="\gamma(a)=\gamma(b)" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math> and <math id="S1.Thmthm1.p1.m10" class="ltx_Math" alttext="\gamma|_{(a,b]}" display="inline"><msub><mrow><mi>γ</mi><mo stretchy="false">|</mo></mrow><mrow><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></msub></math> is injective.</p>
 </div>
 </div>
 <div id="S1.SS1.p1" class="ltx_para">
@@ -82,18 +85,18 @@ discontinuities just a little later with “chains.”</p>
 <div id="S1.SS1.p2" class="ltx_para">
 <p class="ltx_p">When we say that <math id="S1.SS1.p2.m1" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math> is a path in <math id="S1.SS1.p2.m2" class="ltx_Math" alttext="U\subset{\mathbb{C}}" display="inline"><mrow><mi>U</mi><mo>⊂</mo><mi>ℂ</mi></mrow></math>,
 we mean that
-<math id="S1.SS1.p2.m3" class="ltx_Math" alttext="\gamma\colon[a,b]\to U" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>U</mi></mrow></mrow></math> is a path. Another common abuse of notation we
-will freely and shamelessly commit is that if we refer to <math id="S1.SS1.p2.m4" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math>
-as if it were a set, we mean the image <math id="S1.SS1.p2.m5" class="ltx_Math" alttext="\gamma\bigl([a,b]\bigr)" display="inline"><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo maxsize="1.200em" minsize="1.200em">(</mo><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo maxsize="1.200em" minsize="1.200em">)</mo></mrow></mrow></math>.
+<math id="S1.SS1.p2.m4" class="ltx_Math" alttext="\gamma\colon[a,b]\to U" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>U</mi></mrow></mrow></math> is a path. Another common abuse of notation we
+will freely and shamelessly commit is that if we refer to <math id="S1.SS1.p2.m5" class="ltx_Math" alttext="\gamma" display="inline"><mi>γ</mi></math>
+as if it were a set, we mean the image <math id="S1.SS1.p2.m6" class="ltx_Math" alttext="\gamma\bigl([a,b]\bigr)" display="inline"><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo maxsize="1.200em" minsize="1.200em">(</mo><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo maxsize="1.200em" minsize="1.200em">)</mo></mrow></mrow></math>.
 Nowhere<span id="footnote2" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">2</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">2</sup>
                 <span class="ltx_tag ltx_tag_note">2</span>
                 
                 
                 
               That’s not strictly true, we will need it in an optional
-section.</span></span></span> will we really use or need that <math id="S1.SS1.p2.m6" class="ltx_Math" alttext="\gamma^{\prime}" display="inline"><msup><mi>γ</mi><mo>′</mo></msup></math> is never zero,
+section.</span></span></span> will we really use or need that <math id="S1.SS1.p2.m7" class="ltx_Math" alttext="\gamma^{\prime}" display="inline"><msup><mi>γ</mi><mo>′</mo></msup></math> is never zero,
 but leaving that off would allow some paths that one would generally not
-wish to call piecewise-<math id="S1.SS1.p2.m7" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math>,
+wish to call piecewise-<math id="S1.SS1.p2.m8" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math>,
 as you will see in the exercises.</p>
 </div>
 <div id="S1.Thmthm2" class="ltx_theorem ltx_theorem_example">
@@ -144,7 +147,8 @@ we define the <em class="ltx_emph ltx_font_italic">line integral</em><span id="f
                 This integral is also called
 a <em class="ltx_emph ltx_font_italic">path integral</em>,
 a <em class="ltx_emph ltx_font_italic">curve integral</em>, or
-a <em class="ltx_emph ltx_font_italic">contour integral</em>.</span></span></span></p>
+a <em class="ltx_emph ltx_font_italic">contour integral</em>.</span></span></span>
+</p>
 <table id="Ex3" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -440,7 +444,8 @@ and consider any parametrization going counterclockwise
 when integrating over it, without explicitly giving the parametrization.
 For instance, given a disc <math id="S1.SS2.p6.m2" class="ltx_Math" alttext="\Delta_{r}(p)" display="inline"><mrow><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow></math>, we parametrize
 the boundary <math id="S1.SS2.p6.m3" class="ltx_Math" alttext="\partial\Delta_{r}(p)" display="inline"><mrow><mrow><mo>∂</mo><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub></mrow><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow></math> by
-<math id="S1.SS2.p6.m4" class="ltx_Math" alttext="\gamma\colon[0,2\pi]\to{\mathbb{C}}" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>,</mo><mrow><mn>2</mn><mo>⁢</mo><mi>π</mi></mrow><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math> given by <math id="S1.SS2.p6.m5" class="ltx_Math" alttext="\gamma(t)=p+re^{it}" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>p</mi><mo>+</mo><mrow><mi>r</mi><mo>⁢</mo><msup><mi>e</mi><mrow><mi>i</mi><mo>⁢</mo><mi>t</mi></mrow></msup></mrow></mrow></mrow></math>, and then we write</p>
+<math id="S1.SS2.p6.m4" class="ltx_Math" alttext="\gamma\colon[0,2\pi]\to{\mathbb{C}}" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>,</mo><mrow><mn>2</mn><mo>⁢</mo><mi>π</mi></mrow><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math> given by <math id="S1.SS2.p6.m5" class="ltx_Math" alttext="\gamma(t)=p+re^{it}" display="inline"><mrow><mrow><mi>γ</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>p</mi><mo>+</mo><mrow><mi>r</mi><mo>⁢</mo><msup><mi>e</mi><mrow><mi>i</mi><mo>⁢</mo><mi>t</mi></mrow></msup></mrow></mrow></mrow></math>, and then we write
+</p>
 <table id="Ex12" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -522,7 +527,8 @@ apply the chain rule,
 <p class="ltx_p">We can also integrate with respect to arclength, the <math id="S1.SS3.p1.m1" class="ltx_Math" alttext="ds" display="inline"><mrow><mo rspace="0em">𝑑</mo><mi>s</mi></mrow></math> from calculus.
 We will write <math id="S1.SS3.p1.m2" class="ltx_Math" alttext="ds" display="inline"><mrow><mo rspace="0em">𝑑</mo><mi>s</mi></mrow></math> as <math id="S1.SS3.p1.m3" class="ltx_Math" alttext="\lvert{dz}\rvert" display="inline"><mrow><mo stretchy="false">|</mo><mrow><mo lspace="0em" rspace="0em">𝑑</mo><mi>z</mi></mrow><mo stretchy="false">|</mo></mrow></math>. For an <math id="S1.SS3.p1.m4" class="ltx_Math" alttext="f" display="inline"><mi>f</mi></math> continuous on
 a piecewise-<math id="S1.SS3.p1.m5" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math> path <math id="S1.SS3.p1.m6" class="ltx_Math" alttext="\gamma\colon[a,b]\to{\mathbb{C}}" display="inline"><mrow><mi>γ</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">]</mo></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math>,
-we define</p>
+we define
+</p>
 <table id="Ex16" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -633,7 +639,8 @@ on both paths:</p>
 <td class="ltx_eqn_cell ltx_eqn_center_padright"></td></tr></tbody>
 </table>
 <p class="ltx_p">where <math id="S1.Thmthm9.p1.m2" class="ltx_Math" alttext="a_{1},\ldots,a_{n}\in{\mathbb{Z}}" display="inline"><mrow><mrow><msub><mi>a</mi><mn>1</mn></msub><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><msub><mi>a</mi><mi>n</mi></msub></mrow><mo>∈</mo><mi>ℤ</mi></mrow></math> and <math id="S1.Thmthm9.p1.m3" class="ltx_Math" alttext="\gamma_{1},\ldots,\gamma_{n}" display="inline"><mrow><msub><mi>γ</mi><mn>1</mn></msub><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><msub><mi>γ</mi><mi>n</mi></msub></mrow></math>
-are piecewise-<math id="S1.Thmthm9.p1.m4" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math> paths in <math id="S1.Thmthm9.p1.m5" class="ltx_Math" alttext="U" display="inline"><mi>U</mi></math>. We integrate over <math id="S1.Thmthm9.p1.m6" class="ltx_Math" alttext="\Gamma" display="inline"><mi mathvariant="normal">Γ</mi></math> as</p>
+are piecewise-<math id="S1.Thmthm9.p1.m4" class="ltx_Math" alttext="C^{1}" display="inline"><msup><mi>C</mi><mn>1</mn></msup></math> paths in <math id="S1.Thmthm9.p1.m5" class="ltx_Math" alttext="U" display="inline"><mi>U</mi></math>. We integrate over <math id="S1.Thmthm9.p1.m6" class="ltx_Math" alttext="\Gamma" display="inline"><mi mathvariant="normal">Γ</mi></math> as
+</p>
 <table id="Ex22" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -2617,7 +2624,8 @@ complex analysis.<span id="footnote13" class="ltx_note ltx_role_footnote"><sup c
 </div>
 <div id="S3.SS4.p2" class="ltx_para">
 <p class="ltx_p">For a set <math id="S3.SS4.p2.m1" class="ltx_Math" alttext="K" display="inline"><mi>K</mi></math>, denote the <em class="ltx_emph ltx_font_italic">supremum norm</em> or
-<em class="ltx_emph ltx_font_italic">uniform norm</em> by</p>
+<em class="ltx_emph ltx_font_italic">uniform norm</em> by
+</p>
 <table id="Ex87" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -3010,7 +3018,8 @@ holomorphic. Then</span></p>
 </div>
 <div id="S4.SS1.p6" class="ltx_para">
 <p class="ltx_p">For a continuous <math id="S4.SS1.p6.m1" class="ltx_Math" alttext="f\colon\partial\Delta_{r}(p)\to{\mathbb{C}}" display="inline"><mrow><mi>f</mi><mo lspace="0.278em" rspace="0.111em">:</mo><mrow><mrow><mrow><mo>∂</mo><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub></mrow><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math>, define
-the <em class="ltx_emph ltx_font_italic">Cauchy transform</em> <math id="S4.SS1.p6.m2" class="ltx_Math" alttext="Cf\colon\Delta_{r}(p)\to{\mathbb{C}}" display="inline"><mrow><mrow><mi>C</mi><mo>⁢</mo><mi>f</mi></mrow><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math> by</p>
+the <em class="ltx_emph ltx_font_italic">Cauchy transform</em> <math id="S4.SS1.p6.m2" class="ltx_Math" alttext="Cf\colon\Delta_{r}(p)\to{\mathbb{C}}" display="inline"><mrow><mrow><mi>C</mi><mo>⁢</mo><mi>f</mi></mrow><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">→</mo><mi>ℂ</mi></mrow></mrow></math> by
+</p>
 <table id="Ex99" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -3566,7 +3575,8 @@ For <math id="S5.SS2.p1.m1" class="ltx_Math" alttext="a\in{\mathbb{D}}" display=
                 
                 
                 
-              Careful when reading the literature—some authors use <math id="footnote19.m1" class="ltx_Math" alttext="\frac{a-z}{1-\bar{a}z}" display="inline"><mfrac><mrow><mi>a</mi><mo>−</mo><mi>z</mi></mrow><mrow><mn>1</mn><mo>−</mo><mrow><mover accent="true"><mi>a</mi><mo>¯</mo></mover><mo>⁢</mo><mi>z</mi></mrow></mrow></mfrac></math> as the definition.</span></span></span></p>
+              Careful when reading the literature—some authors use <math id="footnote19.m1" class="ltx_Math" alttext="\frac{a-z}{1-\bar{a}z}" display="inline"><mfrac><mrow><mi>a</mi><mo>−</mo><mi>z</mi></mrow><mrow><mn>1</mn><mo>−</mo><mrow><mover accent="true"><mi>a</mi><mo>¯</mo></mover><mo>⁢</mo><mi>z</mi></mrow></mrow></mfrac></math> as the definition.</span></span></span>
+</p>
 <table id="Ex115" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -3805,7 +3815,7 @@ then</p>
 </section>
 </div>
 <footer class="ltx_page_footer">
-<div class="ltx_align_center"><a href="Ch2.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="prev"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Holomorphic and Analytic Functions</span></a><a href="bib.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="bibliography"><span class="ltx_text ltx_ref_title">Further Reading</span></a><a href="Ch4.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="next"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4 </span>The Logarithm and Cauchy</span></a>
+<div class="ltx_align_center"><a href="Ch2.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="prev"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Holomorphic and Analytic Functions</span></a><a href="bib.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="bibliography"><span class="ltx_text ltx_ref_title">Further Reading</span></a><a href="idx.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="index"><span class="ltx_text ltx_ref_title">Index</span></a><a href="glo.main.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="glossary"><span class="ltx_text ltx_ref_title">List of Notation</span></a><a href="Ch4.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="next"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4 </span>The Logarithm and Cauchy</span></a>
 </div>
 <div class="ltx_page_logo">Generated  by <a href="http://dlmf.nist.gov/LaTeXML/" class="ltx_LaTeXML_logo"><span style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_font_smallcaps" style="position:relative; bottom:2.2pt;">a</span>T<span class="ltx_font_smallcaps" style="font-size:120%;position:relative; bottom:-0.2ex;">e</span></span><span style="font-size:90%; position:relative; bottom:-0.2ex;">XML</span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAOCAYAAAD5YeaVAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB9wKExQZLWTEaOUAAAAddEVYdENvbW1lbnQAQ3JlYXRlZCB3aXRoIFRoZSBHSU1Q72QlbgAAAdpJREFUKM9tkL+L2nAARz9fPZNCKFapUn8kyI0e4iRHSR1Kb8ng0lJw6FYHFwv2LwhOpcWxTjeUunYqOmqd6hEoRDhtDWdA8ApRYsSUCDHNt5ul13vz4w0vWCgUnnEc975arX6ORqN3VqtVZbfbTQC4uEHANM3jSqXymFI6yWazP2KxWAXAL9zCUa1Wy2tXVxheKA9YNoR8Pt+aTqe4FVVVvz05O6MBhqUIBGk8Hn8HAOVy+T+XLJfLS4ZhTiRJgqIoVBRFIoric47jPnmeB1mW/9rr9ZpSSn3Lsmir1fJZlqWlUonKsvwWwD8ymc/nXwVBeLjf7xEKhdBut9Hr9WgmkyGEkJwsy5eHG5vN5g0AKIoCAEgkEkin0wQAfN9/cXPdheu6P33fBwB4ngcAcByHJpPJl+fn54mD3Gg0NrquXxeLRQAAwzAYj8cwTZPwPH9/sVg8PXweDAauqqr2cDjEer1GJBLBZDJBs9mE4zjwfZ85lAGg2+06hmGgXq+j3+/DsixYlgVN03a9Xu8jgCNCyIegIAgx13Vfd7vdu+FweG8YRkjXdWy329+dTgeSJD3ieZ7RNO0VAXAPwDEAO5VKndi2fWrb9jWl9Esul6PZbDY9Go1OZ7PZ9z/lyuD3OozU2wAAAABJRU5ErkJggg==" alt="Mascot Sammy"></a> oxide</div></footer>
 </div>

@@ -12,6 +12,9 @@
 <link rel="prev" href="Ch10.html" title="10i \\ Analytic Continuation ‣ Guide to Cultivating Complex Analysis">
 <link rel="next" href="A2.html" title="Appendix B Results From Basic Analysis ‣ Guide to Cultivating Complex Analysis">
 <link rel="bibliography" href="bib.html" title="Further Reading ‣ Guide to Cultivating Complex Analysis">
+<link rel="index" href="idx.html" title="Index ‣ Guide to Cultivating Complex Analysis">
+<link rel="glossary" href="glo.main.html" title="List of Notation ‣ Guide to Cultivating Complex Analysis">
+<meta name="keywords" lang="en" content="Bolzano–Weierstrass theorem, Cauchy sequence, Cauchy-complete, Cauchy–Bunyakovsky–Schwarz inequality, Cauchy–Schwarz inequality, Hausdorff metric, Heine–Borel theorem, Lebesgue covering lemma, Lebesgue number, Lipschitz, Lipschitz continuous, absolute maximum, absolute minimum, ball, boundary, bounded sequence, bounded set, clopen, closed ball, closed set, closure, cluster point, compact, complete, connected, continuous, continuous at , continuous function, converges, dense, diameter, disconnected, discrete metric, distance function, diverges, euclidean space, function, function in a metric space, great circle distance, in a metric space, interior, limit, metric, metric space, neighborhood, of a function in a metric space, of a sequence in a metric space, open ball, open cover, open neighborhood, open set, pseudometric space, relatively compact, sequence, sequence in a metric space, sequentially compact, sphere, standard metric on , standard metric on , subadditive, subcover, subsequence, subspace, subspace metric, subspace topology, topology, totally bounded, totally disconnected, triangle inequality, uniformly continuous, unit sphere, zero set">
 </head>
 <body>
 <div class="ltx_page_main">
@@ -32,7 +35,7 @@
 <p class="ltx_p">Let us give an introduction to metric spaces for the student that may not
 have seen metric spaces in full generality.
 This appendix is an adapted and shortened
-version of chapter 7 from <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="bib.html#bibx4" title="" class="ltx_ref">L1</a>]</cite>.</p>
+version of chapter 7 from <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="bib.html#bib.bib4" title="Basic analysis I: Introduction to real analysis, Volume I" class="ltx_ref">4</a>]</cite>.</p>
 </div>
 <section id="S1" class="ltx_section">
 <h2 class="ltx_title ltx_font_bold ltx_title_section" style="font-size:144%;">A.1<span class="ltx_text ltx_font_medium ltx_font_italic">i</span>  <span class="ltx_text" style="--ltx-fg-color:#808080;">\</span>  Metric spaces</h2>
@@ -130,7 +133,7 @@ from the standard triangle inequality for real numbers:</p>
 <td class="ltx_eqn_cell ltx_eqn_center_padright"></td></tr></tbody>
 </table>
 <p class="ltx_p">This metric is the <em class="ltx_emph ltx_font_italic">standard metric on <math id="S1.Thmthm2.p1.m2" class="ltx_Math" alttext="{\mathbb{R}}" display="inline"><mi>ℝ</mi></math></em>. If we talk
-about <math id="S1.Thmthm2.p1.m3" class="ltx_Math" alttext="{\mathbb{R}}" display="inline"><mi>ℝ</mi></math> as a metric space without mentioning a specific metric, we
+about <math id="S1.Thmthm2.p1.m4" class="ltx_Math" alttext="{\mathbb{R}}" display="inline"><mi>ℝ</mi></math> as a metric space without mentioning a specific metric, we
 mean this particular metric.</p>
 </div>
 </div>
@@ -194,7 +197,7 @@ nonnegative:</p>
 <h6 class="ltx_title ltx_runin ltx_title_theorem"><span class="ltx_tag ltx_tag_theorem"><span class="ltx_text ltx_font_bold">Example A.1.4</span></span><span class="ltx_text ltx_font_bold">:</span></h6>
 <div id="S1.Thmthm4.p1" class="ltx_para">
 <p class="ltx_p">Let us construct the
-standard metric for <math id="S1.Thmthm4.p1.m1" class="ltx_Math" alttext="{\mathbb{R}}^{n}" display="inline"><msup><mi>ℝ</mi><mi>n</mi></msup></math>. Define</p>
+standard metric for <math id="S1.Thmthm4.p1.m2" class="ltx_Math" alttext="{\mathbb{R}}^{n}" display="inline"><msup><mi>ℝ</mi><mi>n</mi></msup></math>. Define</p>
 <table id="Ex6" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -202,7 +205,7 @@ standard metric for <math id="S1.Thmthm4.p1.m1" class="ltx_Math" alttext="{\math
 <td class="ltx_eqn_cell ltx_align_center"><math id="Ex6.m1" class="ltx_Math" alttext="d(x,y)=\sqrt{\sum_{j=1}^{n}{(x_{j}-y_{j})}^{2}}." display="block"><mrow><mrow><mrow><mi>d</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><msqrt><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msup><mrow><mo lspace="0em" stretchy="false">(</mo><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>y</mi><mi>j</mi></msub></mrow><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow><mo lspace="0em">.</mo></mrow></math></td>
 <td class="ltx_eqn_cell ltx_eqn_center_padright"></td></tr></tbody>
 </table>
-<p class="ltx_p">For <math id="S1.Thmthm4.p1.m2" class="ltx_Math" alttext="n=1" display="inline"><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>, the real line, this metric agrees with what we did above. Again,
+<p class="ltx_p">For <math id="S1.Thmthm4.p1.m3" class="ltx_Math" alttext="n=1" display="inline"><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>, the real line, this metric agrees with what we did above. Again,
 the only tricky part of the definition to check is the triangle inequality.
 The trick is to work with
 the square of the metric and apply
@@ -525,7 +528,7 @@ such that <math id="S1.Thmexercise9.p1.m2" class="ltx_Math" alttext="\sum_{n=1}^
 <ol id="S1.I7" class="ltx_enumerate">
 <li id="S1.I7.i1" class="ltx_item" style="list-style-type:none;"><span class="ltx_tag ltx_tag_item">a)</span> 
 <div id="S1.I7.i1.p1" class="ltx_para">
-<p class="ltx_p"><span class="ltx_text ltx_font_italic">Prove the Cauchy–Schwarz inequality for two sequences
+<p class="ltx_p"><span class="ltx_text ltx_font_italic">Prove the Cauchy–Schwarz inequality</span><span class="ltx_text ltx_font_italic"> for two sequences
 </span><math id="S1.I7.i1.p1.m1" class="ltx_Math" alttext="\{x_{n}\}" display="inline"><mrow><mo stretchy="false">{</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false">}</mo></mrow></math><span class="ltx_text ltx_font_italic"> and </span><math id="S1.I7.i1.p1.m2" class="ltx_Math" alttext="\{y_{n}\}" display="inline"><mrow><mo stretchy="false">{</mo><msub><mi>y</mi><mi>n</mi></msub><mo stretchy="false">}</mo></mrow></math><span class="ltx_text ltx_font_italic"> in </span><math id="S1.I7.i1.p1.m3" class="ltx_Math" alttext="\ell^{2}" display="inline"><msup><mi mathvariant="normal">ℓ</mi><mn>2</mn></msup></math><span class="ltx_text ltx_font_italic">: Prove that
 </span><math id="S1.I7.i1.p1.m4" class="ltx_Math" alttext="\sum_{n=1}^{\infty}x_{n}y_{n}" display="inline"><mrow><msubsup><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi mathvariant="normal">∞</mi></msubsup><mrow><msub><mi>x</mi><mi>n</mi></msub><mo>⁢</mo><msub><mi>y</mi><mi>n</mi></msub></mrow></mrow></math><span class="ltx_text ltx_font_italic"> converges (absolutely) and</span></p>
 <table id="Ex15" class="ltx_equation ltx_eqn_table">
@@ -558,7 +561,8 @@ to some finite number.</span></p>
 <div id="S2.Thmthm1.p1" class="ltx_para">
 <p class="ltx_p">Let <math id="S2.Thmthm1.p1.m1" class="ltx_Math" alttext="(X,d)" display="inline"><mrow><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></math> be a metric space, <math id="S2.Thmthm1.p1.m2" class="ltx_Math" alttext="x\in X" display="inline"><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></math>, and <math id="S2.Thmthm1.p1.m3" class="ltx_Math" alttext="\delta&gt;0" display="inline"><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>.
 The <em class="ltx_emph ltx_font_italic">open ball</em> or simply <em class="ltx_emph ltx_font_italic">ball</em> of radius <math id="S2.Thmthm1.p1.m4" class="ltx_Math" alttext="\delta" display="inline"><mi>δ</mi></math>
-around <math id="S2.Thmthm1.p1.m5" class="ltx_Math" alttext="x" display="inline"><mi>x</mi></math> is</p>
+around <math id="S2.Thmthm1.p1.m5" class="ltx_Math" alttext="x" display="inline"><mi>x</mi></math> is
+</p>
 <table id="Ex16" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -566,7 +570,8 @@ around <math id="S2.Thmthm1.p1.m5" class="ltx_Math" alttext="x" display="inline"
 <td class="ltx_eqn_cell ltx_align_center"><math id="Ex16.m1" class="ltx_Math" alttext="B(x,\delta)\overset{\text{def}}{=}\{y\in X:d(x,y)&lt;\delta\}." display="block"><mrow><mrow><mrow><mi>B</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></mrow><mo>⁢</mo><mover accent="true"><mo>=</mo><mtext mathsize="0.700em">def</mtext></mover><mo>⁢</mo><mrow><mo stretchy="false">{</mo><mrow><mi>y</mi><mo>∈</mo><mi>X</mi></mrow><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mi>d</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mi>δ</mi></mrow><mo stretchy="false">}</mo></mrow></mrow><mo lspace="0em">.</mo></mrow></math></td>
 <td class="ltx_eqn_cell ltx_eqn_center_padright"></td></tr></tbody>
 </table>
-<p class="ltx_p">The <em class="ltx_emph ltx_font_italic">closed ball</em> is</p>
+<p class="ltx_p">The <em class="ltx_emph ltx_font_italic">closed ball</em> is
+</p>
 <table id="Ex17" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -1210,7 +1215,8 @@ More precisely, the closure of <math id="S2.SS3.p1.m1" class="ltx_Math" alttext=
 <h6 class="ltx_title ltx_runin ltx_title_theorem"><span class="ltx_tag ltx_tag_theorem"><span class="ltx_text ltx_font_bold">Definition A.2.17</span></span><span class="ltx_text ltx_font_bold">.</span></h6>
 <div id="S2.Thmthm17.p1" class="ltx_para">
 <p class="ltx_p">Let <math id="S2.Thmthm17.p1.m1" class="ltx_Math" alttext="(X,d)" display="inline"><mrow><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></math> be a metric space and <math id="S2.Thmthm17.p1.m2" class="ltx_Math" alttext="A\subset X" display="inline"><mrow><mi>A</mi><mo>⊂</mo><mi>X</mi></mrow></math>.
-The <em class="ltx_emph ltx_font_italic">closure</em> of <math id="S2.Thmthm17.p1.m3" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set</p>
+The <em class="ltx_emph ltx_font_italic">closure</em> of <math id="S2.Thmthm17.p1.m3" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set
+</p>
 <table id="Ex28" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -1304,7 +1310,8 @@ approach both from the set and its complement).</p>
 <h6 class="ltx_title ltx_runin ltx_title_theorem"><span class="ltx_tag ltx_tag_theorem"><span class="ltx_text ltx_font_bold">Definition A.2.22</span></span><span class="ltx_text ltx_font_bold">.</span></h6>
 <div id="S2.Thmthm22.p1" class="ltx_para">
 <p class="ltx_p">Let <math id="S2.Thmthm22.p1.m1" class="ltx_Math" alttext="(X,d)" display="inline"><mrow><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></math> be a metric space and <math id="S2.Thmthm22.p1.m2" class="ltx_Math" alttext="A\subset X" display="inline"><mrow><mi>A</mi><mo>⊂</mo><mi>X</mi></mrow></math>.
-The <em class="ltx_emph ltx_font_italic">interior</em> of <math id="S2.Thmthm22.p1.m3" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set</p>
+The <em class="ltx_emph ltx_font_italic">interior</em> of <math id="S2.Thmthm22.p1.m3" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set
+</p>
 <table id="Ex29" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -1312,7 +1319,8 @@ The <em class="ltx_emph ltx_font_italic">interior</em> of <math id="S2.Thmthm22.
 <td class="ltx_eqn_cell ltx_align_center"><math id="Ex29.m1" class="ltx_Math" alttext="A^{\circ}\overset{\text{def}}{=}\{x\in A:\text{there exists a }\delta&gt;0\text{ such that }B(x,\delta)\subset A\}." display="block"><mrow><mrow><msup><mi>A</mi><mo>∘</mo></msup><mo>⁢</mo><mover accent="true"><mo>=</mo><mtext mathsize="0.700em">def</mtext></mover><mo>⁢</mo><mrow><mo stretchy="false">{</mo><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mrow><mtext>there exists a </mtext><mo>⁢</mo><mi>δ</mi></mrow><mo>&gt;</mo><mrow><mn>0</mn><mo>⁢</mo><mtext> such that </mtext><mo>⁢</mo><mi>B</mi><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></mrow><mo>⊂</mo><mi>A</mi></mrow><mo stretchy="false">}</mo></mrow></mrow><mo lspace="0em">.</mo></mrow></math></td>
 <td class="ltx_eqn_cell ltx_eqn_center_padright"></td></tr></tbody>
 </table>
-<p class="ltx_p">The <em class="ltx_emph ltx_font_italic">boundary</em> of <math id="S2.Thmthm22.p1.m4" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set</p>
+<p class="ltx_p">The <em class="ltx_emph ltx_font_italic">boundary</em> of <math id="S2.Thmthm22.p1.m4" class="ltx_Math" alttext="A" display="inline"><mi>A</mi></math> is the set
+</p>
 <table id="Ex30" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -1482,7 +1490,8 @@ that </span><math id="S2.I6.i2.p1.m3" class="ltx_Math" alttext="U\subset A^{\cir
 <div id="S3.Thmthm1.p1" class="ltx_para">
 <p class="ltx_p">A <em class="ltx_emph ltx_font_italic">sequence</em> in a metric space <math id="S3.Thmthm1.p1.m1" class="ltx_Math" alttext="(X,d)" display="inline"><mrow><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></math> is a function
 <math id="S3.Thmthm1.p1.m2" class="ltx_Math" alttext="x\colon{\mathbb{N}}\to X" display="inline"><mrow><mi>x</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mi>ℕ</mi><mo stretchy="false">→</mo><mi>X</mi></mrow></mrow></math>. We write <math id="S3.Thmthm1.p1.m3" class="ltx_Math" alttext="x_{n}" display="inline"><msub><mi>x</mi><mi>n</mi></msub></math> for the <math id="S3.Thmthm1.p1.m4" class="ltx_Math" alttext="n" display="inline"><mi>n</mi></math><sup class="ltx_sup">th</sup> element in
-the sequence and</p>
+the sequence and
+</p>
 <table id="Ex31" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -2768,9 +2777,9 @@ given any sequence <math id="S4.Thmexercise17.p1.m5" class="ltx_Math" alttext="\
 <p class="ltx_p">Let <math id="S5.Thmthm1.p1.m1" class="ltx_Math" alttext="(X,d_{X})" display="inline"><mrow><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><msub><mi>d</mi><mi>X</mi></msub><mo stretchy="false">)</mo></mrow></math> and <math id="S5.Thmthm1.p1.m2" class="ltx_Math" alttext="(Y,d_{Y})" display="inline"><mrow><mo stretchy="false">(</mo><mi>Y</mi><mo>,</mo><msub><mi>d</mi><mi>Y</mi></msub><mo stretchy="false">)</mo></mrow></math> be metric spaces and <math id="S5.Thmthm1.p1.m3" class="ltx_Math" alttext="c\in X" display="inline"><mrow><mi>c</mi><mo>∈</mo><mi>X</mi></mrow></math>.
 Then <math id="S5.Thmthm1.p1.m4" class="ltx_Math" alttext="f\colon X\to Y" display="inline"><mrow><mi>f</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mi>X</mi><mo stretchy="false">→</mo><mi>Y</mi></mrow></mrow></math> is
 <em class="ltx_emph ltx_font_italic">continuous at <math id="S5.Thmthm1.p1.m5" class="ltx_Math" alttext="c" display="inline"><mi>c</mi></math></em>
-if for every <math id="S5.Thmthm1.p1.m6" class="ltx_Math" alttext="\epsilon&gt;0" display="inline"><mrow><mi>ϵ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>
-there is a <math id="S5.Thmthm1.p1.m7" class="ltx_Math" alttext="\delta&gt;0" display="inline"><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow></math> such that whenever <math id="S5.Thmthm1.p1.m8" class="ltx_Math" alttext="x\in X" display="inline"><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></math> and <math id="S5.Thmthm1.p1.m9" class="ltx_Math" alttext="d_{X}(x,c)&lt;\delta" display="inline"><mrow><mrow><msub><mi>d</mi><mi>X</mi></msub><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mi>δ</mi></mrow></math>, then
-<math id="S5.Thmthm1.p1.m10" class="ltx_Math" alttext="d_{Y}\bigl(f(x),f(c)\bigr)&lt;\epsilon" display="inline"><mrow><mrow><msub><mi>d</mi><mi>Y</mi></msub><mo>⁢</mo><mrow><mo maxsize="1.200em" minsize="1.200em">(</mo><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow><mo maxsize="1.200em" minsize="1.200em">)</mo></mrow></mrow><mo>&lt;</mo><mi>ϵ</mi></mrow></math>.</p>
+if for every <math id="S5.Thmthm1.p1.m7" class="ltx_Math" alttext="\epsilon&gt;0" display="inline"><mrow><mi>ϵ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>
+there is a <math id="S5.Thmthm1.p1.m8" class="ltx_Math" alttext="\delta&gt;0" display="inline"><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow></math> such that whenever <math id="S5.Thmthm1.p1.m9" class="ltx_Math" alttext="x\in X" display="inline"><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></math> and <math id="S5.Thmthm1.p1.m10" class="ltx_Math" alttext="d_{X}(x,c)&lt;\delta" display="inline"><mrow><mrow><msub><mi>d</mi><mi>X</mi></msub><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mi>δ</mi></mrow></math>, then
+<math id="S5.Thmthm1.p1.m11" class="ltx_Math" alttext="d_{Y}\bigl(f(x),f(c)\bigr)&lt;\epsilon" display="inline"><mrow><mrow><msub><mi>d</mi><mi>Y</mi></msub><mo>⁢</mo><mrow><mo maxsize="1.200em" minsize="1.200em">(</mo><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow><mo maxsize="1.200em" minsize="1.200em">)</mo></mrow></mrow><mo>&lt;</mo><mi>ϵ</mi></mrow></math>.</p>
 </div>
 <div id="S5.Thmthm1.p2" class="ltx_para">
 <p class="ltx_p">If <math id="S5.Thmthm1.p2.m1" class="ltx_Math" alttext="f\colon X\to Y" display="inline"><mrow><mi>f</mi><mo lspace="0.278em" rspace="0.278em">:</mo><mrow><mi>X</mi><mo stretchy="false">→</mo><mi>Y</mi></mrow></mrow></math> is continuous at all <math id="S5.Thmthm1.p2.m2" class="ltx_Math" alttext="c\in X" display="inline"><mrow><mi>c</mi><mo>∈</mo><mi>X</mi></mrow></math>, then we say
@@ -3492,7 +3501,8 @@ and <math id="S5.Thmthm15.p1.m11" class="ltx_Math" alttext="d_{X}(x,p)&lt;\delta
 <p class="ltx_p">Then <math id="S5.Thmthm15.p1.m12" class="ltx_Math" alttext="f(x)" display="inline"><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>
 <em class="ltx_emph ltx_font_italic">converges</em> to <math id="S5.Thmthm15.p1.m13" class="ltx_Math" alttext="L" display="inline"><mi>L</mi></math> as <math id="S5.Thmthm15.p1.m14" class="ltx_Math" alttext="x" display="inline"><mi>x</mi></math> goes
 to <math id="S5.Thmthm15.p1.m15" class="ltx_Math" alttext="p" display="inline"><mi>p</mi></math>, and <math id="S5.Thmthm15.p1.m16" class="ltx_Math" alttext="L" display="inline"><mi>L</mi></math> is the <em class="ltx_emph ltx_font_italic">limit</em> of <math id="S5.Thmthm15.p1.m17" class="ltx_Math" alttext="f(x)" display="inline"><mrow><mi>f</mi><mo>⁡</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math> as <math id="S5.Thmthm15.p1.m18" class="ltx_Math" alttext="x" display="inline"><mi>x</mi></math>
-goes to <math id="S5.Thmthm15.p1.m19" class="ltx_Math" alttext="p" display="inline"><mi>p</mi></math>. We write</p>
+goes to <math id="S5.Thmthm15.p1.m19" class="ltx_Math" alttext="p" display="inline"><mi>p</mi></math>. We write
+</p>
 <table id="Ex68" class="ltx_equation ltx_eqn_table">
 
 <tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
@@ -3582,7 +3592,7 @@ Prove that
 </section>
 </div>
 <footer class="ltx_page_footer">
-<div class="ltx_align_center"><a href="Ch10.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="prev"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">10 </span>Analytic Continuation</span></a><a href="bib.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="bibliography"><span class="ltx_text ltx_ref_title">Further Reading</span></a><a href="A2.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="next"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">B </span>Results From Basic Analysis</span></a>
+<div class="ltx_align_center"><a href="Ch10.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="prev"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">10 </span>Analytic Continuation</span></a><a href="bib.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="bibliography"><span class="ltx_text ltx_ref_title">Further Reading</span></a><a href="idx.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="index"><span class="ltx_text ltx_ref_title">Index</span></a><a href="glo.main.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="glossary"><span class="ltx_text ltx_ref_title">List of Notation</span></a><a href="A2.html" title="In Guide to Cultivating Complex Analysis" class="ltx_ref" rel="next"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">B </span>Results From Basic Analysis</span></a>
 </div>
 <div class="ltx_page_logo">Generated  by <a href="http://dlmf.nist.gov/LaTeXML/" class="ltx_LaTeXML_logo"><span style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_font_smallcaps" style="position:relative; bottom:2.2pt;">a</span>T<span class="ltx_font_smallcaps" style="font-size:120%;position:relative; bottom:-0.2ex;">e</span></span><span style="font-size:90%; position:relative; bottom:-0.2ex;">XML</span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAOCAYAAAD5YeaVAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB9wKExQZLWTEaOUAAAAddEVYdENvbW1lbnQAQ3JlYXRlZCB3aXRoIFRoZSBHSU1Q72QlbgAAAdpJREFUKM9tkL+L2nAARz9fPZNCKFapUn8kyI0e4iRHSR1Kb8ng0lJw6FYHFwv2LwhOpcWxTjeUunYqOmqd6hEoRDhtDWdA8ApRYsSUCDHNt5ul13vz4w0vWCgUnnEc975arX6ORqN3VqtVZbfbTQC4uEHANM3jSqXymFI6yWazP2KxWAXAL9zCUa1Wy2tXVxheKA9YNoR8Pt+aTqe4FVVVvz05O6MBhqUIBGk8Hn8HAOVy+T+XLJfLS4ZhTiRJgqIoVBRFIoric47jPnmeB1mW/9rr9ZpSSn3Lsmir1fJZlqWlUonKsvwWwD8ymc/nXwVBeLjf7xEKhdBut9Hr9WgmkyGEkJwsy5eHG5vN5g0AKIoCAEgkEkin0wQAfN9/cXPdheu6P33fBwB4ngcAcByHJpPJl+fn54mD3Gg0NrquXxeLRQAAwzAYj8cwTZPwPH9/sVg8PXweDAauqqr2cDjEer1GJBLBZDJBs9mE4zjwfZ85lAGg2+06hmGgXq+j3+/DsixYlgVN03a9Xu8jgCNCyIegIAgx13Vfd7vdu+FweG8YRkjXdWy329+dTgeSJD3ieZ7RNO0VAXAPwDEAO5VKndi2fWrb9jWl9Esul6PZbDY9Go1OZ7PZ9z/lyuD3OozU2wAAAABJRU5ErkJggg==" alt="Mascot Sammy"></a> oxide</div></footer>
 </div>
