@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandelbrot-Style Explorer</title>
+<meta name="claude:search" content="An interactive parameter-plane fractal explorer: type a family f(z, c) and a starting point z₀, and every parameter c is colored by the fate of the orbit of z₀, with a blue-gray escape-time scale outside and the bulbs inside colored by the period of their attracting cycle. Clicking a parameter shows its Julia set and critical orbit beside it. Includes the Mandelbrot set, Multibrot sets, the Tricorn, the Burning Ship, the logistic family and a Newton's method family.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, third of a set with the orbit and basin explorers: calm, exact, a working instrument
+   IDEA a plate from a dynamics atlas: the parameter plane printed in inks, a small Julia-set plate pinned beside it
+   PICTURE the Mandelbrot-style set itself, square and large, bulbs inked by period; the clicked c's Julia set in the side panel
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8 for the function bar; periods in red, gold, teal, violet…; ∞ in blue-gray; undecided black
+   TYPE STIX Two Text for the title and f(z, c); IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: function bar across the top, parameter plane left, Julia plate, controls and legend right; phone: bar, plane, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--inbg:light-dark(#ffffff,#0b1220);--inink:light-dark(#0f1b2a,#e4ebf1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.fz{font:italic 400 27px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+.fbar input{height:48px;padding:0 14px;font:500 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--inink);background:var(--inbg);border:2px solid transparent;border-radius:8px}
+#expr{flex:1 1 280px}
+#start{flex:0 1 150px;width:150px}
+.fbar input:focus-visible,#ex:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+.fbar input.bad{border-color:#ff8f80}
+#ex{flex:0 1 270px;height:48px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--inink);background:var(--inbg);border:0;border-radius:8px}
+.msg{margin:10px 0 0;font-size:14px;color:#dbe4ff;min-height:1.55em}
+@media (max-width:600px){.fbar{display:grid;grid-template-columns:auto minmax(0,1fr)}#expr,#start{width:100%}#ex{grid-column:1/-1;width:100%}}
+.msg.bad{color:#ffd2ca}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Mandelbrot-style sets</h1>
+    <form class="fbar" id="fform" autocomplete="off">
+      <label for="expr" class="fz">f(z, c) =</label>
+      <input id="expr" type="text" spellcheck="false" autocapitalize="off" value="z^2 + c" aria-describedby="msg">
+      <label for="start" class="fz">z₀ =</label>
+      <input id="start" type="text" spellcheck="false" autocapitalize="off" value="0" aria-describedby="msg">
+      <select id="ex" aria-label="Example families"><option value="">Examples…</option></select>
+    </form>
+    <p id="msg" class="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:780px){.work{grid-template-columns:minmax(0,1fr) minmax(290px,360px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig,.jfig{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0a1222}
+.fig{width:min(100%,max(300px,calc(100svh - 130px)))}
+.jfig{width:100%}
+.fig canvas,.jfig canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv,#jcv{pointer-events:none}
+#ov{cursor:crosshair;touch-action:manipulation}
+#ov.zoom{cursor:zoom-in}
+.bar{position:absolute;left:0;top:0;height:4px;width:0;background:#9fc2ff;pointer-events:none}
+.coord{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font:13px/1.4 "IBM Plex Mono",monospace;color:#f3f6fa;background:rgba(8,12,20,.78);padding:3px 8px;border-radius:4px;pointer-events:none}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.panel{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 17px/1.25 "IBM Plex Sans",sans-serif;margin:0 0 8px}
+.panel h2 code{font:500 15px "IBM Plex Mono",monospace;color:var(--acc);overflow-wrap:anywhere}
+.ctl label,.lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;color:var(--acc);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-top:6px;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;height:42px;font-size:15px;cursor:pointer;background:var(--bg)}
+.seg input:checked+label{background:var(--acc);color:var(--bg);font-weight:500}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 0;height:44px;padding:0 6px;font:500 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btns button:hover{border-color:var(--acc);color:var(--acc)}
+.btns button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chks{display:flex;flex-wrap:wrap;gap:0 18px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.small{font-size:14px;color:var(--mute);margin:0}
+#jcap{color:var(--ink);margin-top:8px}
+.legend{border-top:1px solid var(--edge);padding-top:12px;flex:1 1 auto}
+#leg{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#leg li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;align-items:start;font-size:14px;line-height:1.4}
+#leg .sw{width:16px;height:16px;border-radius:4px;margin-top:2px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
+#leg .pc{font:13px "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv"></canvas>
+      <canvas id="ov" role="img" aria-label="Parameter plane. Click a parameter c to see its Julia set, or zoom in."></canvas>
+      <div class="bar" id="bar"></div>
+      <output id="coord" class="coord" hidden></output>
+    </div>
+    <p class="hint">Each parameter <i>c</i> is colored by what happens to the orbit of the starting point <i>z</i>₀ under <i>z</i> ↦ <i>f</i>(<i>z</i>, <i>c</i>). Blue-gray means the orbit escapes to ∞ (lighter means slower). Inside the set, each color is the period of the attracting cycle the orbit settles into, darker toward the edge of each bulb, where the cycle’s multiplier |λ| approaches 1. Black means undecided at the iteration limit. Choose <i>z</i>₀ to be a critical point of <i>f</i>(·, <i>c</i>), where the derivative in <i>z</i> is 0; for <i>z</i>² + <i>c</i> that is 0. For <i>z</i>² + <i>c</i> this is the Mandelbrot set, and <i>c</i> is in it exactly when its Julia set is connected.</p>
+  </section>
+  <aside class="panel" aria-label="Julia set and controls">
+    <div>
+      <span class="lab">A click on the plane will</span>
+      <div class="seg" role="radiogroup" aria-label="Click action">
+        <input type="radio" name="mode" id="m-julia" value="julia" checked><label for="m-julia">Show Julia set</label>
+        <input type="radio" name="mode" id="m-zoom" value="zoom"><label for="m-zoom">Zoom in ×2</label>
+      </div>
+    </div>
+    <div>
+      <h2>Julia set for c = <code id="csel"></code></h2>
+      <div class="jfig" id="jfig"><canvas id="jcv"></canvas><canvas id="jov" role="img" aria-label="Julia set for the selected parameter, with the orbit of z₀ in white."></canvas></div>
+      <p class="small" id="jcap"></p>
+    </div>
+    <div class="ctl"><label for="n">Max iterations <b id="nv"></b></label><input type="range" id="n" min="20" max="2000" step="20" value="200"></div>
+    <div class="btns"><button type="button" id="zout">Zoom out</button><button type="button" id="reset">Reset view</button></div>
+    <div class="chks">
+      <label class="chk"><input type="checkbox" id="period" checked> Color by period</label>
+      <label class="chk"><input type="checkbox" id="shade" checked> Shading</label>
+      <label class="chk"><input type="checkbox" id="axes" checked> Show axes</label>
+    </div>
+    <p class="small" id="view"></p>
+    <p class="small" id="stat" aria-live="polite">Rendering…</p>
+    <div class="legend">
+      <h2>In this view</h2>
+      <ul id="leg"></ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ======== engine: parser for f(z, c), fast evaluator, per-row iteration (also runs inside web workers) ======== */
+function ENGINE() {
+  const F = {
+    sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+    cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+    tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+    sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+    cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+    tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+    exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+    log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+    sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+    conj: (x, y, o) => { o.re = x; o.im = -y; },
+    abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+    re: (x, y, o) => { o.re = x; o.im = 0; },
+    im: (x, y, o) => { o.re = y; o.im = 0; },
+    arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+  };
+  F.ln = F.log;
+  const P = (x, y, n, o) => {
+    let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+    while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+    if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+  };
+  const W = (x, y, u, v, o) => {
+    if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return P(x, y, u, o);
+    if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+    const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+    o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+  };
+  const FN = Object.keys(F);
+  const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+  const NAMES = [...FN, 'i', 'e', 'pi', 'z', 'c'].sort((a, b) => b.length - a.length);
+
+  function tokenize(src) {
+    const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3');
+    const out = []; let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[\d.]/.test(ch)) {
+        const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+        if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+        out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+      }
+      if (/[a-z]/i.test(ch)) {
+        const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+        for (let j = 0; j < lw.length;) {
+          const nm = NAMES.find(n => lw.startsWith(n, j));
+          if (!nm) throw new Error(`Unknown name “${w}”; use z, c, i, e, pi and functions such as exp( ) or sin( )`);
+          out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+        }
+        continue;
+      }
+      if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+      throw new Error(`Unexpected character “${ch}”`);
+    }
+    return out;
+  }
+
+  function closure(ast) {
+    const Z = {re: 0, im: 0}, Q = {re: 0, im: 0};
+    const b = n => {
+      const o = {re: 0, im: 0, ev: null};
+      if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+      if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+      if (n.t === 'c') { o.ev = () => { o.re = Q.re; o.im = Q.im; }; return o; }
+      if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+      if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+      const a = b(n.a);
+      if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+        const e = n.b.re; o.ev = () => { a.ev(); P(a.re, a.im, e, o); }; return o;
+      }
+      const c = b(n.b);
+      if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+      else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+      else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+      else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+      else o.ev = () => { a.ev(); c.ev(); W(a.re, a.im, c.re, c.im, o); };
+      return o;
+    };
+    const root = b(ast);
+    return (zr, zi, cr, ci, out) => { Z.re = zr; Z.im = zi; Q.re = cr; Q.im = ci; root.ev(); out.re = root.re; out.im = root.im; };
+  }
+
+  function parse(src) {
+    const tk = tokenize(src);
+    if (!tk.length) throw new Error('Type an expression');
+    let p = 0;
+    const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+    const num = (re, im) => ({t: 'num', re, im});
+    const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, 0, 0, o); return num(o.re, o.im); };
+    const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+    const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+    const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+    const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+    const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+    const term = () => {
+      let n = unary();
+      for (;;) {
+        if (isOp('*')) { p++; n = bin('*', n, unary()); }
+        else if (isOp('/')) { p++; n = bin('/', n, unary()); }
+        else if (starts()) n = bin('*', n, power());
+        else return n;
+      }
+    };
+    const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+    const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+    const primary = () => {
+      const t = tk[p++];
+      if (!t) throw new Error('The expression ends too early');
+      if (t.t === 'num') return num(t.v, 0);
+      if (t.t === 'id') return t.v === 'z' || t.v === 'c' ? {t: t.v} : num(CONST[t.v][0], CONST[t.v][1]);
+      if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+      if (t.v === '(') { const a = expr(); expect(')'); return a; }
+      throw new Error(`Unexpected “${t.s}”`);
+    };
+    const root = expr();
+    if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+    return root;
+  }
+  const uses = (n, t) => n.t === t || (!!n.a && uses(n.a, t)) || (!!n.b && uses(n.b, t));
+
+  function codegen(ast) {
+    let k = 0; const L = [];
+    const lit = x => '(' + String(x) + ')';
+    const g = n => {
+      if (n.t === 'num') return [lit(n.re), lit(n.im)];
+      if (n.t === 'z') return ['zr', 'zi'];
+      if (n.t === 'c') return ['cr', 'ci'];
+      const v = k++, r = 'r' + v, i = 'i' + v;
+      if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+      if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+      const [a, b] = g(n.a);
+      if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+        if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`);
+        else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+        return [r, i];
+      }
+      const [c, d] = g(n.b);
+      if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+      else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+      else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+      else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+      else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    };
+    const [r, i] = g(ast);
+    L.push(`out.re=${r};out.im=${i};`);
+    return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,cr,ci,out){${L.join('')}}`)(F, P, W);
+  }
+  function makeFast(ast) {
+    const slow = closure(ast);
+    try {
+      const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+      const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+      for (const [x, y, s, t] of [[0.3, 0.2, 0.1, -0.2], [-1.1, 0.7, 0.4, 0.3], [1.7, -0.4, -0.8, 0.1]]) { fast(x, y, s, t, a); slow(x, y, s, t, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+      return fast;
+    } catch (e) { return slow; }
+  }
+
+  /* Iterate rows y0..y1. Parameter plane: c = pixel, z starts at z0(c). Julia plane (dyn): c fixed, z starts at the pixel.
+     code: 0 undecided, 1 attracting cycle (per = period), 2 escaped, 3 periodic but not attracting */
+  function band(f, g, p) {
+    const {N, y0, y1, cx, cy, R, maxIt, dyn, jr, ji} = p, M = (y1 - y0) * N;
+    const code = new Uint8Array(M), cnt = new Float32Array(M), per = new Uint16Array(M), mul = new Float32Array(M), rr = new Float64Array(M), ri = new Float64Array(M);
+    const o = {re: 0, im: 0}, s = 2 * R / N, B2 = 1e20, LB = Math.log(B2);
+    /* Newton's method for a point of period q: returns [re, im, |multiplier|²] or null */
+    const refine = (wr, wi, q, cr, ci) => {
+      for (let it = 0; it < 30; it++) {
+        let ur = wr, ui = wi, dr = 1, di = 0;
+        for (let t = 0; t < q; t++) {
+          const h = 1e-7 * Math.max(1, Math.hypot(ur, ui));
+          f(ur + h, ui, cr, ci, o); const ar = o.re, ai = o.im;
+          f(ur - h, ui, cr, ci, o); const er = (ar - o.re) / (2 * h), ei = (ai - o.im) / (2 * h);
+          const tr = dr * er - di * ei; di = dr * ei + di * er; dr = tr;
+          f(ur, ui, cr, ci, o); ur = o.re; ui = o.im;
+        }
+        const gr = ur - wr, gi = ui - wi, mr = dr - 1, mi = di, den = mr * mr + mi * mi;
+        if (!(den > 1e-30)) return null;
+        const xr = (gr * mr + gi * mi) / den, xi = (gi * mr - gr * mi) / den;
+        wr -= xr; wi -= xi;
+        if (!Number.isFinite(wr) || !Number.isFinite(wi)) return null;
+        if (xr * xr + xi * xi < 1e-24 * (1 + wr * wr + wi * wi)) return [wr, wi, dr * dr + di * di];
+      }
+      return null;
+    };
+    for (let y = y0, j = 0; y < y1; y++) {
+      const py = cy + R - (y + 0.5) * s;
+      for (let x = 0; x < N; x++, j++) {
+        const px = cx - R + (x + 0.5) * s;
+        let cr, ci, zr, zi;
+        if (dyn) { cr = jr; ci = ji; zr = px; zi = py; } else { cr = px; ci = py; g(0, 0, cr, ci, o); zr = o.re; zi = o.im; }
+        let br = NaN, bi = NaN, sr = zr, si = zi, lam = 0, pw = 1, c = 0, q = 0, k = 1, cool = 0;
+        if (!(zr * zr + zi * zi < B2)) { c = 2; k = 0; }
+        else for (; k <= maxIt; k++) {
+          f(zr, zi, cr, ci, o);
+          const nr = o.re, ni = o.im, m = nr * nr + ni * ni;
+          if (!(m < B2)) { c = 2; zr = nr; zi = ni; break; }
+          const tight = 1e-12 * (1 + m), loose = 1e-6 * (1 + m);
+          let dr = nr - zr, di = ni - zi, qq = 0, dq = 0;
+          const d1 = dr * dr + di * di;
+          dr = nr - br; di = ni - bi; const d2 = dr * dr + di * di;
+          dr = nr - sr; di = ni - si; const d3 = dr * dr + di * di;
+          if (d1 < loose) { qq = 1; dq = d1; } else if (d2 < loose) { qq = 2; dq = d2; } else if (d3 < loose) { qq = lam + 1; dq = d3; }
+          br = zr; bi = zi; zr = nr; zi = ni;
+          if (qq) {
+            if (dq < tight) { q = qq; c = 1; break; }
+            if (k >= cool) {
+              /* slow convergence: locate the cycle with Newton's method and accept it if it attracts */
+              const w = refine(zr, zi, qq, cr, ci);
+              if (w && w[2] < 1 - 1e-9) {
+                const er = w[0] - zr, ei = w[1] - zi;
+                if (er * er + ei * ei < 1e-2 * (1 + m)) { q = qq; c = 1; zr = w[0]; zi = w[1]; break; }
+              }
+              cool = k + 2 * qq + 4;
+            }
+          }
+          if (++lam === pw) { sr = zr; si = zi; pw *= 2; lam = 0; }
+        }
+        if (c === 1) {
+          let lr = 1, li = 0, wr = zr, wi = zi, pp = 0;
+          const tol = 1e-10 * (1 + zr * zr + zi * zi);
+          for (let t = 0; t < q; t++) {
+            const h = 1e-6 * Math.max(1, Math.hypot(wr, wi));
+            f(wr + h, wi, cr, ci, o); const ar = o.re, ai = o.im;
+            f(wr - h, wi, cr, ci, o); const dr = (ar - o.re) / (2 * h), di = (ai - o.im) / (2 * h);
+            const tr = lr * dr - li * di; li = lr * di + li * dr; lr = tr;
+            f(wr, wi, cr, ci, o); wr = o.re; wi = o.im;
+            if (!pp) { const er = wr - zr, ei = wi - zi; if (er * er + ei * ei < tol) pp = t + 1; }
+          }
+          const l2 = lr * lr + li * li;
+          if (!(l2 < 1 - 1e-6)) c = 3;
+          per[j] = pp || q; mul[j] = Math.pow(l2, (pp || q) / (2 * q)); rr[j] = zr; ri[j] = zi; cnt[j] = k;
+        } else if (c === 2) {
+          const m = zr * zr + zi * zi;
+          cnt[j] = m < Infinity ? Math.max(0, k + 1 - Math.log2(Math.log(m) / LB)) : k;
+        } else cnt[j] = maxIt;
+        code[j] = c;
+      }
+    }
+    return {code, cnt, per, mul, rr, ri};
+  }
+  return {parse, makeFast, band, uses};
+}
+
+const E = ENGINE();
+const WSRC = `const E=(${ENGINE.toString()})();let s=null,f=null,t=null,g=null;onmessage=e=>{const p=e.data;try{if(p.src!==s){s=p.src;f=E.makeFast(E.parse(s))}if(p.start!==t){t=p.start;g=E.makeFast(E.parse(t))}const r=E.band(f,g,p);r.pass=p.pass;r.y0=p.y0;r.y1=p.y1;postMessage(r,[r.code.buffer,r.cnt.buffer,r.per.buffer,r.mul.buffer,r.rr.buffer,r.ri.buffer])}catch(err){postMessage({pass:p.pass,err:String(err)})}}`;
+
+/* ======== formatting ======== */
+const fnum = (x, d) => { const a = Math.abs(x); return a >= 1e5 ? a.toExponential(2).replace('e+', 'e') : a.toFixed(d); };
+const fmtC = (re, im, d = 4) => {
+  const eps = 0.5 * Math.pow(10, -d);
+  if (Math.abs(re) < eps) re = 0; if (Math.abs(im) < eps) im = 0;
+  const r = (re < 0 ? '−' : '') + fnum(re, d);
+  if (im === 0) return r;
+  const ip = fnum(im, d) + 'i';
+  if (re === 0) return (im < 0 ? '−' : '') + ip;
+  return r + (im < 0 ? ' − ' : ' + ') + ip;
+};
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const cycleWord = p => p === 1 ? 'fixed point' : `${p}-cycle`;
+
+/* ======== state ======== */
+const PAL = ['#e4572e', '#f3b61f', '#1b998b', '#7b4fd6', '#e8418c', '#7cb518', '#f08a24', '#00a6c8', '#b5179e', '#c9a227', '#2e8b57', '#d1495b'].map(hex);
+const UND = 0, INF = 1, NEU = 2, OTH = 3;
+const SPEC = [[0, 0, 0], [112, 148, 192], [176, 160, 120], [205, 205, 205]];
+const RAMP = [[0, [10, 18, 34]], [0.45, [33, 58, 98]], [0.78, [112, 148, 192]], [1, [232, 240, 250]]];
+/* [f, z0, label, view [cx, cy, R], Julia half-width, starting c] */
+const EX = [
+  ['z^2 + c', '0', 'Mandelbrot set · z² + c', [-0.6, 0, 1.5], 1.8, [-0.1226, 0.7449]],
+  ['z^3 + c', '0', 'Multibrot · z³ + c', [0, 0, 1.4], 1.6, [0.3, 0.45]],
+  ['z^4 + c', '0', 'Multibrot · z⁴ + c', [0, 0, 1.4], 1.5, [0.35, 0.3]],
+  ['conj(z)^2 + c', '0', 'Tricorn · conj(z)² + c', [-0.3, 0, 1.8], 1.8, [0.1, 0.2]],
+  ['(abs(re(z)) - i*abs(im(z)))^2 + c', '0', 'Burning ship (drawn upright)', [-0.5, 0.45, 1.6], 2, [-0.3, 0.3]],
+  ['c*z*(1 - z)', '0.5', 'Logistic family · c z(1 − z)', [1, 0, 3.1], 1.2, [3.2, 0]],
+  ['z - (z^3 + (c - 1)z - c)/(3z^2 + c - 1)', '0', 'Newton for z³ + (c − 1)z − c: where it fails', [0.305, 1.637, 0.06], 2.5, [0.31, 1.637]],
+  ['c*exp(z)', '0', 'Exponential family · c eᶻ', [0, 0, 4], 4, [0.3, 0]],
+  ['c*sin(z)', 'pi/2', 'Sine family · c sin z', [0, 0, 3], 4, [0.8, 0]]
+];
+const S = {maxIt: 200, shade: true, period: true, axes: true, mode: 'julia'};
+const V = {cx: -0.6, cy: 0, R: 1.5}, home = {cx: -0.6, cy: 0, R: 1.5};
+const sel = {cr: -0.1226, ci: 0.7449};
+let JR = 1.8, J = {cx: 0, cy: 0, R: 1.8};
+const KEY = 'mandelbrot-style-explorer-v1';
+let fnSrc = '', startSrc = '', fast = null, gfast = null, attr = [], bad = [], lastHit = -1, crit = null, critInfo = null;
+
+const exprIn = $('expr'), startIn = $('start'), msg = $('msg');
+const fig = $('fig'), cv = $('cv'), ov = $('ov'), ctx = cv.getContext('2d'), octx = ov.getContext('2d');
+const jfig = $('jfig'), jcv = $('jcv'), jov = $('jov'), jctx = jcv.getContext('2d'), jotx = jov.getContext('2d');
+const offM = document.createElement('canvas'), offJ = document.createElement('canvas');
+$('ex').insertAdjacentHTML('beforeend', EX.map((e, k) => `<option value="${k}">${e[2]}</option>`).join(''));
+
+/* ======== attractor registry for the Julia plate (main thread, so colours stay stable) ======== */
+const tmp = {re: 0, im: 0};
+const fz = (zr, zi) => { fast(zr, zi, sel.cr, sel.ci, tmp); };
+const near = (A, x, y) => { for (const q of A.pts) { const dx = x - q[0], dy = y - q[1]; if (dx * dx + dy * dy < 1e-4 * Math.max(1, q[0] * q[0] + q[1] * q[1])) return true; } return false; };
+function colorIndex(p) {
+  const used = new Set(attr.map(A => A.ci)); let ci = (p - 1) % PAL.length;
+  for (let t = 0; t < PAL.length && used.has(ci); t++) ci = (ci + 1) % PAL.length;
+  return ci;
+}
+function register(x, y) {
+  for (const b of bad) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy < 1e-4) return b[2]; }
+  if (attr.length >= 24 || bad.length > 300) return -1;
+  let zr = x, zi = y;
+  for (let k = 0; k < 2000; k++) { fz(zr, zi); zr = tmp.re; zi = tmp.im; }
+  let res = -1;
+  if (Number.isFinite(zr) && Number.isFinite(zi)) {
+    const sc = Math.max(1, zr * zr + zi * zi); let p = 0;
+    for (const tol of [1e-14, 1e-8]) {
+      let wr = zr, wi = zi;
+      for (let q = 1; q <= 128; q++) { fz(wr, wi); wr = tmp.re; wi = tmp.im; const dr = wr - zr, di = wi - zi; if (dr * dr + di * di < tol * sc) { p = q; break; } }
+      if (p) break;
+    }
+    if (p) {
+      const pts = []; let lr = 1, li = 0, wr = zr, wi = zi;
+      for (let q = 0; q < p; q++) {
+        pts.push([wr, wi]);
+        const h = 1e-6 * Math.max(1, Math.hypot(wr, wi));
+        fz(wr + h, wi); const ar = tmp.re, ai = tmp.im;
+        fz(wr - h, wi); const dr = (ar - tmp.re) / (2 * h), di = (ai - tmp.im) / (2 * h);
+        const t = lr * dr - li * di; li = lr * di + li * dr; lr = t;
+        fz(wr, wi); wr = tmp.re; wi = tmp.im;
+      }
+      const m = Math.hypot(lr, li);
+      if (!(m < 1 - 1e-6)) res = -2;
+      else {
+        for (let a = 0; a < attr.length; a++) if (near(attr[a], zr, zi)) return a;
+        const ci = colorIndex(p);
+        attr.push({pts, p, m, ci, rgb: PAL[ci]});
+        return attr.length - 1;
+      }
+    }
+  }
+  bad.push([x, y, res]);
+  return res;
+}
+function matchAttr(x, y) {
+  if (lastHit >= 0 && near(attr[lastHit], x, y)) return lastHit;
+  for (let a = 0; a < attr.length; a++) if (near(attr[a], x, y)) return lastHit = a;
+  const a = register(x, y); if (a >= 0) lastHit = a; return a;
+}
+
+/* ======== colouring ======== */
+function paintPx(d, i, cls, k, P, mu) {
+  let r, g, b;
+  if (cls === INF) {
+    const t = Math.min(1, Math.log1p(k) / Math.log1p(P.maxIt));
+    let s = 1; while (s < RAMP.length - 1 && RAMP[s][0] < t) s++;
+    const [t0, c0] = RAMP[s - 1], [t1, c1] = RAMP[s], u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    r = c0[0] + (c1[0] - c0[0]) * u; g = c0[1] + (c1[1] - c0[1]) * u; b = c0[2] + (c1[2] - c0[2]) * u;
+  } else {
+    let c;
+    if (cls < 4) c = SPEC[cls];
+    else if (P.kind === 'julia') c = attr[cls - 4].rgb;
+    else c = S.period ? PAL[(cls - 4) % PAL.length] : SPEC[UND];
+    const f = !S.shade || cls === UND ? 1 : cls >= 4 && P.kind === 'main' ? 0.26 + 0.74 * Math.pow(1 - Math.min(1, mu), 0.6)
+      : 0.25 + 0.75 * Math.exp(-k / (3 + 0.04 * Math.min(P.maxIt, 400)));
+    r = c[0] * f; g = c[1] * f; b = c[2] * f;
+  }
+  d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+}
+
+/* ======== render passes over a pool of workers; the Julia plate gets priority ======== */
+let Wm = 0, Wj = 0, DPR = 1, pool = [], idle = [], passId = 0, fellBack = false, shownM = null, shownJ = null;
+const act = {julia: null, main: null};
+function initPool() {
+  let url = null;
+  try { url = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'})); } catch (e) {}
+  const n = Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4));
+  if (url) for (let k = 0; k < n; k++) {
+    try {
+      const w = new Worker(url);
+      w.onmessage = e => received(w, e.data);
+      w.onerror = e => { e.preventDefault(); fallback(); };
+      pool.push(w); idle.push(w);
+    } catch (e) { break; }
+  }
+  if (!pool.length) fallback();
+}
+function fallback() {
+  if (fellBack) return; fellBack = true;
+  for (const w of pool) { try { w.terminate(); } catch (e) {} }
+  const lw = {postMessage(p) {
+    setTimeout(() => {
+      if (p.src !== lw.s) { lw.s = p.src; lw.f = E.makeFast(E.parse(p.src)); }
+      if (p.start !== lw.t) { lw.t = p.start; lw.g = E.makeFast(E.parse(p.start)); }
+      const r = E.band(lw.f, lw.g, p); r.pass = p.pass; r.y0 = p.y0; r.y1 = p.y1; received(lw, r);
+    }, 0);
+  }};
+  pool = [lw]; idle = [lw];
+  renderMain(); renderJulia();
+}
+function mkPass(kind, N, finalN, view, extra) {
+  const bh = Math.max(1, Math.floor(24000 / N)), off = kind === 'main' ? offM : offJ;
+  const P = Object.assign({id: ++passId, kind, N, finalN, bh, off, cls: new Uint16Array(N * N), cnt: new Float32Array(N * N), mu: new Float32Array(N * N), img: new ImageData(N, N),
+    done: 0, total: Math.ceil(N / bh), t0: performance.now(), view: {...view}, maxIt: S.maxIt, src: fnSrc, start: startSrc, queue: []}, extra || {});
+  off.width = N; off.height = N;
+  for (let y = 0; y < N; y += bh) P.queue.push(y);
+  return P;
+}
+const wake = () => { for (const w of idle.splice(0)) dispatch(w); };
+function dispatch(w) {
+  for (const P of [act.julia, act.main]) if (P && P.queue.length) {
+    const y0 = P.queue.shift();
+    w.postMessage({pass: P.id, src: P.src, start: P.start, N: P.N, y0, y1: Math.min(P.N, y0 + P.bh), cx: P.view.cx, cy: P.view.cy, R: P.view.R,
+      maxIt: P.maxIt, dyn: P.kind === 'julia', jr: P.jr || 0, ji: P.ji || 0});
+    return;
+  }
+  idle.push(w);
+}
+function received(w, r) {
+  if (r.err) { fallback(); return; }
+  const P = act.julia && act.julia.id === r.pass ? act.julia : act.main && act.main.id === r.pass ? act.main : null;
+  if (P) absorb(P, r);
+  dispatch(w);
+}
+function absorb(P, r) {
+  const N = P.N, d = P.img.data, base = r.y0 * N, n = r.code.length, jul = P.kind === 'julia';
+  for (let j = 0; j < n; j++) {
+    const c = r.code[j]; let cls;
+    if (c === 2) cls = INF; else if (c === 0) cls = UND; else if (c === 3) cls = NEU;
+    else if (jul) { const a = matchAttr(r.rr[j], r.ri[j]); cls = a >= 0 ? 4 + a : a === -2 ? NEU : OTH; }
+    else cls = 3 + Math.min(r.per[j], 999);
+    P.cls[base + j] = cls; P.cnt[base + j] = r.cnt[j]; P.mu[base + j] = r.mul[j];
+    paintPx(d, (base + j) * 4, cls, r.cnt[j], P, r.mul[j]);
+  }
+  const rows = r.y1 - r.y0, tc = jul ? jcv : cv, tx = jul ? jctx : ctx, sc = tc.width / N;
+  P.off.getContext('2d').putImageData(P.img, 0, 0, 0, r.y0, N, rows);
+  tx.imageSmoothingEnabled = false;
+  tx.drawImage(P.off, 0, r.y0, N, rows, 0, Math.floor(r.y0 * sc), tc.width, Math.ceil(rows * sc));
+  P.done++;
+  if (!jul) $('bar').style.width = (P.N === P.finalN ? 10 + 90 * P.done / P.total : 10 * P.done / P.total) + '%';
+  if (P.done === P.total) finish(P);
+}
+function finish(P) {
+  if (P.kind === 'julia') { act.julia = null; shownJ = P; return; }
+  shownM = P;
+  if (P.N !== P.finalN) { act.main = mkPass('main', P.finalN, P.finalN, P.view); wake(); return; }
+  act.main = null;
+  $('bar').style.width = '0';
+  $('stat').textContent = `Rendered ${P.N.toLocaleString()} × ${P.N.toLocaleString()} parameters in ${((performance.now() - P.t0) / 1000).toFixed(2)} s.`;
+  legend(P);
+}
+function renderMain() {
+  if (!Wm || !fast) return;
+  const N = cv.width;
+  act.main = mkPass('main', N >= 240 ? Math.round(N / 5) : N, N, V);
+  $('bar').style.width = '2%'; $('stat').textContent = 'Rendering…';
+  wake();
+}
+function renderJulia() {
+  if (!Wj || !fast) return;
+  attr = []; bad = []; lastHit = -1;
+  gfast(0, 0, sel.cr, sel.ci, tmp);
+  const z0 = Number.isFinite(tmp.re) && Number.isFinite(tmp.im) ? [tmp.re, tmp.im] : [0, 0];
+  J = {cx: Math.abs(z0[0]) < 1e3 ? z0[0] : 0, cy: Math.abs(z0[1]) < 1e3 ? z0[1] : 0, R: JR};
+  act.julia = mkPass('julia', jcv.width, jcv.width, J, {jr: sel.cr, ji: sel.ci});
+  traceCritical(z0);
+  $('csel').textContent = fmtC(sel.cr, sel.ci, Math.max(4, Math.ceil(-Math.log10(V.R)) + 3));
+  drawMainOverlay(); drawJuliaOverlay(); caption();
+  wake();
+}
+function repaint() {
+  for (const P of [shownM, shownJ]) {
+    if (!P) continue;
+    const d = P.img.data;
+    for (let j = 0; j < P.cls.length; j++) paintPx(d, j * 4, P.cls[j], P.cnt[j], P, P.mu[j]);
+    const tc = P.kind === 'julia' ? jcv : cv, tx = tc.getContext('2d');
+    P.off.width = P.N; P.off.height = P.N; P.off.getContext('2d').putImageData(P.img, 0, 0);
+    tx.imageSmoothingEnabled = false; tx.drawImage(P.off, 0, 0, tc.width, tc.height);
+  }
+  if (shownM && !act.main) legend(shownM);
+}
+
+/* ======== legend and captions ======== */
+function legend(P) {
+  const counts = new Map();
+  for (const c of P.cls) counts.set(c, (counts.get(c) || 0) + 1);
+  const total = P.cls.length, ul = $('leg'); ul.textContent = '';
+  let periods = [...counts.keys()].filter(c => c >= 4).sort((a, b) => a - b);
+  const rows = [];
+  if (S.period) for (const c of periods.slice(0, 10)) rows.push([`rgb(${PAL[(c - 4) % PAL.length]})`, `Period ${c - 3}: attracting ${cycleWord(c - 3)}`, counts.get(c)]);
+  if (S.period && periods.length > 10) rows.push(['#888', `Periods ${periods[10] - 3} and up`, periods.slice(10).reduce((s, c) => s + counts.get(c), 0)]);
+  if (!S.period && periods.length) rows.push(['#000', 'Attracting cycle (period colors off)', periods.reduce((s, c) => s + counts.get(c), 0)]);
+  if (counts.get(INF)) rows.push([`linear-gradient(90deg,rgb(${RAMP[0][1]}),rgb(${RAMP[3][1]}))`, 'Escapes to ∞', counts.get(INF)]);
+  if (counts.get(NEU)) rows.push([`rgb(${SPEC[NEU]})`, 'Lands on a cycle that is not attracting', counts.get(NEU)]);
+  if (counts.get(UND)) rows.push(['#000', `Undecided after ${P.maxIt} iterations`, counts.get(UND)]);
+  for (const [bg, label, n] of rows) {
+    const li = document.createElement('li'), sw = document.createElement('span'), nm = document.createElement('span'), pc = document.createElement('span');
+    sw.className = 'sw'; sw.style.background = bg; nm.textContent = label; pc.className = 'pc';
+    const f = n / total * 100; pc.textContent = f < 0.1 ? '<0.1%' : f.toFixed(1) + '%';
+    li.append(sw, nm, pc); ul.append(li);
+  }
+}
+function classifyOne(cr, ci) {
+  const r = E.band(fast, gfast, {N: 1, y0: 0, y1: 1, cx: cr, cy: ci, R: 1e-12, maxIt: S.maxIt, dyn: false});
+  return {code: r.code[0], per: r.per[0], k: r.cnt[0]};
+}
+const fateText = (x, withC) => x.code === 2 ? `escapes to ∞ (about ${Math.max(1, Math.round(x.k))} steps)${withC ? ', so c is outside the set' : ''}`
+  : x.code === 1 ? `settles into an attracting ${cycleWord(x.per)}${withC ? `, so c lies in a period-${x.per} component` : ''}`
+  : x.code === 3 ? 'lands on a cycle that is not attracting' : `is still undecided after ${S.maxIt} iterations${withC ? '; c is on or very near the boundary' : ''}`;
+function caption() {
+  critInfo = classifyOne(sel.cr, sel.ci);
+  $('jcap').textContent = `The white path is the orbit of z₀ = ${fmtC(crit[0][0], crit[0][1], 3)}. It ${fateText(critInfo, true)}.`;
+}
+
+/* ======== overlays: axes, selected c, critical orbit ======== */
+const toPx = (v, w, x, y) => {
+  let px = (x - v.cx) / (2 * v.R) * w, py = -(y - v.cy) / (2 * v.R) * w;
+  const m = Math.hypot(px, py), L = 1e5; if (m > L) { px *= L / m; py *= L / m; }
+  return [w / 2 + px, w / 2 + py];
+};
+const toZ = (v, w, px, py) => [v.cx + (px / w - 0.5) * 2 * v.R, v.cy - (py / w - 0.5) * 2 * v.R];
+function niceStep(raw) { const e = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * e >= raw) return m * e; return 10 * e; }
+function drawAxes(g, w, v) {
+  const L = niceStep(2 * v.R / Math.max(2, w / 70)), dec = Math.max(0, -Math.floor(Math.log10(L) + 1e-9));
+  const lbl = x => (Math.abs(x) < L / 1e6 ? 0 : x).toFixed(dec).replace('-', '−');
+  const k0 = Math.ceil((v.cx - v.R) / L), k1 = Math.floor((v.cx + v.R) / L), j0 = Math.ceil((v.cy - v.R) / L), j1 = Math.floor((v.cy + v.R) / L);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath();
+  for (let k = k0; k <= k1; k++) { const x = Math.round(toPx(v, w, k * L, 0)[0]) + 0.5; g.moveTo(x, 0); g.lineTo(x, w); }
+  for (let j = j0; j <= j1; j++) { const y = Math.round(toPx(v, w, 0, j * L)[1]) + 0.5; g.moveTo(0, y); g.lineTo(w, y); }
+  g.stroke();
+  const [ax, ay] = toPx(v, w, 0, 0);
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath();
+  if (ay > 0 && ay < w) { g.moveTo(0, ay); g.lineTo(w, ay); }
+  if (ax > 0 && ax < w) { g.moveTo(ax, 0); g.lineTo(ax, w); }
+  g.stroke();
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#fff';
+  const text = (t, x, y) => { g.strokeText(t, x, y); g.fillText(t, x, y); };
+  const ly = Math.min(w - 6, Math.max(18, ay + 16)), lx = Math.min(w - 40, Math.max(6, ax + 6));
+  g.textAlign = 'center'; g.textBaseline = 'bottom';
+  for (let k = k0; k <= k1; k++) { if (k === 0 && ax > 0 && ax < w) continue; const x = toPx(v, w, k * L, 0)[0]; if (x > 14 && x < w - 14) text(lbl(k * L), x, ly); }
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let j = j0; j <= j1; j++) { if (j === 0) continue; const y = toPx(v, w, 0, j * L)[1], val = j * L; if (y > 10 && y < w - 24) text(Math.abs(val - 1) < 1e-12 ? 'i' : Math.abs(val + 1) < 1e-12 ? '−i' : lbl(val) + 'i', lx, y); }
+}
+const clearOv = (g, c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(DPR, 0, 0, DPR, 0, 0); };
+function drawMainOverlay() {
+  clearOv(octx, ov); if (!Wm) return;
+  if (S.axes) drawAxes(octx, Wm, V);
+  const [x, y] = toPx(V, Wm, sel.cr, sel.ci);
+  if (x > -10 && x < Wm + 10 && y > -10 && y < Wm + 10) {
+    for (const [lw, col] of [[4.5, 'rgba(0,0,0,.85)'], [2, '#fff']]) {
+      octx.lineWidth = lw; octx.strokeStyle = col; octx.beginPath(); octx.arc(x, y, 8, 0, 2 * Math.PI);
+      octx.moveTo(x - 15, y); octx.lineTo(x - 10, y); octx.moveTo(x + 10, y); octx.lineTo(x + 15, y);
+      octx.moveTo(x, y - 15); octx.lineTo(x, y - 10); octx.moveTo(x, y + 10); octx.lineTo(x, y + 15); octx.stroke();
+    }
+  }
+}
+function traceCritical(z0) {
+  const pts = [z0], n = Math.min(S.maxIt, 400); let [zr, zi] = z0;
+  for (let k = 0; k < n; k++) {
+    fz(zr, zi);
+    if (!Number.isFinite(tmp.re) || !Number.isFinite(tmp.im)) break;
+    const dr = tmp.re - zr, di = tmp.im - zi; zr = tmp.re; zi = tmp.im; pts.push([zr, zi]);
+    if (zr * zr + zi * zi > 1e12 || dr * dr + di * di < 1e-24) break;
+  }
+  crit = pts;
+}
+function drawJuliaOverlay() {
+  clearOv(jotx, jov); if (!Wj || !crit) return;
+  if (S.axes) drawAxes(jotx, Wj, J);
+  const P = crit.map(q => toPx(J, Wj, q[0], q[1]));
+  jotx.lineJoin = 'round'; jotx.lineCap = 'round';
+  for (const [w, c] of [[4, 'rgba(0,0,0,.8)'], [1.75, '#ffffff']]) {
+    jotx.lineWidth = w; jotx.strokeStyle = c; jotx.beginPath(); jotx.moveTo(P[0][0], P[0][1]);
+    for (let j = 1; j < P.length; j++) jotx.lineTo(P[j][0], P[j][1]);
+    jotx.stroke();
+  }
+  jotx.fillStyle = '#fff'; jotx.strokeStyle = 'rgba(0,0,0,.85)'; jotx.lineWidth = 1.25;
+  for (let j = 1; j < P.length; j++) { jotx.beginPath(); jotx.arc(P[j][0], P[j][1], 2.4, 0, 2 * Math.PI); jotx.fill(); jotx.stroke(); }
+  jotx.lineWidth = 2.5; jotx.strokeStyle = '#fff'; jotx.fillStyle = 'rgba(0,0,0,.6)';
+  jotx.beginPath(); jotx.arc(P[0][0], P[0][1], 5.5, 0, 2 * Math.PI); jotx.fill(); jotx.stroke();
+}
+
+/* ======== controls ======== */
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({expr: exprIn.value, start: startIn.value, maxIt: S.maxIt, shade: S.shade, period: S.period, axes: S.axes, V, home, sel, JR})); } catch (e) {} };
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+const showView = () => {
+  const d = Math.max(0, Math.ceil(-Math.log10(V.R)) + 2), f = v => (Math.abs(v) < 1e-15 ? 0 : v).toFixed(d).replace('-', '−');
+  const z = home.R / V.R;
+  $('view').textContent = `Showing Re c from ${f(V.cx - V.R)} to ${f(V.cx + V.R)} and Im c from ${f(V.cy - V.R)} to ${f(V.cy + V.R)}${z > 1.01 ? ` (zoom ×${+z.toPrecision(4)})` : ''}.`;
+};
+function setExprs(render = true) {
+  let ast, sast;
+  exprIn.classList.remove('bad'); startIn.classList.remove('bad');
+  const fail = (el, m) => { el.classList.add('bad'); msg.textContent = fast ? `${m}. Still showing the last valid family.` : m; msg.classList.add('bad'); return false; };
+  try { ast = E.parse(exprIn.value); } catch (e) { return fail(exprIn, `f(z, c): ${e.message}`); }
+  try { sast = E.parse(startIn.value); if (E.uses(sast, 'z')) throw new Error('it can depend on c but not on z'); } catch (e) { return fail(startIn, `z₀: ${e.message}`); }
+  fast = E.makeFast(ast); gfast = E.makeFast(sast); fnSrc = exprIn.value.trim(); startSrc = startIn.value.trim(); shownM = null;
+  msg.classList.remove('bad');
+  msg.textContent = `For each c, iterating f(z, c) = ${fnSrc} from z₀ = ${startSrc}.` + (E.uses(ast, 'c') ? '' : ' Note that f does not use c, so every parameter gives the same picture.');
+  if (render) { renderMain(); renderJulia(); }
+  return true;
+}
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.expr === 'string' && s.expr.trim()) exprIn.value = s.expr;
+    if (typeof s.start === 'string' && s.start.trim()) startIn.value = s.start;
+    if (Number.isFinite(s.maxIt)) S.maxIt = Math.min(2000, Math.max(20, Math.round(s.maxIt / 20) * 20));
+    S.shade = s.shade !== false; S.period = s.period !== false; S.axes = s.axes !== false;
+    const ok = v => v && [v.cx, v.cy, v.R].every(Number.isFinite) && v.R > 0;
+    if (ok(s.V)) Object.assign(V, s.V); if (ok(s.home)) Object.assign(home, s.home);
+    if (s.sel && Number.isFinite(s.sel.cr) && Number.isFinite(s.sel.ci)) Object.assign(sel, s.sel);
+    if (Number.isFinite(s.JR) && s.JR > 0) JR = s.JR;
+  }
+} catch (e) {}
+$('n').value = S.maxIt; $('nv').textContent = S.maxIt; fill($('n'));
+$('shade').checked = S.shade; $('period').checked = S.period; $('axes').checked = S.axes;
+if (!setExprs(false)) { exprIn.value = EX[0][0]; startIn.value = EX[0][1]; setExprs(false); }
+showView();
+
+let typing = 0, sliding = 0, sizing = 0;
+const onType = () => { clearTimeout(typing); typing = setTimeout(() => { if (setExprs()) save(); }, 400); };
+exprIn.addEventListener('input', onType); startIn.addEventListener('input', onType);
+$('fform').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); if (setExprs()) save(); });
+$('ex').addEventListener('change', e => {
+  const k = e.target.value; if (k === '') return;
+  const [f, z0, , v, jr, c] = EX[k];
+  exprIn.value = f; startIn.value = z0;
+  Object.assign(V, {cx: v[0], cy: v[1], R: v[2]}); Object.assign(home, V); JR = jr; sel.cr = c[0]; sel.ci = c[1];
+  showView(); setExprs(); save(); e.target.value = '';
+});
+$('n').addEventListener('input', e => {
+  S.maxIt = +e.target.value; $('nv').textContent = S.maxIt; fill(e.target); save();
+  clearTimeout(sliding); sliding = setTimeout(() => { renderMain(); renderJulia(); }, 250);
+});
+$('shade').addEventListener('change', e => { S.shade = e.target.checked; save(); repaint(); });
+$('period').addEventListener('change', e => { S.period = e.target.checked; save(); repaint(); });
+$('axes').addEventListener('change', e => { S.axes = e.target.checked; save(); drawMainOverlay(); drawJuliaOverlay(); });
+for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', e => { S.mode = e.target.value; ov.classList.toggle('zoom', S.mode === 'zoom'); });
+const setView = (cx, cy, R) => { V.cx = cx; V.cy = cy; V.R = Math.max(1e-11, Math.min(64, R)); showView(); save(); drawMainOverlay(); renderMain(); };
+$('zout').addEventListener('click', () => setView(V.cx, V.cy, V.R * 2));
+$('reset').addEventListener('click', () => setView(home.cx, home.cy, home.R));
+
+const evZ = (e, el, v, w) => { const r = el.getBoundingClientRect(); return toZ(v, w, (e.clientX - r.left) * w / r.width, (e.clientY - r.top) * w / r.height); };
+const coord = $('coord');
+ov.addEventListener('click', e => {
+  const [x, y] = evZ(e, ov, V, Wm);
+  if (S.mode === 'zoom') setView(x, y, V.R / 2);
+  else { sel.cr = x; sel.ci = y; save(); renderJulia(); }
+});
+ov.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const [x, y] = evZ(e, ov, V, Wm), d = Math.max(3, Math.ceil(-Math.log10(V.R)) + 3), P = shownM;
+  let t = `c = ${fmtC(x, y, d)}`;
+  if (P && P.view.cx === V.cx && P.view.cy === V.cy && P.view.R === V.R) {
+    const px = Math.floor(((x - V.cx) / (2 * V.R) + 0.5) * P.N), py = Math.floor((0.5 - (y - V.cy) / (2 * V.R)) * P.N);
+    if (px >= 0 && py >= 0 && px < P.N && py < P.N) {
+      const cl = P.cls[py * P.N + px], k = P.cnt[py * P.N + px];
+      t += cl >= 4 ? `  → period ${cl - 3} (step ${Math.round(k)})` : cl === INF ? `  → escapes (about ${Math.max(1, Math.round(k))} steps)` : cl === NEU ? '  → not attracting' : `  → undecided`;
+    }
+  }
+  coord.textContent = t; coord.hidden = false;
+});
+ov.addEventListener('pointerleave', () => { coord.hidden = true; });
+
+const resize = () => {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const a = fig.getBoundingClientRect(), w = Math.round(Math.min(a.width, a.height));
+  if (w && w !== Wm) {
+    Wm = w; cv.width = cv.height = Math.min(1400, Math.round(Wm * DPR)); ov.width = ov.height = Math.round(Wm * DPR);
+    drawMainOverlay(); clearTimeout(sizing); sizing = setTimeout(renderMain, shownM ? 150 : 0);
+  }
+  const b = jfig.getBoundingClientRect(), wj = Math.round(Math.min(b.width, b.height));
+  if (wj && wj !== Wj) { Wj = wj; jcv.width = jcv.height = Math.min(700, Math.round(Wj * DPR)); jov.width = jov.height = Math.round(Wj * DPR); renderJulia(); }
+};
+const ro = new ResizeObserver(resize); ro.observe(fig); ro.observe(jfig);
+if (document.fonts) document.fonts.ready.then(() => { drawMainOverlay(); drawJuliaOverlay(); });
+initPool();
+}
+</script>
+</body>
+</html>
