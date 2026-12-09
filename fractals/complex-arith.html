@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complex Arithmetic, Drawn</title>
+<meta name="claude:search" content="An interactive picture of complex number arithmetic on the complex plane. Click or drag points z and w to see addition as arrows placed head to tail, multiplication in polar form with angles adding and moduli multiplying, integer powers including negative powers along a spiral, and the conversion from Cartesian to polar form with modulus and argument. Tabs switch between the four views and a panel shows each calculation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, fourth of the set: calm, exact, a working instrument
+   IDEA a blackboard construction on graph paper: arrows, protractor arcs and a worked calculation beside it
+   PICTURE the complex plane, square and large, with z, w and the result drawn as arrows with their angle arcs
+   COLOUR white graph paper, ink #13202c, deep blue band #1d3fb8; z red-orange, w blue, result teal
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for inputs
+   LAYOUT laptop: band with title and tabs, plane left, inputs, options and calculation right; phone: band, plane, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#ffffff,#0a1014);--rule:light-dark(#e6eef8,#141f28);--rule2:light-dark(#c6d7ec,#20313f);--rule3:light-dark(#97b3d8,#34506a);--axis:light-dark(#1f3550,#aac0d4);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--cz:light-dark(#d9480f,#ff8a57);--cw:light-dark(#1c64d6,#6ea8ff);--cr:light-dark(#0b8a6f,#3fd1a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs input{position:absolute;opacity:0;pointer-events:none}
+.tabs label{display:flex;align-items:center;height:44px;padding:0 18px;border-radius:22px;border:1.5px solid rgba(255,255,255,.55);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer;white-space:nowrap}
+.tabs label:hover{border-color:#fff}
+.tabs input:checked+label{background:#fff;color:#1d3fb8;border-color:#fff}
+.tabs input:focus-visible+label{outline:3px solid #9fc2ff;outline-offset:2px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Complex arithmetic on the plane</h1>
+    <div class="tabs" role="radiogroup" aria-label="What to show">
+      <input type="radio" name="mode" id="m-polar" value="polar"><label for="m-polar">Polar form</label>
+      <input type="radio" name="mode" id="m-add" value="add"><label for="m-add">Addition</label>
+      <input type="radio" name="mode" id="m-mul" value="mul" checked><label for="m-mul">Multiplication</label>
+      <input type="radio" name="mode" id="m-pow" value="pow"><label for="m-pow">Powers</label>
+    </div>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:780px){.work{grid-template-columns:minmax(0,1fr) minmax(290px,380px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 130px)));aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.coord{position:absolute;left:8px;bottom:8px;font:13px "IBM Plex Mono",monospace;color:var(--ink);background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--edge);padding:2px 8px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.hint b{color:var(--ink);font-weight:500}
+.panel{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.pt{display:grid;grid-template-columns:14px auto minmax(0,1fr);gap:10px;align-items:center}
+.pt .sw{width:14px;height:14px;border-radius:50%}
+.pt label{font:italic 400 22px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+.pt input{height:44px;width:100%;padding:0 12px;font:500 16px "IBM Plex Mono",monospace;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+.pt input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pt input.bad{border-color:#e5484d}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.ctl b{font:500 15px "IBM Plex Mono",monospace;color:var(--acc);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.opts{display:flex;flex-wrap:wrap;gap:0 18px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row2 select{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+.row2 button{flex:1 1 auto;height:44px;padding:0 14px;font:500 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px;cursor:pointer;white-space:nowrap}
+.row2 button.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.row2 button:hover{border-color:var(--acc)}
+.row2 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.calc{border-top:1px solid var(--edge);padding-top:12px;display:grid;gap:10px}
+.calc h2{font:600 17px/1.2 "IBM Plex Sans",sans-serif;margin:0}
+.calc .row{display:grid;gap:1px}
+.calc .k{font-size:13px;color:var(--mute)}
+.calc .v{font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.calc .v b{font-weight:600}
+.cz{color:var(--cz)}.cw{color:var(--cw)}.cr{color:var(--cr)}
+[hidden]{display:none!important}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv" role="img" aria-label="The complex plane with the current construction. Click to place points, drag to move them."></canvas>
+      <output id="coord" class="coord" hidden></output>
+    </div>
+    <p class="hint" id="hint"></p>
+  </section>
+  <aside class="panel" aria-label="Points, options and calculation">
+    <div class="pt"><span class="sw" style="background:var(--cz)"></span><label for="zin">z =</label><input id="zin" type="text" spellcheck="false" autocapitalize="off"></div>
+    <div class="pt" id="wrow"><span class="sw" style="background:var(--cw)"></span><label for="win">w =</label><input id="win" type="text" spellcheck="false" autocapitalize="off"></div>
+    <div class="ctl" id="nrow"><label for="n"><span>Exponent <i>n</i></span> <b id="nv"></b></label><input type="range" id="n" min="-8" max="8" step="1" value="3"></div>
+    <div class="opts">
+      <label class="chk" id="o-para"><input type="checkbox" id="para" checked> Show both orders</label>
+      <label class="chk" id="o-comp"><input type="checkbox" id="comp"> Show real and imaginary parts</label>
+      <label class="chk" id="o-tri"><input type="checkbox" id="tri"> Show similar triangles</label>
+      <label class="chk" id="o-spiral"><input type="checkbox" id="spiral" checked> Show the spiral through the powers</label>
+      <label class="chk"><input type="checkbox" id="snap" checked> Snap to grid</label>
+    </div>
+    <div class="row2">
+      <select id="zoom" aria-label="Window"><option value="1.5">−1.5 to 1.5</option><option value="2">−2 to 2</option><option value="2.5" selected>−2.5 to 2.5</option><option value="3">−3 to 3</option><option value="4">−4 to 4</option><option value="6">−6 to 6</option><option value="10">−10 to 10</option><option value="20">−20 to 20</option></select>
+      <button type="button" id="fit">Fit to points</button>
+      <button type="button" id="play" class="go">Animate</button>
+    </div>
+    <div class="calc" aria-live="polite">
+      <h2>The calculation</h2>
+      <div id="calc"></div>
+    </div>
+  </aside>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="rule" style="color:var(--rule)"></span><span data-k="rule2" style="color:var(--rule2)"></span><span data-k="rule3" style="color:var(--rule3)"></span><span data-k="axis" style="color:var(--axis)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="cz" style="color:var(--cz)"></span><span data-k="cw" style="color:var(--cw)"></span><span data-k="cr" style="color:var(--cr)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- complex numbers ---------- */
+const C = (re, im = 0) => ({re, im});
+const add = (a, b) => C(a.re + b.re, a.im + b.im);
+const sub = (a, b) => C(a.re - b.re, a.im - b.im);
+const mul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const div = (a, b) => { const d = b.re * b.re + b.im * b.im; return C((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cabs = a => Math.hypot(a.re, a.im);
+const carg = a => Math.atan2(a.im, a.re);
+const polar = (r, t) => C(r * Math.cos(t), r * Math.sin(t));
+const cexp = a => polar(Math.exp(a.re), a.im);
+const clog = a => C(Math.log(cabs(a)), carg(a));
+const powi = (a, n) => { let r = C(1), b = a, k = Math.abs(n); while (k) { if (k & 1) r = mul(r, b); b = mul(b, b); k = Math.floor(k / 2); } return n < 0 ? div(C(1), r) : r; };
+const princ = t => Math.atan2(Math.sin(t), Math.cos(t));
+
+/* ---------- a small parser for typed numbers such as 1 + 2i, 2exp(i pi/3), sqrt(3)/2 + i/2 ---------- */
+const FN = {
+  sin: a => C(Math.sin(a.re) * Math.cosh(a.im), Math.cos(a.re) * Math.sinh(a.im)),
+  cos: a => C(Math.cos(a.re) * Math.cosh(a.im), -Math.sin(a.re) * Math.sinh(a.im)),
+  exp: cexp, log: clog, ln: clog,
+  sqrt: a => { const r = cabs(a), s = Math.sqrt(Math.max(0, (r - a.re) / 2)); return C(Math.sqrt(Math.max(0, (r + a.re) / 2)), a.im < 0 ? -s : s); },
+  cis: a => cexp(C(-a.im, a.re)), conj: a => C(a.re, -a.im), abs: a => C(cabs(a))
+};
+const CONST = {i: C(0, 1), e: C(Math.E), pi: C(Math.PI)};
+const NAMES = [...Object.keys(FN), ...Object.keys(CONST)].sort((a, b) => b.length - a.length);
+function parseNum(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/√/g, 'sqrt');
+  const tk = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) { const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i)); if (!m) throw new Error('bad number'); tk.push({t: 'num', v: C(parseFloat(m[0]))}); i += m[0].length; continue; }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0].toLowerCase(); i += w.length;
+      for (let j = 0; j < w.length;) { const nm = NAMES.find(n => w.startsWith(n, j)); if (!nm) throw new Error(`unknown name “${w}”`); tk.push(nm in FN ? {t: 'fn', v: nm} : {t: 'num', v: CONST[nm]}); j += nm.length; }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { tk.push({t: 'op', v: ch}); i++; continue; }
+    throw new Error(`unexpected “${ch}”`);
+  }
+  if (!tk.length) throw new Error('empty');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const starts = () => tk[p] && (tk[p].t !== 'op' || tk[p].v === '(');
+  const expr = () => { let a = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v, b = term(); a = o === '+' ? add(a, b) : sub(a, b); } return a; };
+  const term = () => { let a = unary(); for (;;) { if (isOp('*')) { p++; a = mul(a, unary()); } else if (isOp('/')) { p++; a = div(a, unary()); } else if (starts()) a = mul(a, power()); else return a; } };
+  const unary = () => { if (isOp('-')) { p++; const a = unary(); return C(-a.re, -a.im); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (!isOp('^')) return b; p++; const e = unary(); if (e.im === 0 && Number.isInteger(e.re)) return powi(b, e.re); return cexp(mul(e, clog(b))); };
+  const primary = () => {
+    const t = tk[p++]; if (!t) throw new Error('ends too early');
+    if (t.t === 'num') return t.v;
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`write ${t.v}( … )`); p++; const a = expr(); if (!isOp(')')) throw new Error('missing “)”'); p++; return FN[t.v](a); }
+    if (t.v === '(') { const a = expr(); if (!isOp(')')) throw new Error('missing “)”'); p++; return a; }
+    throw new Error(`unexpected “${t.v}”`);
+  };
+  const v = expr(); if (p < tk.length) throw new Error('unexpected text at the end');
+  if (!Number.isFinite(v.re) || !Number.isFinite(v.im)) throw new Error('not a finite number');
+  return v;
+}
+
+/* ---------- formatting ---------- */
+const SUP = {'0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻'};
+const supN = n => String(n).replace(/[-\d]/g, ch => SUP[ch]);
+const num = (x, d = 3) => {
+  if (!Number.isFinite(x)) return '∞';
+  if (Math.abs(x) >= 1e6) return x.toExponential(2).replace('-', '−');
+  let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−');
+};
+const par = (x, d) => x < 0 ? `(${num(x, d)})` : num(x, d);
+const cstr = (z, d = 3) => {
+  let re = +z.re.toFixed(d), im = +z.im.toFixed(d); if (re === 0) re = 0; if (im === 0) im = 0;
+  if (im === 0) return num(re, d);
+  const ip = (Math.abs(im) === 1 ? '' : num(Math.abs(im), d)) + 'i';
+  if (re === 0) return (im < 0 ? '−' : '') + ip;
+  return num(re, d) + (im < 0 ? ' − ' : ' + ') + ip;
+};
+const cin = z => cstr(z, 4).replace(/−/g, '-');
+const deg = t => num(t * 180 / Math.PI, 1) + '°';
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function piFrac(t) {
+  for (const d of [1, 2, 3, 4, 6, 8, 12]) {
+    const k = t / Math.PI * d;
+    if (Math.abs(k - Math.round(k)) < 1e-6) {
+      let n = Math.round(k); if (n === 0) return '0';
+      const g = gcd(Math.abs(n), d), dd = d / g; n /= g;
+      return (n < 0 ? '−' : '') + (Math.abs(n) === 1 ? '' : Math.abs(n)) + 'π' + (dd === 1 ? '' : '/' + dd);
+    }
+  }
+  return null;
+}
+const radStr = t => piFrac(t) || num(t, 3);
+const ang = t => `${piFrac(t) || num(t, 3) + ' rad'} = ${deg(t)}`;
+const equiv = t => Math.abs(t) > Math.PI + 1e-9 ? ` ≡ ${deg(princ(t))}` : '';
+const I = s => `<i>${s}</i>`;
+
+/* ---------- state ---------- */
+const S = {mode: 'mul', z: C(1, 1), w: C(0.6, 1.2), n: 3, R: 2.5, snap: true, para: true, comp: false, tri: false, spiral: true};
+const KEY = 'complex-arithmetic-drawn-v1';
+let next = 'z', drag = null, T = 1, anim = null;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (['polar', 'add', 'mul', 'pow'].includes(s.mode)) S.mode = s.mode;
+    for (const k of ['z', 'w']) if (s[k] && Number.isFinite(s[k].re) && Number.isFinite(s[k].im)) S[k] = C(s[k].re, s[k].im);
+    if (Number.isInteger(s.n) && s.n >= -8 && s.n <= 8) S.n = s.n;
+    if ([1.5, 2, 2.5, 3, 4, 6, 10, 20].includes(s.R)) S.R = s.R;
+    for (const k of ['snap', 'para', 'comp', 'tri', 'spiral']) if (typeof s[k] === 'boolean') S[k] = s[k];
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- canvas ---------- */
+const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
+let W = 0, dpr = 1;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+const P = z => {
+  const k = W / (2 * S.R); let x = z.re * k, y = -z.im * k;
+  const m = Math.hypot(x, y), L = 5000; if (m > L) { x *= L / m; y *= L / m; }
+  return [W / 2 + x, W / 2 + y];
+};
+const toZ = (x, y) => C((x - W / 2) * 2 * S.R / W, -(y - W / 2) * 2 * S.R / W);
+const snapStep = () => S.R <= 4 ? 0.1 : S.R <= 10 ? 0.25 : 0.5;
+const isMult = (v, m) => Math.abs(v / m - Math.round(v / m)) < 1e-7;
+const tickTxt = v => String(+v.toFixed(3)).replace('-', '−');
+
+function txt(t, x, y, c, font = '13px "IBM Plex Sans", sans-serif') {
+  ctx.font = font; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = col.paper; ctx.strokeText(t, x, y); ctx.fillStyle = c; ctx.fillText(t, x, y);
+}
+function drawGrid() {
+  const R = S.R, s = W / (2 * R);
+  ctx.fillStyle = col.paper; ctx.fillRect(0, 0, W, W);
+  const L = [0.25, 0.5, 1, 2, 5, 10].find(v => v * s >= 60) || 10, minor = L / 5, kmax = Math.ceil(R / minor);
+  ctx.lineWidth = 1;
+  for (const pass of ['rule', 'rule2', 'rule3']) {
+    ctx.strokeStyle = col[pass]; ctx.beginPath();
+    for (let k = -kmax; k <= kmax; k++) {
+      if (k === 0) continue;
+      const v = k * minor, cls = isMult(v, 1) && L <= 1 ? 'rule3' : isMult(v, L) ? 'rule2' : 'rule';
+      if (cls !== pass || (pass === 'rule' && minor * s < 7)) continue;
+      const q = Math.round(W / 2 + v * s) + 0.5;
+      ctx.moveTo(q, 0); ctx.lineTo(q, W); ctx.moveTo(0, q); ctx.lineTo(W, q);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = col.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(0, W / 2); ctx.lineTo(W, W / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke();
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.globalAlpha = 0.5; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, s, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+  const lk = Math.floor(R / L - 1e-9);
+  for (let k = -lk; k <= lk; k++) {
+    if (k === 0) continue;
+    const v = k * L;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; txt(tickTxt(v), W / 2 + v * s, W / 2 + 5, col.mute, '12px "IBM Plex Sans", sans-serif');
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; txt(v === 1 ? 'i' : v === -1 ? '−i' : tickTxt(v) + 'i', W / 2 + 6, W / 2 - v * s, col.mute, '12px "IBM Plex Sans", sans-serif');
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; txt('Re', W - 6, W / 2 - 4, col.mute, '12px "IBM Plex Sans", sans-serif');
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; txt('Im', W / 2 + 6, 6, col.mute, '12px "IBM Plex Sans", sans-serif');
+}
+function arrow(a, b, c, lw = 2.5, dash = null, alpha = 1) {
+  const [x0, y0] = P(a), [x1, y1] = P(b), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+  if (len < 1) return;
+  const hl = Math.min(len * 0.45, 9 + lw * 1.6), ux = dx / len, uy = dy / len;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hl * 0.7, y1 - uy * hl * 0.7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * hl - uy * hl * 0.42, y1 - uy * hl + ux * hl * 0.42); ctx.lineTo(x1 - ux * hl + uy * hl * 0.42, y1 - uy * hl - ux * hl * 0.42);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function seg(a, b, c, lw = 1.5, dash = [4, 4], alpha = 1) {
+  const [x0, y0] = P(a), [x1, y1] = P(b);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = c; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+}
+function arc(rho, a0, a1, c, lw = 2, fill = 0, head = true) {
+  if (Math.abs(a1 - a0) < 1e-6 || rho < 4) return;
+  const [cx, cy] = P(C(0)), acw = a1 > a0;
+  ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c;
+  if (fill) { ctx.globalAlpha = fill; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rho, -a0, -a1, acw); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, rho, -a0, -a1, acw); ctx.stroke();
+  if (head && Math.abs(a1 - a0) * rho > 14) {
+    const sg = acw ? 1 : -1, ex = cx + rho * Math.cos(a1), ey = cy - rho * Math.sin(a1), tx = -Math.sin(a1) * sg, ty = -Math.cos(a1) * sg, h = 7;
+    ctx.beginPath(); ctx.moveTo(ex + tx * 2, ey + ty * 2);
+    ctx.lineTo(ex - tx * h - ty * h * 0.5, ey - ty * h + tx * h * 0.5); ctx.lineTo(ex - tx * h + ty * h * 0.5, ey - ty * h - tx * h * 0.5);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function angLabel(rho, a, t, c) {
+  const [cx, cy] = P(C(0)), x = cx + (rho + 12) * Math.cos(a), y = cy - (rho + 12) * Math.sin(a);
+  ctx.textAlign = Math.cos(a) > 0.3 ? 'left' : Math.cos(a) < -0.3 ? 'right' : 'center'; ctx.textBaseline = 'middle';
+  txt(t, x, y, c, '600 13px "IBM Plex Sans", sans-serif');
+}
+function tag(z, name, sub, c, e = null) {
+  if (W < 480) sub = '';
+  const [x, y] = P(z), r = cabs(z), ux = r > 1e-9 ? z.re / r : 0.7, uy = r > 1e-9 ? z.im / r : 0.7;
+  const lx = x + ux * 14, ly = y - uy * 14;
+  ctx.textAlign = ux > 0.35 ? 'left' : ux < -0.35 ? 'right' : 'center';
+  const nm = (y0) => name !== null ? txt(name, lx, y0, c, 'italic 600 17px "STIX Two Text", Georgia, serif') : zpow(e, lx, y0, c, 16);
+  if (uy >= 0) { ctx.textBaseline = 'bottom'; nm(sub ? ly - 15 : ly); if (sub) txt(sub, lx, ly, c, '13px "IBM Plex Sans", sans-serif'); }
+  else { ctx.textBaseline = 'top'; nm(ly); if (sub) txt(sub, lx, ly + 19, c, '13px "IBM Plex Sans", sans-serif'); }
+}
+function zpow(e, x, y, c, size = 15) {
+  const f1 = `italic 600 ${size + 2}px "STIX Two Text", Georgia, serif`, f2 = `600 ${size - 3}px "IBM Plex Sans", sans-serif`, es = num(e);
+  ctx.font = f1; const w1 = ctx.measureText('z').width; ctx.font = f2; const w2 = ctx.measureText(es).width, tot = w1 + 1 + w2;
+  const al = ctx.textAlign, x0 = al === 'right' ? x - tot : al === 'center' ? x - tot / 2 : x, bl = ctx.textBaseline;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const by = bl === 'top' ? y + size : bl === 'middle' ? y + size * 0.35 : y - 3;
+  txt('z', x0, by, c, f1); txt(es, x0 + w1 + 1, by - size * 0.5, c, f2);
+  ctx.textAlign = al; ctx.textBaseline = bl;
+}
+function dot(z, c, r = 4.5, ring = false) {
+  const [x, y] = P(z); ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = c; ctx.fill(); if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = col.paper; ctx.stroke(); }
+}
+function path(fn, s0, s1, c, n = 160, alpha = 0.6) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath();
+  for (let k = 0; k <= n; k++) { const [x, y] = P(fn(s0 + (s1 - s0) * k / n)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke(); ctx.restore();
+}
+const rhoFor = (...zs) => { const k = W / (2 * S.R); const m = Math.min(...zs.map(z => cabs(z) * k).filter(v => v > 1)); return Math.max(22, Math.min(54, (Number.isFinite(m) ? m : 60) * 0.42)); };
+
+/* ---------- the four constructions; t runs 0 → 1 during an animation ---------- */
+function drawPolar(t) {
+  const z = S.z, r = cabs(z), th = carg(z), k = W / (2 * S.R);
+  if (r < 1e-12) { dot(z, col.cz, 6, true); tag(z, 'z = 0', 'no argument', col.cz); return; }
+  ctx.save(); ctx.setLineDash([2, 5]); ctx.globalAlpha = 0.5; ctx.strokeStyle = col.cz; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, r * k, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+  const rho = rhoFor(z), cur = polar(r, th * t);
+  arc(rho, 0, th * t, col.cz, 2, 0.14);
+  if (t >= 1) {
+    seg(z, C(z.re, 0), col.mute, 1.5); seg(z, C(0, z.im), col.mute, 1.5);
+    const [fx, fy] = P(C(z.re, 0)), [gx, gy] = P(C(0, z.im));
+    ctx.textAlign = 'center'; ctx.textBaseline = z.im >= 0 ? 'top' : 'bottom';
+    txt(`x = ${num(z.re)}`, fx, z.im >= 0 ? fy + 20 : fy - 20, col.ink, '600 13px "IBM Plex Sans", sans-serif');
+    ctx.textAlign = z.re >= 0 ? 'right' : 'left'; ctx.textBaseline = 'middle';
+    txt(`y = ${num(z.im)}`, z.re >= 0 ? gx - 8 : gx + 8, gy, col.ink, '600 13px "IBM Plex Sans", sans-serif');
+    angLabel(rho, th / 2, `θ = ${deg(th)}`, col.cz);
+  }
+  arrow(C(0), cur, col.cz, 2.75);
+  const [mx, my] = P(C(cur.re / 2, cur.im / 2)), nx = -Math.sin(th * t), ny = -Math.cos(th * t);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  txt(`r = ${num(r)}`, mx + nx * 16, my + ny * 16, col.cz, '600 13px "IBM Plex Sans", sans-serif');
+  if (t >= 1) { dot(z, col.cz, 6, true); tag(z, 'z', cstr(z), col.cz); }
+}
+function drawAdd(t) {
+  const z = S.z, w = S.w, s = add(z, w);
+  if (S.comp && t >= 1) {
+    seg(C(0), C(z.re, 0), col.cz, 2, [6, 4], 0.8); seg(C(z.re, 0), z, col.cz, 2, [6, 4], 0.8);
+    seg(z, C(z.re + w.re, z.im), col.cw, 2, [6, 4], 0.8); seg(C(z.re + w.re, z.im), s, col.cw, 2, [6, 4], 0.8);
+  }
+  if (S.para && t >= 1) {
+    ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = col.cr; ctx.beginPath();
+    for (const q of [C(0), z, s, w]) { const [x, y] = P(q); ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    arrow(w, s, col.cz, 2, [6, 5], 0.55);
+  }
+  arrow(C(0), z, col.cz, 2.75); arrow(C(0), w, col.cw, 2.75);
+  const base = C(z.re * t, z.im * t);
+  arrow(base, add(base, w), col.cw, 2.75, null, t < 1 ? 1 : 0.9);
+  if (t >= 1) {
+    arrow(C(0), s, col.cr, 3.25);
+    dot(s, col.cr, 4.5, true); tag(s, 'z + w', cstr(s), col.cr);
+  }
+  dot(z, col.cz, 6, true); dot(w, col.cw, 6, true);
+  tag(z, 'z', cstr(z), col.cz); tag(w, 'w', cstr(w), col.cw);
+}
+function drawMul(t) {
+  const z = S.z, w = S.w, p = mul(z, w), r1 = cabs(z), r2 = cabs(w), t1 = carg(z), t2 = carg(w);
+  dot(C(1), col.mute, 3.5); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; { const [x, y] = P(C(1)); txt('1', x + 8, y - 4, col.mute, '600 13px "IBM Plex Sans", sans-serif'); }
+  if (S.tri && t >= 1) {
+    for (const [pts, c] of [[[C(0), C(1), w], col.cw], [[C(0), z, p], col.cr]]) {
+      ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = c; ctx.globalAlpha = 0.13; ctx.beginPath();
+      for (const q of pts) { const [x, y] = P(q); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.7; ctx.lineWidth = 1.25; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.restore();
+    }
+  }
+  const ok = r1 > 1e-12 && r2 > 1e-12;
+  const cur = ok ? mul(z, polar(Math.pow(r2, t), t2 * t)) : C(0);
+  if (ok) {
+    path(s => mul(z, polar(Math.pow(r2, s), t2 * s)), 0, 1, col.cr);
+    const rho = rhoFor(z, w, p);
+    if (rho - 13 > 8) arc(rho - 13, 0, t2, col.cw, 1.25, 0.06, false);
+    arc(rho, 0, t1, col.cz, 2.25, 0.14);
+    arc(rho + 5, t1, t1 + t2 * t, col.cw, 2.25, 0.12);
+    angLabel(rho, t1 / 2, deg(t1), col.cz);
+    if (t >= 1) angLabel(rho + 5, t1 + t2 / 2, '+' + deg(t2), col.cw);
+  }
+  arrow(C(0), z, col.cz, 2.75); arrow(C(0), w, col.cw, 2.75);
+  if (ok) arrow(C(0), cur, col.cr, 3.25);
+  if (t >= 1) { dot(p, col.cr, 4.5, true); tag(p, 'zw', `|zw| = ${num(r1 * r2)}`, col.cr); }
+  dot(z, col.cz, 6, true); dot(w, col.cw, 6, true);
+  tag(z, 'z', `|z| = ${num(r1)}`, col.cz); tag(w, 'w', `|w| = ${num(r2)}`, col.cw);
+}
+function drawPow(t) {
+  const z = S.z, n = S.n, r = cabs(z), th = carg(z), sg = Math.sign(n), m = Math.abs(n);
+  dot(C(1), col.mute, 3.5);
+  if (r < 1e-12) { arrow(C(0), z, col.cz); dot(z, col.cz, 6, true); tag(z, 'z = 0', n < 0 ? 'negative powers undefined' : '', col.cz); return; }
+  const zs = s => polar(Math.pow(r, s), th * s);
+  if (S.spiral && n !== 0) path(zs, Math.min(0, n), Math.max(1, n), col.cr, 240, 0.55);
+  const reach = t * m, rho = rhoFor(z, zs(n));
+  for (let k = 1; k <= m; k++) {
+    const f = Math.min(1, Math.max(0, reach - (k - 1)));
+    if (f <= 0) break;
+    arc(rho + 4 * (k - 1), sg * (k - 1) * th, sg * (k - 1 + f) * th, col.cr, 2, k % 2 ? 0.1 : 0.05, k === m || f < 1);
+  }
+  if (t >= 1 && n !== 0) angLabel(rho + 4 * (m - 1), n * th / 2, `${num(n)} × ${deg(th)}`, col.cr);
+  for (let k = 0; k <= m; k++) {
+    if (k > reach + 1e-9) break;
+    const e = sg * k, q = zs(e);
+    if (e !== 1 && e !== n) { dot(q, col.cr, 3.5); const [x, y] = P(q); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; if (e === 0) txt('1', x + 6, y - 3, col.cr, '600 13px "IBM Plex Sans", sans-serif'); else zpow(e, x + 6, y - 2, col.cr, 14); }
+  }
+  arrow(C(0), z, col.cz, 2.5);
+  if (n !== 0 && n !== 1) arrow(C(0), zs(n * t), col.cr, 3.25);
+  if (t >= 1 && n !== 1) { const q = zs(n); dot(q, col.cr, 4.5, true); tag(q, n === 0 ? 'z⁰ = 1' : null, `modulus ${num(Math.pow(r, n))}`, col.cr, n); }
+  dot(z, col.cz, 6, true); tag(z, 'z', `|z| = ${num(r)}`, col.cz);
+}
+function draw() {
+  if (!W) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawGrid();
+  ({polar: drawPolar, add: drawAdd, mul: drawMul, pow: drawPow})[S.mode](T);
+}
+
+/* ---------- the calculation panel ---------- */
+function calc() {
+  const z = S.z, w = S.w, rows = [];
+  const Z = `<b class="cz">${I('z')}</b>`, Wn = `<b class="cw">${I('w')}</b>`;
+  if (S.mode === 'polar') {
+    const r = cabs(z), th = carg(z);
+    rows.push(['Cartesian form', `${Z} = ${I('x')} + ${I('y')}${I('i')} = ${cstr(z)}`]);
+    rows.push(['Modulus', `${I('r')} = |${Z}| = √(${I('x')}² + ${I('y')}²) = √(${par(z.re)}² + ${par(z.im)}²) = ${num(r)}`]);
+    if (r < 1e-12) rows.push(['Argument', 'Not defined: 0 has no direction.']);
+    else {
+      rows.push(['Argument', `θ = arg ${Z} = ${ang(th)}` + (z.re !== 0 ? `<br>tan θ = ${I('y')}/${I('x')} = ${num(z.im / z.re)}, with θ in quadrant ${quad(z)}` : '')]);
+      rows.push(['Polar form', `${Z} = ${I('r')}(cos θ + ${I('i')} sin θ) = ${num(r)}(cos ${deg(th)} + ${I('i')} sin ${deg(th)}) = ${num(r)}${I('e')}<sup>${I('i')}·${radStr(th)}</sup>`]);
+    }
+  } else if (S.mode === 'add') {
+    const s = add(z, w);
+    rows.push(['The numbers', `${Z} = ${cstr(z)} and ${Wn} = ${cstr(w)}`]);
+    rows.push(['Add real parts and imaginary parts', `${Z} + ${Wn} = (${num(z.re)} + ${par(w.re)}) + (${num(z.im)} + ${par(w.im)})${I('i')} = <b class="cr">${cstr(s)}</b>`]);
+    rows.push(['As arrows', `Place ${Wn}’s arrow at the tip of ${Z}’s. The sum is the arrow from 0 to where it ends` + (S.para ? ', and adding in the other order gives the same point (the parallelogram).' : '.')]);
+    rows.push(['Lengths (triangle inequality)', `|${Z} + ${Wn}| = ${num(cabs(s))} ≤ |${Z}| + |${Wn}| = ${num(cabs(z))} + ${num(cabs(w))} = ${num(cabs(z) + cabs(w))}`]);
+  } else if (S.mode === 'mul') {
+    const p = mul(z, w), r1 = cabs(z), r2 = cabs(w), t1 = carg(z), t2 = carg(w);
+    rows.push(['In polar form', `${Z} = ${cstr(z)}: |${Z}| = ${num(r1)}, arg ${Z} = ${r1 ? deg(t1) : 'undefined'}<br>${Wn} = ${cstr(w)}: |${Wn}| = ${num(r2)}, arg ${Wn} = ${r2 ? deg(t2) : 'undefined'}`]);
+    if (r1 < 1e-12 || r2 < 1e-12) rows.push(['Product', `One factor is 0, so ${Z}${Wn} = 0.`]);
+    else {
+      rows.push(['Moduli multiply', `|${Z}${Wn}| = |${Z}| · |${Wn}| = ${num(r1)} × ${num(r2)} = ${num(r1 * r2)}`]);
+      rows.push(['Angles add', `arg(${Z}${Wn}) = arg ${Z} + arg ${Wn} = ${deg(t1)} + ${par(t2 * 180 / Math.PI, 1)}° = ${deg(t1 + t2)}${equiv(t1 + t2)}`]);
+      rows.push(['Product', `${Z}${Wn} = ${num(r1 * r2)}(cos ${deg(t1 + t2)} + ${I('i')} sin ${deg(t1 + t2)}) = <b class="cr">${cstr(p)}</b>`]);
+    }
+    rows.push(['Check in Cartesian form', `(${I('ac')} − ${I('bd')}) + (${I('ad')} + ${I('bc')})${I('i')} = (${num(z.re)}·${par(w.re)} − ${num(z.im)}·${par(w.im)}) + (${num(z.re)}·${par(w.im)} + ${num(z.im)}·${par(w.re)})${I('i')} = ${cstr(p)}`]);
+    if (S.tri) rows.push(['Similar triangles', `Multiplying by ${Z} turns the triangle 0, 1, ${Wn} into the triangle 0, ${Z}, ${Z}${Wn}: same shape, rotated by arg ${Z} and scaled by |${Z}|.`]);
+  } else {
+    const n = S.n, N = num(n), r = cabs(z), th = carg(z), zn = polar(Math.pow(r, n), n * th), Zn = `${Z}<sup>${N}</sup>`;
+    rows.push(['In polar form', `${Z} = ${cstr(z)}: ${I('r')} = |${Z}| = ${num(r)}, θ = arg ${Z} = ${r ? deg(th) : 'undefined'}`]);
+    if (r < 1e-12) rows.push(['Power', n > 0 ? `0<sup>${N}</sup> = 0` : n === 0 ? '0⁰ is left undefined here.' : 'Negative powers of 0 are undefined: 0 has no reciprocal.']);
+    else if (n === 0) rows.push(['Power', `${Z}<sup>0</sup> = 1 for every ${Z} ≠ 0: modulus ${I('r')}<sup>0</sup> = 1 and angle 0 · θ = 0.`]);
+    else {
+      if (n < 0) rows.push(['Negative power', `${Zn} = 1 / ${Z}<sup>${-n}</sup>: the modulus is inverted and the angle reversed, so the powers turn clockwise when θ > 0.`]);
+      rows.push(['Moduli multiply', `|${Zn}| = ${I('r')}<sup>${N}</sup> = ${num(r)}<sup>${N}</sup> = ${num(Math.pow(r, n))}`]);
+      rows.push(['Angles add', `arg ${Zn} = ${I('n')}θ = ${N} × ${deg(th)} = ${deg(n * th)}${equiv(n * th)}`]);
+      rows.push(['Result (De Moivre)', `${Zn} = ${I('r')}<sup>${I('n')}</sup>(cos ${I('n')}θ + ${I('i')} sin ${I('n')}θ) = <b class="cr">${cstr(zn)}</b>`]);
+      if (S.spiral) rows.push(['The spiral', `The powers ${Z}<sup>${I('s')}</sup> = ${I('r')}<sup>${I('s')}</sup>${I('e')}<sup>${I('i')}${I('s')}θ</sup> for real ${I('s')} trace a logarithmic spiral; the integer powers are points on it.`]);
+    }
+  }
+  $('calc').innerHTML = rows.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+}
+const quad = z => z.re > 0 ? (z.im >= 0 ? 'I' : 'IV') : (z.im >= 0 ? 'II' : 'III');
+
+/* ---------- interaction ---------- */
+const zin = $('zin'), win = $('win'), coord = $('coord');
+const two = () => S.mode === 'add' || S.mode === 'mul';
+function syncInputs() {
+  if (document.activeElement !== zin) { zin.value = cin(S.z); zin.classList.remove('bad'); }
+  if (document.activeElement !== win) { win.value = cin(S.w); win.classList.remove('bad'); }
+}
+function hint() {
+  const H = {
+    polar: 'Click or drag to place <b>z</b>. The dashed lines give <i>x</i> and <i>y</i>; the arrow’s length is the modulus <i>r</i> and the shaded angle is the argument θ.',
+    add: `Click to place <b>z</b>, then <b>w</b>, or drag either point. <b>w</b>’s arrow is moved to the tip of <b>z</b>’s, and the teal arrow is the sum. Next click places <b>${next}</b>.`,
+    mul: `Click to place <b>z</b>, then <b>w</b>, or drag either point. The angles stack (arg <i>z</i> + arg <i>w</i>) and the lengths multiply; the dotted spiral shows <b>z</b> being turned and stretched by <b>w</b>. Next click places <b>${next}</b>.`,
+    pow: 'Click or drag to place <b>z</b> and pick the exponent <i>n</i>. Each power turns by another θ and scales by another factor of <i>r</i>; negative powers turn the other way.'
+  };
+  $('hint').innerHTML = H[S.mode];
+}
+function setMode(m) {
+  S.mode = m; stopAnim();
+  $('wrow').hidden = !two(); $('nrow').hidden = m !== 'pow';
+  $('o-para').hidden = $('o-comp').hidden = m !== 'add'; $('o-tri').hidden = m !== 'mul'; $('o-spiral').hidden = m !== 'pow';
+  hint(); update();
+}
+function update() { syncInputs(); draw(); calc(); save(); }
+const snapZ = z => { if (!S.snap) return z; const st = snapStep(); return C(Math.round(z.re / st) * st, Math.round(z.im / st) * st); };
+const evPt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; };
+cv.addEventListener('pointerdown', e => {
+  stopAnim();
+  const [x, y] = evPt(e);
+  const cands = two() ? ['z', 'w'] : ['z'];
+  let best = null, bd = 18;
+  for (const k of cands) { const [px, py] = P(S[k]); const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = k; } }
+  if (!best) { best = two() ? next : 'z'; if (two()) next = best === 'z' ? 'w' : 'z'; S[best] = snapZ(toZ(x, y)); hint(); }
+  drag = best; cv.setPointerCapture(e.pointerId); update();
+});
+cv.addEventListener('pointermove', e => {
+  const [x, y] = evPt(e), z = snapZ(toZ(x, y));
+  if (drag) { S[drag] = z; update(); }
+  if (e.pointerType !== 'touch') { coord.textContent = `${drag || (two() ? next : 'z')} = ${cstr(z, 2)}`; coord.hidden = false; }
+});
+const endDrag = () => { drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { coord.hidden = true; });
+for (const [el, k] of [[zin, 'z'], [win, 'w']]) {
+  el.addEventListener('input', () => { try { S[k] = parseNum(el.value); el.classList.remove('bad'); stopAnim(); draw(); calc(); save(); } catch (err) { el.classList.add('bad'); } });
+  el.addEventListener('change', () => { if (!el.classList.contains('bad')) el.value = cin(S[k]); });
+}
+for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', e => setMode(e.target.value));
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+$('n').addEventListener('input', e => { S.n = +e.target.value; $('nv').textContent = num(S.n); fill(e.target); stopAnim(); update(); });
+for (const k of ['para', 'comp', 'tri', 'spiral', 'snap']) $(k).addEventListener('change', e => { S[k] = e.target.checked; update(); });
+$('zoom').addEventListener('change', e => { S.R = +e.target.value; update(); });
+$('fit').addEventListener('click', () => {
+  const pts = [S.z];
+  if (S.mode === 'add') pts.push(S.w, add(S.z, S.w));
+  if (S.mode === 'mul') pts.push(S.w, mul(S.z, S.w), C(1));
+  if (S.mode === 'pow') { const r = cabs(S.z); if (r > 1e-12) for (let k = Math.min(0, S.n); k <= Math.max(1, S.n); k++) pts.push(powi(S.z, k)); }
+  const need = Math.max(1, ...pts.filter(q => Number.isFinite(q.re) && Number.isFinite(q.im)).map(q => Math.max(Math.abs(q.re), Math.abs(q.im)))) * 1.18;
+  const opts = [1.5, 2, 2.5, 3, 4, 6, 10, 20];
+  S.R = opts.find(v => v >= need) || 20; $('zoom').value = String(S.R); update();
+});
+
+/* ---------- animation: one construction played from start to finish ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } T = 1; $('play').textContent = 'Animate'; }
+function frame(now) {
+  const u = Math.min(1, (now - anim.t0) / anim.dur);
+  T = u < 1 ? (1 - Math.cos(Math.PI * u)) / 2 : 1;
+  draw();
+  if (u < 1) anim.raf = requestAnimationFrame(frame); else stopAnim();
+}
+$('play').addEventListener('click', () => {
+  if (anim) { stopAnim(); draw(); return; }
+  if (reduce.matches) { T = 1; draw(); return; }
+  anim = {t0: performance.now(), dur: S.mode === 'pow' ? 700 + 450 * Math.abs(S.n) : 1900, raf: 0};
+  $('play').textContent = 'Stop'; T = 0; anim.raf = requestAnimationFrame(frame);
+});
+
+/* ---------- sizing and theme ---------- */
+const resize = () => { const r = fig.getBoundingClientRect(); W = Math.round(Math.min(r.width, r.height) - 2); dpr = window.devicePixelRatio || 1; cv.width = cv.height = Math.round(W * dpr); draw(); };
+const ro = new ResizeObserver(resize); ro.observe(fig);
+const retheme = () => { readColors(); draw(); };
+const mo = new MutationObserver(retheme); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+if (document.fonts) document.fonts.ready.then(draw);
+
+$(`m-${S.mode}`).checked = true; $('n').value = S.n; $('nv').textContent = num(S.n); fill($('n')); $('zoom').value = String(S.R);
+for (const k of ['para', 'comp', 'tri', 'spiral', 'snap']) $(k).checked = S[k];
+setMode(S.mode);
+}
+</script>
+</body>
+</html>
