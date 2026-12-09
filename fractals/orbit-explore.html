@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complex Orbit Explorer</title>
+<meta name="claude:search" content="An interactive complex-plane orbit explorer. Type a function f(z), click a point on a graph-paper grid of the plane from −2 to 2, and watch an animation of the orbit z, f(z), f(f(z)), … with each step drawn as an arrow. Sliders set the number of iterations, the speed and how many earlier orbits stay on screen as they fade. Similar to a complex dynamics, Julia set or Newton's method orbit plotter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool: calm, exact, a working instrument
+   IDEA a sheet of blue-ruled graph paper on which orbits are plotted in coloured ink
+   PICTURE the complex plane itself, square and large, orbits animating across it step by step
+   COLOUR white paper, ink #13202c, blue rules, a deep blue band #1d3fb8 for the function bar, ten ink colours for orbits
+   TYPE STIX Two Text for the title and f(z); IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: function bar across the top, plane left, controls and orbit log right; phone: bar, plane, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#ffffff,#0a1014);--rule:light-dark(#e6eef8,#141f28);--rule2:light-dark(#c6d7ec,#20313f);--rule3:light-dark(#97b3d8,#34506a);--axis:light-dark(#1f3550,#aac0d4);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--inbg:light-dark(#ffffff,#0b1220);--inink:light-dark(#0f1b2a,#e4ebf1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.fz{font:italic 400 27px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+#expr{flex:1 1 260px;height:48px;padding:0 14px;font:500 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--inink);background:var(--inbg);border:2px solid transparent;border-radius:8px}
+#expr:focus-visible,#ex:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+#expr.bad{border-color:#ff8f80}
+#ex{flex:0 1 250px;height:48px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--inink);background:var(--inbg);border:0;border-radius:8px}
+.msg{margin:10px 0 0;font-size:14px;color:#dbe4ff;min-height:1.55em}
+.msg.bad{color:#ffd2ca}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Orbits in the complex plane</h1>
+    <form class="fbar" id="fform" autocomplete="off">
+      <label for="expr" class="fz">f(z) =</label>
+      <input id="expr" type="text" spellcheck="false" autocapitalize="off" value="z^2 - 1" aria-describedby="msg">
+      <select id="ex" aria-label="Example functions"><option value="">Examples…</option></select>
+    </form>
+    <p id="msg" class="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:780px){.work{grid-template-columns:minmax(0,1fr) minmax(270px,340px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 130px)));aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.coord{position:absolute;left:8px;bottom:8px;font:13px "IBM Plex Mono",monospace;color:var(--ink);background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--edge);padding:2px 8px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:70ch}
+.hint i,.meta i{font-family:"STIX Two Text",Georgia,serif;font-size:1.1em}
+.panel{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;color:var(--acc);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.row2{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end}
+.row2 .ctl{flex:0 0 auto}
+.ctl select{display:block;margin-top:4px;height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 0;height:44px;font:500 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px;cursor:pointer}
+.btns button:hover{border-color:var(--acc);color:var(--acc)}
+.btns button:focus-visible,.ctl select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.log{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;border-top:1px solid var(--edge);padding-top:12px}
+.log h2{font:600 17px/1.2 "IBM Plex Sans",sans-serif;margin:0 0 6px}
+.meta{font-size:14px;margin:0;color:var(--mute);overflow-wrap:anywhere}
+.meta code{font:13px "IBM Plex Mono",monospace;color:var(--ink)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.status{font-size:14px;margin:6px 0 10px}
+.logbox{flex:1 1 0;min-height:190px;overflow:auto;border:1px solid var(--edge);border-radius:6px;background:var(--bg)}
+.logbox table{width:100%;border-collapse:collapse;font:13px/1.45 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.logbox th{position:sticky;top:0;background:var(--bg);text-align:right;font:500 12px "IBM Plex Sans",sans-serif;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--edge)}
+.logbox td{text-align:right;padding:2px 8px;white-space:nowrap}
+.logbox tr.cur td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.empty{padding:14px;font:14px "IBM Plex Sans",sans-serif;color:var(--mute)}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv" role="img" aria-label="The complex plane. Click a point to iterate f starting from it."></canvas>
+      <output id="coord" class="coord" hidden></output>
+    </div>
+    <p class="hint">Click or tap a point <i>z</i>₀ to animate its orbit <i>z</i>₀ → <i>f</i>(<i>z</i>₀) → <i>f</i>(<i>f</i>(<i>z</i>₀)) → …  Each new click fades the earlier orbits; an orbit disappears once it is older than the “orbits kept” number. The two orbits shown on opening are samples.</p>
+  </section>
+  <aside class="panel" aria-label="Controls">
+    <div class="ctl"><label for="n">Iterations <b id="nv"></b></label><input type="range" id="n" min="1" max="100" value="20"></div>
+    <div class="ctl"><label for="sp">Animation speed <b id="spv"></b></label><input type="range" id="sp" min="1" max="40" value="5"></div>
+    <div class="ctl"><label for="keep">Orbits kept <b id="keepv"></b></label><input type="range" id="keep" min="1" max="20" value="10"></div>
+    <div class="row2">
+      <div class="ctl"><label for="win">Window</label>
+        <select id="win"><option value="1">−1 to 1</option><option value="1.5">−1.5 to 1.5</option><option value="2" selected>−2 to 2</option><option value="3">−3 to 3</option><option value="4">−4 to 4</option><option value="6">−6 to 6</option></select></div>
+      <label class="chk"><input type="checkbox" id="snap"> Snap clicks to <span id="snapv">0.05</span></label>
+    </div>
+    <div class="btns"><button type="button" id="replay">Replay</button><button type="button" id="undo">Undo</button><button type="button" id="clear">Clear</button></div>
+    <div class="log">
+      <h2>Latest orbit</h2>
+      <p id="meta" class="meta"></p>
+      <p id="status" class="status" aria-live="polite"></p>
+      <div class="logbox" id="logbox"><table><thead><tr><th>n</th><th>z<sub>n</sub></th><th>|z<sub>n</sub>|</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </aside>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="rule" style="color:var(--rule)"></span><span data-k="rule2" style="color:var(--rule2)"></span><span data-k="rule3" style="color:var(--rule3)"></span><span data-k="axis" style="color:var(--axis)"></span><span data-k="mute" style="color:var(--mute)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- complex arithmetic ---------- */
+const C = (re, im = 0) => ({re, im});
+const add = (a, b) => C(a.re + b.re, a.im + b.im);
+const sub = (a, b) => C(a.re - b.re, a.im - b.im);
+const mul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const div = (a, b) => { const d = b.re * b.re + b.im * b.im; return C((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cabs = a => Math.hypot(a.re, a.im);
+const cexp = a => { const r = Math.exp(a.re); return C(r * Math.cos(a.im), r * Math.sin(a.im)); };
+const clog = a => C(Math.log(cabs(a)), Math.atan2(a.im, a.re));
+const csqrt = a => { const r = cabs(a); const im = Math.sqrt(Math.max(0, (r - a.re) / 2)); return C(Math.sqrt(Math.max(0, (r + a.re) / 2)), a.im < 0 ? -im : im); };
+const powi = (a, n) => { let r = C(1), b = a, k = Math.abs(n); while (k) { if (k & 1) r = mul(r, b); b = mul(b, b); k = Math.floor(k / 2); } return n < 0 ? div(C(1), r) : r; };
+const pow = (a, w) => {
+  if (w.im === 0 && Number.isInteger(w.re) && Math.abs(w.re) <= 1024) return powi(a, w.re);
+  if (a.re === 0 && a.im === 0) return w.re > 0 ? C(0) : C(NaN, NaN);
+  return cexp(mul(w, clog(a)));
+};
+const FN = {
+  sin: a => C(Math.sin(a.re) * Math.cosh(a.im), Math.cos(a.re) * Math.sinh(a.im)),
+  cos: a => C(Math.cos(a.re) * Math.cosh(a.im), -Math.sin(a.re) * Math.sinh(a.im)),
+  tan: a => div(FN.sin(a), FN.cos(a)),
+  sinh: a => C(Math.sinh(a.re) * Math.cos(a.im), Math.cosh(a.re) * Math.sin(a.im)),
+  cosh: a => C(Math.cosh(a.re) * Math.cos(a.im), Math.sinh(a.re) * Math.sin(a.im)),
+  tanh: a => div(FN.sinh(a), FN.cosh(a)),
+  exp: cexp, log: clog, ln: clog, sqrt: csqrt,
+  conj: a => C(a.re, -a.im), abs: a => C(cabs(a)), re: a => C(a.re), im: a => C(a.im), arg: a => C(Math.atan2(a.im, a.re))
+};
+const CONST = {i: C(0, 1), e: C(Math.E), pi: C(Math.PI)};
+const NAMES = [...Object.keys(FN), ...Object.keys(CONST), 'z'].sort((a, b) => b.length - a.length);
+
+/* ---------- expression parser: + - * / ^, implicit products like 2z or (1+i)z ---------- */
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: nm in FN ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function compile(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const K = c => { const f = () => c; f.k = c; return f; };
+  const bin = (op, a, b) => a.k && b.k ? K(op(a.k, b.k)) : z => op(a(z), b(z));
+  const una = (op, a) => a.k ? K(op(a.k)) : z => op(a(z));
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o === '+' ? add : sub, n, term()); } return n; };
+  const term = () => {
+    let n = unary();
+    for (;;) {
+      if (isOp('*')) { p++; n = bin(mul, n, unary()); }
+      else if (isOp('/')) { p++; n = bin(div, n, unary()); }
+      else if (starts()) n = bin(mul, n, power());
+      else return n;
+    }
+  };
+  const unary = () => { if (isOp('-')) { p++; return una(a => C(-a.re, -a.im), unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin(pow, b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return K(C(t.v));
+    if (t.t === 'id') return t.v === 'z' ? (z => z) : K(CONST[t.v]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una(FN[t.v], a); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+
+/* ---------- formatting ---------- */
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const subN = n => String(n).replace(/\d/g, d => SUBS[d]);
+const fnum = (x, d) => { const a = Math.abs(x); return a >= 1e5 ? a.toExponential(2).replace('e+', 'e') : a.toFixed(d); };
+const fmtC = (z, d = 4) => {
+  const eps = 0.5 * Math.pow(10, -d);
+  const re = Math.abs(z.re) < eps ? 0 : z.re, im = Math.abs(z.im) < eps ? 0 : z.im;
+  const r = (re < 0 ? '−' : '') + fnum(re, d);
+  if (im === 0) return r;
+  const ip = fnum(im, d) + 'i';
+  if (re === 0) return (im < 0 ? '−' : '') + ip;
+  return r + (im < 0 ? ' − ' : ' + ') + ip;
+};
+
+/* ---------- state ---------- */
+const PAL = ['#e5484d', '#2f6fe4', '#2b9a4a', '#8e4ec6', '#f76b15', '#0e9f8e', '#d6409f', '#c99400', '#5b5bd6', '#0090c9'];
+const ESC = 1e10;
+const S = {n: 20, speed: 5, keep: 10, R: 2, snap: false};
+const EX = [
+  ['z^2 - 1', 'z² − 1 · attracting 2-cycle 0 ↔ −1'],
+  ['z^2', 'z² · inside the unit circle → 0'],
+  ['z^2 + 0.25', 'z² + ¼ · parabolic fixed point ½'],
+  ['z^2 - 0.1226 + 0.7449i', 'Douady rabbit · attracting 3-cycle'],
+  ['z^2 + i', 'z² + i · try z₀ = 0'],
+  ['z - (z^3 - 1)/(3z^2)', 'Newton’s method for z³ = 1'],
+  ['(z + 1/z)/2', 'Newton’s method for z² = 1'],
+  ['exp(i*pi/6)*z', 'Rotation by 30° about 0'],
+  ['0.9*exp(0.5i)*z', 'Spiral in to 0'],
+  ['1.05*exp(0.3i)*z', 'Spiral out from 0'],
+  ['i*z + 1', 'Quarter turn about (1 + i)/2'],
+  ['1/z', '1/z · period 2'],
+  ['cos(z)', 'cos z · real points → 0.739…'],
+  ['sin(z)', 'sin z · slow approach to 0']
+];
+let orbits = [];            // newest first
+let colorIdx = 0, fn = null, fnSrc = '';
+const KEY = 'complex-orbit-explorer-v1';
+
+const exprIn = $('expr'), msg = $('msg'), cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
+$('ex').insertAdjacentHTML('beforeend', EX.map((e, k) => `<option value="${k}">${e[1]}</option>`).join(''));
+
+function computeOrbit(f, z0, n) {
+  const pts = [z0]; let z = z0, end = 'ok';
+  for (let k = 0; k < n; k++) {
+    const w = f(z);
+    if (!Number.isFinite(w.re) || !Number.isFinite(w.im)) { end = 'undef'; break; }
+    pts.push(w);
+    if (cabs(w) > ESC) { end = 'esc'; break; }
+    z = w;
+  }
+  return {pts, end};
+}
+function cycleOf(pts) {
+  const n = pts.length - 1;
+  for (let p = 1; p <= 12 && 2 * p + 1 <= n; p++) {
+    const tol = 1e-5 * Math.max(1, cabs(pts[n]));
+    if (cabs(sub(pts[n], pts[n - p])) < tol && cabs(sub(pts[n - 1], pts[n - 1 - p])) < tol) return p;
+  }
+  return 0;
+}
+function retarget() { orbits.forEach((o, k) => { o.target = k < S.keep ? 1 - k / S.keep : 0; }); }
+function addOrbit(z0, done = false) {
+  const o = {z0, f: fn, src: fnSrc, color: PAL[colorIdx++ % PAL.length], progress: 0, alpha: 1, target: 1};
+  Object.assign(o, computeOrbit(o.f, z0, S.n));
+  if (done) o.progress = o.pts.length - 1;
+  orbits.unshift(o); retarget(); kick();
+}
+
+function setExpr(src) {
+  try {
+    const f = compile(src);
+    const t = f(C(0.3, 0.2)); if (typeof t !== 'object') throw new Error('Not a function of z');
+    fn = f; fnSrc = src.trim();
+    msg.textContent = `Clicks now iterate f(z) = ${fnSrc}`; msg.classList.remove('bad'); exprIn.classList.remove('bad');
+    return true;
+  } catch (e) {
+    msg.textContent = fn ? `${e.message}. Clicks still use f(z) = ${fnSrc}.` : e.message;
+    msg.classList.add('bad'); exprIn.classList.add('bad');
+    return false;
+  }
+}
+
+/* ---------- drawing ---------- */
+let W = 0, dpr = 1;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+const toPx = z => {
+  const s = W / (2 * S.R); let x = z.re * s, y = -z.im * s;
+  const m = Math.hypot(x, y), L = 1e5; if (m > L) { x *= L / m; y *= L / m; }
+  return [W / 2 + x, W / 2 + y];
+};
+const toZ = (x, y) => C((x - W / 2) * 2 * S.R / W, -(y - W / 2) * 2 * S.R / W);
+const snapStep = () => S.R <= 1 ? 0.025 : S.R <= 2 ? 0.05 : S.R <= 4 ? 0.1 : 0.25;
+const tick = v => { const s = String(+v.toFixed(3)).replace('-', '−'); return s; };
+const isMult = (v, m) => Math.abs(v / m - Math.round(v / m)) < 1e-7;
+
+function drawGrid() {
+  const R = S.R, s = W / (2 * R);
+  ctx.fillStyle = col.paper; ctx.fillRect(0, 0, W, W);
+  const L = [0.25, 0.5, 1, 2, 5].find(v => v * s >= 60) || 5;
+  const minor = L / 5, kmax = Math.ceil(R / minor);
+  ctx.lineWidth = 1;
+  for (const pass of ['rule', 'rule2', 'rule3']) {
+    ctx.strokeStyle = col[pass]; ctx.beginPath();
+    for (let k = -kmax; k <= kmax; k++) {
+      if (k === 0) continue;
+      const v = k * minor;
+      const cls = isMult(v, 1) && L <= 1 ? 'rule3' : isMult(v, L) ? 'rule2' : 'rule';
+      if (cls !== pass || (pass === 'rule' && minor * s < 7)) continue;
+      const q = Math.round(W / 2 + v * s) + 0.5;
+      ctx.moveTo(q, 0); ctx.lineTo(q, W); ctx.moveTo(0, q); ctx.lineTo(W, q);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = col.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(0, W / 2); ctx.lineTo(W, W / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke();
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, s, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+  ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = col.paper; ctx.fillStyle = col.mute; ctx.lineJoin = 'round';
+  const label = (t, x, y) => { ctx.strokeText(t, x, y); ctx.fillText(t, x, y); };
+  const lk = Math.floor(R / L - 1e-9);
+  for (let k = -lk; k <= lk; k++) {
+    if (k === 0) continue;
+    const v = k * L, x = W / 2 + v * s, y = W / 2 - v * s;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; label(tick(v), x, W / 2 + 5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    label(v === 1 ? 'i' : v === -1 ? '−i' : tick(v) + 'i', W / 2 + 6, y);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; label('0', W / 2 + 5, W / 2 + 5);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; label('Re', W - 6, W / 2 - 4);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; label('Im', W / 2 + 6, 6);
+}
+function arrow(a, b, size) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+  if (len < 28) return;
+  const ux = dx / len, uy = dy / len, mx = (a[0] + b[0]) / 2 + ux * size / 2, my = (a[1] + b[1]) / 2 + uy * size / 2;
+  ctx.beginPath(); ctx.moveTo(mx, my);
+  ctx.lineTo(mx - ux * size - uy * size * 0.55, my - uy * size + ux * size * 0.55);
+  ctx.lineTo(mx - ux * size + uy * size * 0.55, my - uy * size - ux * size * 0.55);
+  ctx.closePath(); ctx.fill();
+}
+function drawOrbit(o, newest) {
+  if (o.alpha < 0.01) return;
+  const P = o.pts.map(toPx), last = P.length - 1, n = Math.floor(o.progress), fr = o.progress - n;
+  ctx.globalAlpha = o.alpha; ctx.strokeStyle = o.color; ctx.fillStyle = o.color;
+  ctx.lineWidth = newest ? 2 : 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+  for (let j = 1; j <= n; j++) ctx.lineTo(P[j][0], P[j][1]);
+  let head = P[n];
+  if (n < last && fr > 0) { const a = P[n], b = P[n + 1]; head = [a[0] + (b[0] - a[0]) * fr, a[1] + (b[1] - a[1]) * fr]; ctx.lineTo(head[0], head[1]); }
+  ctx.stroke();
+  for (let j = 1; j <= n; j++) arrow(P[j - 1], P[j], newest ? 8 : 7);
+  for (let j = 1; j <= n; j++) { ctx.beginPath(); ctx.arc(P[j][0], P[j][1], j === last ? 3.6 : 2.6, 0, 2 * Math.PI); ctx.fill(); }
+  ctx.lineWidth = 2; ctx.fillStyle = col.paper; ctx.beginPath(); ctx.arc(P[0][0], P[0][1], 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  if (n < last) {
+    ctx.fillStyle = o.color; ctx.strokeStyle = col.paper; ctx.beginPath(); ctx.arc(head[0], head[1], 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  if (!W) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawGrid();
+  for (let k = orbits.length - 1; k >= 0; k--) drawOrbit(orbits[k], k === 0);
+}
+
+/* ---------- orbit log ---------- */
+const rows = $('rows'), logbox = $('logbox'), meta = $('meta'), status = $('status');
+let logFor, logCount = 0;
+function updateLog() {
+  const o = orbits[0];
+  if (o !== logFor) {
+    logFor = o; logCount = 0; rows.textContent = ''; meta.textContent = '';
+    if (o) {
+      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = o.color;
+      const c1 = document.createElement('code'); c1.textContent = fmtC(o.z0, 4);
+      const c2 = document.createElement('code'); c2.textContent = o.src;
+      meta.append(sw, 'Start z₀ = ', c1, document.createElement('br'), 'f(z) = ', c2);
+    }
+  }
+  if (!o) { status.textContent = 'Click a point on the plane to start an orbit.'; return; }
+  const last = o.pts.length - 1, n = Math.floor(o.progress);
+  if (logCount > n + 1) { rows.textContent = ''; logCount = 0; }
+  const prev = rows.querySelector('.cur'); if (prev) prev.classList.remove('cur');
+  while (logCount <= n) {
+    const z = o.pts[logCount], tr = document.createElement('tr');
+    for (const t of [String(logCount), fmtC(z, 4), fnum(cabs(z), 4)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+    rows.append(tr); logCount++;
+    logbox.scrollTop = logbox.scrollHeight;
+  }
+  if (rows.lastChild) rows.lastChild.classList.add('cur');
+  if (n < last) { status.textContent = `Step ${n + 1} of ${last}…`; return; }
+  if (o.end === 'esc') status.textContent = `Escapes: |z${subN(last)}| > 10¹⁰, so the orbit runs off to ∞.`;
+  else if (o.end === 'undef') status.textContent = `Stops after step ${last}: f(z${subN(last)}) is undefined (division by zero or overflow).`;
+  else {
+    const p = cycleOf(o.pts);
+    status.textContent = p === 1 ? `Settles on a fixed point ≈ ${fmtC(o.pts[last], 4)}.`
+      : p > 1 ? `Settles into a ${p}-cycle.`
+      : `${last} iteration${last === 1 ? '' : 's'}; no settling detected yet.`;
+  }
+}
+
+/* ---------- animation loop ---------- */
+let running = false, lastT = 0;
+function frame(t) {
+  const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t;
+  let busy = false;
+  for (const o of orbits) {
+    const maxP = o.pts.length - 1;
+    if (o.progress < maxP) { o.progress = Math.max(0, Math.min(maxP, o.progress + dt * S.speed)); busy = true; }
+    const d = o.target - o.alpha;
+    if (Math.abs(d) > 0.004) { o.alpha += d * Math.min(1, dt * 9); busy = true; } else o.alpha = o.target;
+  }
+  orbits = orbits.filter(o => !(o.target === 0 && o.alpha < 0.01));
+  draw(); updateLog();
+  if (busy) requestAnimationFrame(frame); else running = false;
+}
+function kick() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); } }
+
+/* ---------- controls ---------- */
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({expr: exprIn.value, n: S.n, speed: S.speed, keep: S.keep, R: S.R, snap: S.snap})); } catch (e) {} };
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+const showVals = () => {
+  $('nv').textContent = S.n; $('spv').textContent = `${S.speed} step${S.speed === 1 ? '' : 's'}/s`; $('keepv').textContent = S.keep;
+  $('snapv').textContent = snapStep();
+  for (const id of ['n', 'sp', 'keep']) fill($(id));
+};
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.expr === 'string' && s.expr.trim()) exprIn.value = s.expr;
+    const clamp = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : d;
+    S.n = clamp(s.n, 1, 100, 20); S.speed = clamp(s.speed, 1, 40, 5); S.keep = clamp(s.keep, 1, 20, 10);
+    if ([1, 1.5, 2, 3, 4, 6].includes(s.R)) S.R = s.R;
+    S.snap = !!s.snap;
+  }
+} catch (e) {}
+$('n').value = S.n; $('sp').value = S.speed; $('keep').value = S.keep; $('win').value = String(S.R); $('snap').checked = S.snap;
+if (!setExpr(exprIn.value)) { exprIn.value = 'z^2 - 1'; setExpr('z^2 - 1'); }
+showVals();
+
+exprIn.addEventListener('input', () => { setExpr(exprIn.value); save(); });
+$('fform').addEventListener('submit', e => { e.preventDefault(); setExpr(exprIn.value); });
+$('ex').addEventListener('change', e => {
+  const k = e.target.value; if (k === '') return;
+  exprIn.value = EX[k][0]; setExpr(exprIn.value); save(); e.target.value = '';
+});
+$('n').addEventListener('input', e => {
+  S.n = +e.target.value;
+  for (const o of orbits) { Object.assign(o, computeOrbit(o.f, o.z0, S.n)); o.progress = Math.min(o.progress, o.pts.length - 1); }
+  showVals(); save(); kick();
+});
+$('sp').addEventListener('input', e => { S.speed = +e.target.value; showVals(); save(); });
+$('keep').addEventListener('input', e => { S.keep = +e.target.value; retarget(); showVals(); save(); kick(); });
+$('win').addEventListener('change', e => { S.R = +e.target.value; showVals(); save(); draw(); });
+$('snap').addEventListener('change', e => { S.snap = e.target.checked; save(); });
+$('replay').addEventListener('click', () => { if (orbits[0]) { orbits[0].progress = 0; kick(); } });
+$('undo').addEventListener('click', () => { if (orbits.length) { orbits.shift(); colorIdx = Math.max(0, colorIdx - 1); retarget(); kick(); } });
+$('clear').addEventListener('click', () => { orbits = []; kick(); });
+
+const pointZ = e => {
+  const r = cv.getBoundingClientRect(); let z = toZ((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height);
+  if (S.snap) { const st = snapStep(); z = C(Math.round(z.re / st) * st, Math.round(z.im / st) * st); }
+  return z;
+};
+const coord = $('coord');
+cv.addEventListener('click', e => { if (fn) addOrbit(pointZ(e)); });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; coord.textContent = 'z = ' + fmtC(pointZ(e), S.snap ? 3 : 2); coord.hidden = false; });
+cv.addEventListener('pointerleave', () => { coord.hidden = true; });
+
+const resize = () => {
+  const r = fig.getBoundingClientRect(); W = Math.round(Math.min(r.width, r.height) - 2); dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); draw();
+};
+const ro = new ResizeObserver(resize); ro.observe(fig);
+const retheme = () => { readColors(); draw(); };
+const mo = new MutationObserver(retheme); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+if (document.fonts) document.fonts.ready.then(draw);
+
+/* sample orbits so the plane opens mid-use (for f(z) = z² − 1 one escapes, one falls into the 2-cycle) */
+addOrbit(C(0.85, 0.35), true);
+addOrbit(C(1.05, 0.3));
+}
+</script>
+</body>
+</html>

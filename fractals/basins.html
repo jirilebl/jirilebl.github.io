@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basins of Attraction</title>
+<meta name="claude:search" content="An interactive fractal explorer for complex functions: type f(z) and every point of the plane is colored by where its orbit under f ends up, with one color per attracting fixed point or cycle, a blue-gray scale for points escaping to infinity and black for undecided points. Includes Newton's method fractals for roots of unity, Julia sets such as the basilica and Douady rabbit, a legend with each basin's share, zooming and orbit tracing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, sibling of the orbit explorer: calm, exact, a working instrument
+   IDEA a plate from a dynamics atlas: the plane printed in solid inks, one ink per basin
+   PICTURE the fractal itself, square and large, with axes, a traced orbit and a legend of basins beside it
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8 for the function bar; basins in red, gold, teal, violet…; ∞ in blue-grey; undecided black
+   TYPE STIX Two Text for the title and f(z); IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: function bar across the top, plane left, controls and legend right; phone: bar, plane, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--inbg:light-dark(#ffffff,#0b1220);--inink:light-dark(#0f1b2a,#e4ebf1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.fz{font:italic 400 27px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+#expr{flex:1 1 260px;height:48px;padding:0 14px;font:500 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--inink);background:var(--inbg);border:2px solid transparent;border-radius:8px}
+#expr:focus-visible,#ex:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+#expr.bad{border-color:#ff8f80}
+#ex{flex:0 1 280px;height:48px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--inink);background:var(--inbg);border:0;border-radius:8px}
+.msg{margin:10px 0 0;font-size:14px;color:#dbe4ff;min-height:1.55em}
+.msg.bad{color:#ffd2ca}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Basins of attraction</h1>
+    <form class="fbar" id="fform" autocomplete="off">
+      <label for="expr" class="fz">f(z) =</label>
+      <input id="expr" type="text" spellcheck="false" autocapitalize="off" value="z - (z^3 - 1)/(3z^2)" aria-describedby="msg">
+      <select id="ex" aria-label="Example functions"><option value="">Examples…</option></select>
+    </form>
+    <p id="msg" class="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:780px){.work{grid-template-columns:minmax(0,1fr) minmax(280px,350px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 130px)));aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0a1222}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv{pointer-events:none}
+#ov{cursor:crosshair;touch-action:manipulation}
+#ov.zoom{cursor:zoom-in}
+.bar{position:absolute;left:0;top:0;height:4px;width:0;background:#9fc2ff;pointer-events:none}
+.coord{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font:13px/1.4 "IBM Plex Mono",monospace;color:#f3f6fa;background:rgba(8,12,20,.78);padding:3px 8px;border-radius:4px;pointer-events:none}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.panel{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.ctl label,.lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;color:var(--acc);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-top:6px;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;height:42px;font-size:15px;cursor:pointer;background:var(--bg)}
+.seg input:checked+label{background:var(--acc);color:var(--bg);font-weight:500}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 0;height:44px;padding:0 6px;font:500 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btns button:hover{border-color:var(--acc);color:var(--acc)}
+.btns button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chks{display:flex;flex-wrap:wrap;gap:0 18px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.small{font-size:14px;color:var(--mute);margin:0}
+.legend{border-top:1px solid var(--edge);padding-top:12px;flex:1 1 auto}
+.legend h2{font:600 17px/1.2 "IBM Plex Sans",sans-serif;margin:0 0 8px}
+#leg{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#leg li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;align-items:start;font-size:14px;line-height:1.4}
+#leg .sw{width:16px;height:16px;border-radius:4px;margin-top:2px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
+#leg .nm{overflow-wrap:anywhere}
+#leg .nm small{display:block;color:var(--mute);font-size:13px}
+#leg .pc{font:13px "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.orb{font-size:14px;margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1px solid var(--edge)}
+.orb:empty{display:none}
+code{font:13px "IBM Plex Mono",monospace}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv"></canvas>
+      <canvas id="ov" role="img" aria-label="Basins of attraction of f in the complex plane. Click to trace an orbit or zoom in."></canvas>
+      <div class="bar" id="bar"></div>
+      <output id="coord" class="coord" hidden></output>
+    </div>
+    <p class="hint">Each point <i>z</i>₀ is colored by where its orbit <i>z</i>₀, <i>f</i>(<i>z</i>₀), <i>f</i>(<i>f</i>(<i>z</i>₀)), … ends up: one color per attracting fixed point or cycle, darker where it takes longer to get there. Points that escape to ∞ are blue-gray (lighter means slower), and points still undecided at the iteration limit are black. Hover to see any point’s fate.</p>
+  </section>
+  <aside class="panel" aria-label="Controls">
+    <div class="ctl"><label for="n">Max iterations <b id="nv"></b></label><input type="range" id="n" min="10" max="1000" step="10" value="100"></div>
+    <div>
+      <span class="lab">A click on the plane will</span>
+      <div class="seg" role="radiogroup" aria-label="Click action">
+        <input type="radio" name="mode" id="m-orbit" value="orbit" checked><label for="m-orbit">Trace orbit</label>
+        <input type="radio" name="mode" id="m-zoom" value="zoom"><label for="m-zoom">Zoom in ×2</label>
+      </div>
+    </div>
+    <div class="btns"><button type="button" id="zout">Zoom out</button><button type="button" id="reset">Reset view</button><button type="button" id="corb">Clear orbit</button></div>
+    <div class="chks">
+      <label class="chk"><input type="checkbox" id="shade" checked> Shade by speed</label>
+      <label class="chk"><input type="checkbox" id="axes" checked> Show axes</label>
+    </div>
+    <p class="small" id="view"></p>
+    <p class="small" id="stat" aria-live="polite">Rendering…</p>
+    <p class="orb" id="orb"></p>
+    <div class="legend">
+      <h2>Basins in view</h2>
+      <ul id="leg"></ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ======== engine: parser, fast evaluator, per-row iteration (also runs inside web workers) ======== */
+function ENGINE() {
+  const F = {
+    sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+    cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+    tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+    sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+    cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+    tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+    exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+    log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+    sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+    conj: (x, y, o) => { o.re = x; o.im = -y; },
+    abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+    re: (x, y, o) => { o.re = x; o.im = 0; },
+    im: (x, y, o) => { o.re = y; o.im = 0; },
+    arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+  };
+  F.ln = F.log;
+  const P = (x, y, n, o) => {
+    let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+    while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+    if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+  };
+  const W = (x, y, u, v, o) => {
+    if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return P(x, y, u, o);
+    if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+    const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+    o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+  };
+  const FN = Object.keys(F);
+  const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+  const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+
+  function tokenize(src) {
+    const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3');
+    const out = []; let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[\d.]/.test(ch)) {
+        const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+        if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+        out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+      }
+      if (/[a-z]/i.test(ch)) {
+        const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+        for (let j = 0; j < lw.length;) {
+          const nm = NAMES.find(n => lw.startsWith(n, j));
+          if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+          out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+        }
+        continue;
+      }
+      if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+      throw new Error(`Unexpected character “${ch}”`);
+    }
+    return out;
+  }
+
+  /* closure evaluator: no allocation per call */
+  function closure(ast) {
+    const Z = {re: 0, im: 0};
+    const b = n => {
+      const o = {re: 0, im: 0, ev: null};
+      if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+      if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+      if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+      if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+      const a = b(n.a);
+      if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+        const e = n.b.re; o.ev = () => { a.ev(); P(a.re, a.im, e, o); }; return o;
+      }
+      const c = b(n.b);
+      if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+      else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+      else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+      else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+      else o.ev = () => { a.ev(); c.ev(); W(a.re, a.im, c.re, c.im, o); };
+      return o;
+    };
+    const root = b(ast);
+    return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+  }
+
+  function parse(src) {
+    const tk = tokenize(src);
+    if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+    let p = 0;
+    const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+    const num = (re, im) => ({t: 'num', re, im});
+    const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+    const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+    const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+    const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+    const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+    const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+    const term = () => {
+      let n = unary();
+      for (;;) {
+        if (isOp('*')) { p++; n = bin('*', n, unary()); }
+        else if (isOp('/')) { p++; n = bin('/', n, unary()); }
+        else if (starts()) n = bin('*', n, power());
+        else return n;
+      }
+    };
+    const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+    const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+    const primary = () => {
+      const t = tk[p++];
+      if (!t) throw new Error('The expression ends too early');
+      if (t.t === 'num') return num(t.v, 0);
+      if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+      if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+      if (t.v === '(') { const a = expr(); expect(')'); return a; }
+      throw new Error(`Unexpected “${t.s}”`);
+    };
+    const root = expr();
+    if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+    return root;
+  }
+
+  /* straight-line code generation, used when the page allows it (several times faster) */
+  function codegen(ast) {
+    let k = 0; const L = [];
+    const lit = x => '(' + String(x) + ')';
+    const g = n => {
+      if (n.t === 'num') return [lit(n.re), lit(n.im)];
+      if (n.t === 'z') return ['zr', 'zi'];
+      const v = k++, r = 'r' + v, i = 'i' + v;
+      if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+      if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+      const [a, b] = g(n.a);
+      if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+        if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`);
+        else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+        return [r, i];
+      }
+      const [c, d] = g(n.b);
+      if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+      else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+      else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+      else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+      else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    };
+    const [r, i] = g(ast);
+    L.push(`out.re=${r};out.im=${i};`);
+    return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, P, W);
+  }
+  function makeFast(ast) {
+    const slow = closure(ast);
+    try {
+      const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+      const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+      for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+      return fast;
+    } catch (e) { return slow; }
+  }
+
+  /* iterate every pixel in rows y0..y1. code: 0 undecided, 1 attracting cycle, 2 escaped, 3 periodic but not attracting */
+  function band(f, p) {
+    const {N, y0, y1, cx, cy, R, maxIt} = p, M = (y1 - y0) * N;
+    const code = new Uint8Array(M), cnt = new Float32Array(M), rr = new Float64Array(M), ri = new Float64Array(M);
+    const o = {re: 0, im: 0}, s = 2 * R / N, B2 = 1e20, LB = Math.log(B2);
+    for (let y = y0, j = 0; y < y1; y++) {
+      const y0v = cy + R - (y + 0.5) * s;
+      for (let x = 0; x < N; x++, j++) {
+        let zr = cx - R + (x + 0.5) * s, zi = y0v, br = NaN, bi = NaN, sr = zr, si = zi, lam = 0, pw = 1, c = 0, q = 0, k = 1;
+        for (; k <= maxIt; k++) {
+          f(zr, zi, o);
+          const nr = o.re, ni = o.im, m = nr * nr + ni * ni;
+          if (!(m < B2)) { c = 2; zr = nr; zi = ni; break; }
+          const tol = 1e-12 * (1 + m);
+          let dr = nr - zr, di = ni - zi;
+          if (dr * dr + di * di < tol) q = 1;
+          else {
+            dr = nr - br; di = ni - bi;
+            if (dr * dr + di * di < tol) q = 2;
+            else { dr = nr - sr; di = ni - si; if (dr * dr + di * di < tol) q = lam + 1; }
+          }
+          br = zr; bi = zi; zr = nr; zi = ni;
+          if (q) { c = 1; break; }
+          if (++lam === pw) { sr = zr; si = zi; pw *= 2; lam = 0; }
+        }
+        if (c === 1) {
+          let lr = 1, li = 0, wr = zr, wi = zi;
+          for (let t = 0; t < q; t++) {
+            const h = 1e-6 * Math.max(1, Math.hypot(wr, wi));
+            f(wr + h, wi, o); const ar = o.re, ai = o.im;
+            f(wr - h, wi, o); const dr = (ar - o.re) / (2 * h), di = (ai - o.im) / (2 * h);
+            const tr = lr * dr - li * di; li = lr * di + li * dr; lr = tr;
+            f(wr, wi, o); wr = o.re; wi = o.im;
+          }
+          if (!(lr * lr + li * li < 1 - 1e-6)) c = 3;
+          rr[j] = zr; ri[j] = zi; cnt[j] = k;
+        } else if (c === 2) {
+          const m = zr * zr + zi * zi;
+          cnt[j] = m < Infinity ? Math.max(0, k + 1 - Math.log2(Math.log(m) / LB)) : k;
+        } else cnt[j] = maxIt;
+        code[j] = c;
+      }
+    }
+    return {code, cnt, rr, ri};
+  }
+  return {parse, makeFast, band};
+}
+
+const E = ENGINE();
+const WSRC = `const E=(${ENGINE.toString()})();let s=null,f=null;onmessage=e=>{const p=e.data;try{if(p.src!==s){s=p.src;f=E.makeFast(E.parse(s))}const r=E.band(f,p);r.pass=p.pass;r.y0=p.y0;r.y1=p.y1;postMessage(r,[r.code.buffer,r.cnt.buffer,r.rr.buffer,r.ri.buffer])}catch(err){postMessage({pass:p.pass,err:String(err)})}}`;
+
+/* ======== formatting ======== */
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const subN = n => String(n).replace(/\d/g, d => SUBS[d]);
+const fnum = (x, d) => { const a = Math.abs(x); return a >= 1e5 ? a.toExponential(2).replace('e+', 'e') : a.toFixed(d); };
+const fmtC = (re, im, d = 4) => {
+  const eps = 0.5 * Math.pow(10, -d);
+  if (Math.abs(re) < eps) re = 0; if (Math.abs(im) < eps) im = 0;
+  const r = (re < 0 ? '−' : '') + fnum(re, d);
+  if (im === 0) return r;
+  const ip = fnum(im, d) + 'i';
+  if (re === 0) return (im < 0 ? '−' : '') + ip;
+  return r + (im < 0 ? ' − ' : ' + ') + ip;
+};
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+/* ======== state ======== */
+const PAL = ['#e4572e', '#f3b61f', '#1b998b', '#7b4fd6', '#e8418c', '#7cb518', '#f08a24', '#00a6c8', '#b5179e', '#c9a227', '#2e8b57', '#d1495b'].map(hex);
+const UND = 0, INF = 1, NEU = 2, OTH = 3;
+const SPEC = [{rgb: [0, 0, 0]}, {rgb: [112, 148, 192]}, {rgb: [176, 160, 120]}, {rgb: [205, 205, 205]}];
+const RAMP = [[0, [10, 18, 34]], [0.45, [33, 58, 98]], [0.78, [112, 148, 192]], [1, [232, 240, 250]]];
+const EX = [
+  ['z - (z^3 - 1)/(3z^2)', 'Newton’s method for z³ = 1'],
+  ['(z + 1/z)/2', 'Newton for z² = 1 (roots ±1)'],
+  ['z - (z^2 + 1)/(2z)', 'Newton for z² = −1 (roots ±i)'],
+  ['z - (z^4 - 1)/(4z^3)', 'Newton for z⁴ = 1'],
+  ['z - (z^5 - 1)/(5z^4)', 'Newton for z⁵ = 1'],
+  ['z - (z^3 - 2z + 2)/(3z^2 - 2)', 'Newton for z³ − 2z + 2 (a trapping cycle)'],
+  ['z - tan(z)', 'Newton for sin z = 0'],
+  ['z^2 - 1', 'z² − 1 · basilica'],
+  ['z^2 - 0.1226 + 0.7449i', 'z² + c · Douady rabbit'],
+  ['z^2 + 0.25', 'z² + ¼ · cauliflower'],
+  ['z^2 + i', 'z² + i · dendrite'],
+  ['cos(z)', 'cos z']
+];
+const S = {maxIt: 100, shade: true, axes: true, mode: 'orbit'};
+const V = {cx: 0, cy: 0, R: 2};
+const KEY = 'complex-basins-explorer-v1';
+let fnSrc = '', fast = null, attr = [], bad = [], lastHit = -1, orbit = null;
+
+const exprIn = $('expr'), msg = $('msg'), fig = $('fig'), cv = $('cv'), ov = $('ov'), ctx = cv.getContext('2d'), octx = ov.getContext('2d');
+const off = document.createElement('canvas'), offx = off.getContext('2d');
+$('ex').insertAdjacentHTML('beforeend', EX.map((e, k) => `<option value="${k}">${e[1]}</option>`).join(''));
+
+/* ======== attractor registry (main thread, so colors stay the same across workers and zooms) ======== */
+const tmp = {re: 0, im: 0};
+const near = (A, x, y) => { for (const q of A.pts) { const dx = x - q[0], dy = y - q[1]; if (dx * dx + dy * dy < 1e-4 * Math.max(1, q[0] * q[0] + q[1] * q[1])) return true; } return false; };
+function register(x, y) {
+  for (const b of bad) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy < 1e-4) return b[2]; }
+  if (attr.length >= 24 || bad.length > 300) return -1;
+  let zr = x, zi = y;
+  for (let k = 0; k < 2000; k++) { fast(zr, zi, tmp); zr = tmp.re; zi = tmp.im; }
+  let res = -1;
+  if (Number.isFinite(zr) && Number.isFinite(zi)) {
+    const sc = Math.max(1, zr * zr + zi * zi); let p = 0;
+    for (const tol of [1e-14, 1e-8]) {
+      let wr = zr, wi = zi;
+      for (let q = 1; q <= 128; q++) { fast(wr, wi, tmp); wr = tmp.re; wi = tmp.im; const dr = wr - zr, di = wi - zi; if (dr * dr + di * di < tol * sc) { p = q; break; } }
+      if (p) break;
+    }
+    if (p) {
+      const pts = []; let lr = 1, li = 0, wr = zr, wi = zi;
+      for (let q = 0; q < p; q++) {
+        pts.push([wr, wi]);
+        const h = 1e-6 * Math.max(1, Math.hypot(wr, wi));
+        fast(wr + h, wi, tmp); const ar = tmp.re, ai = tmp.im;
+        fast(wr - h, wi, tmp); const dr = (ar - tmp.re) / (2 * h), di = (ai - tmp.im) / (2 * h);
+        const t = lr * dr - li * di; li = lr * di + li * dr; lr = t;
+        fast(wr, wi, tmp); wr = tmp.re; wi = tmp.im;
+      }
+      const m = Math.hypot(lr, li);
+      if (!(m < 1 - 1e-6)) res = -2;
+      else {
+        for (let a = 0; a < attr.length; a++) if (near(attr[a], zr, zi)) return a;
+        attr.push({pts, p, m, rgb: PAL[attr.length % PAL.length]});
+        return attr.length - 1;
+      }
+    }
+  }
+  bad.push([x, y, res]);
+  return res;
+}
+function matchAttr(x, y) {
+  if (lastHit >= 0 && near(attr[lastHit], x, y)) return lastHit;
+  for (let a = 0; a < attr.length; a++) if (near(attr[a], x, y)) return lastHit = a;
+  const a = register(x, y); if (a >= 0) lastHit = a; return a;
+}
+const attrName = A => A.p === 1 ? `Fixed point ${fmtC(A.pts[0][0], A.pts[0][1])}`
+  : `${A.p}-cycle through ${A.pts.slice(0, 3).map(q => fmtC(q[0], q[1], 3)).join(', ')}${A.p > 3 ? ', …' : ''}`;
+const className = c => c >= 4 ? attrName(attr[c - 4]) : ['Undecided', 'Escapes to ∞', 'Periodic but not attracting', 'Other attractors'][c];
+
+/* ======== coloring ======== */
+function paintPx(d, i, cls, k, maxIt) {
+  let r, g, b;
+  if (cls === INF) {
+    const t = Math.min(1, Math.log1p(k) / Math.log1p(maxIt));
+    let s = 1; while (s < RAMP.length - 1 && RAMP[s][0] < t) s++;
+    const [t0, c0] = RAMP[s - 1], [t1, c1] = RAMP[s], u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    r = c0[0] + (c1[0] - c0[0]) * u; g = c0[1] + (c1[1] - c0[1]) * u; b = c0[2] + (c1[2] - c0[2]) * u;
+  } else {
+    const c = cls >= 4 ? attr[cls - 4].rgb : SPEC[cls].rgb;
+    const f = S.shade && cls !== UND ? 0.25 + 0.75 * Math.exp(-k / (3 + 0.06 * maxIt)) : 1;
+    r = c[0] * f; g = c[1] * f; b = c[2] * f;
+  }
+  d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+}
+
+/* ======== render passes over a pool of workers ======== */
+let W = 0, DPR = 1, pool = [], idle = [], queue = [], pass = null, passId = 0, shown = null, fellBack = false;
+function initPool() {
+  let url = null;
+  try { url = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'})); } catch (e) {}
+  const n = Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4));
+  if (url) for (let k = 0; k < n; k++) {
+    try {
+      const w = new Worker(url);
+      w.onmessage = e => received(w, e.data);
+      w.onerror = e => { e.preventDefault(); fallback(); };
+      pool.push(w); idle.push(w);
+    } catch (e) { break; }
+  }
+  if (!pool.length) fallback();
+}
+function fallback() {
+  if (fellBack) return; fellBack = true;
+  for (const w of pool) { try { w.terminate(); } catch (e) {} }
+  const lw = {postMessage(p) {
+    setTimeout(() => {
+      if (p.src !== lw.s) { lw.s = p.src; lw.f = E.makeFast(E.parse(p.src)); }
+      const r = E.band(lw.f, p); r.pass = p.pass; r.y0 = p.y0; r.y1 = p.y1; received(lw, r);
+    }, 0);
+  }};
+  pool = [lw]; idle = [lw];
+  startRender();
+}
+function startRender() {
+  if (!W || !fast) return;
+  const N = cv.width;
+  beginPass(N >= 240 ? Math.round(N / 5) : N, N);
+}
+function beginPass(N, finalN) {
+  const bh = Math.max(1, Math.floor(24000 / N));
+  pass = {id: ++passId, N, finalN, bh, cls: new Uint16Array(N * N), cnt: new Float32Array(N * N), img: new ImageData(N, N), done: 0, total: Math.ceil(N / bh),
+    t0: performance.now(), view: {...V}, maxIt: S.maxIt, src: fnSrc};
+  off.width = N; off.height = N;
+  queue = []; for (let y = 0; y < N; y += bh) queue.push(y);
+  lastHit = -1;
+  $('bar').style.width = '2%';
+  for (const w of idle.splice(0)) dispatch(w);
+}
+function dispatch(w) {
+  if (!pass || !queue.length) { idle.push(w); return; }
+  const y0 = queue.shift();
+  w.postMessage({pass: pass.id, src: pass.src, N: pass.N, y0, y1: Math.min(pass.N, y0 + pass.bh), cx: pass.view.cx, cy: pass.view.cy, R: pass.view.R, maxIt: pass.maxIt});
+}
+function received(w, r) {
+  if (r.err) { fallback(); return; }
+  if (pass && r.pass === pass.id) absorb(r);
+  dispatch(w);
+}
+function absorb(r) {
+  const P = pass, N = P.N, d = P.img.data, base = r.y0 * N, n = r.code.length;
+  for (let j = 0; j < n; j++) {
+    const c = r.code[j]; let cls;
+    if (c === 2) cls = INF; else if (c === 0) cls = UND; else if (c === 3) cls = NEU;
+    else { const a = matchAttr(r.rr[j], r.ri[j]); cls = a >= 0 ? 4 + a : a === -2 ? NEU : OTH; }
+    P.cls[base + j] = cls; P.cnt[base + j] = r.cnt[j];
+    paintPx(d, (base + j) * 4, cls, r.cnt[j], P.maxIt);
+  }
+  const rows = r.y1 - r.y0, sc = cv.width / N;
+  offx.putImageData(P.img, 0, 0, 0, r.y0, N, rows);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, r.y0, N, rows, 0, Math.floor(r.y0 * sc), cv.width, Math.ceil(rows * sc));
+  P.done++;
+  $('bar').style.width = (P.N === P.finalN ? 10 + 90 * P.done / P.total : 10 * P.done / P.total) + '%';
+  if (P.done === P.total) finishPass(P);
+}
+function finishPass(P) {
+  shown = P;
+  if (P.N !== P.finalN) { beginPass(P.finalN, P.finalN); return; }
+  pass = null;
+  $('bar').style.width = '0';
+  $('stat').textContent = `Rendered ${P.N.toLocaleString()} × ${P.N.toLocaleString()} points in ${((performance.now() - P.t0) / 1000).toFixed(2)} s.`;
+  legend(P);
+  if (orbit) orbitText();
+}
+function repaint() {
+  const P = shown; if (!P || pass) { startRender(); return; }
+  const d = P.img.data;
+  for (let j = 0; j < P.cls.length; j++) paintPx(d, j * 4, P.cls[j], P.cnt[j], P.maxIt);
+  off.width = P.N; off.height = P.N; offx.putImageData(P.img, 0, 0);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  legend(P);
+}
+
+/* ======== legend ======== */
+function legend(P) {
+  const counts = new Array(4 + attr.length).fill(0);
+  for (const c of P.cls) counts[c]++;
+  const total = P.cls.length, ul = $('leg'); ul.textContent = '';
+  const order = [...attr.map((_, a) => 4 + a), INF, NEU, OTH, UND].filter(c => counts[c] > 0);
+  for (const c of order) {
+    const li = document.createElement('li'), sw = document.createElement('span'), nm = document.createElement('span'), pc = document.createElement('span');
+    sw.className = 'sw'; nm.className = 'nm'; pc.className = 'pc';
+    const rgb = c === INF ? RAMP[2][1] : c >= 4 ? attr[c - 4].rgb : SPEC[c].rgb;
+    sw.style.background = c === INF ? `linear-gradient(90deg,rgb(${RAMP[0][1]}),rgb(${RAMP[3][1]}))` : `rgb(${rgb.map(Math.round)})`;
+    nm.textContent = className(c);
+    const det = document.createElement('small');
+    if (c >= 4) { const A = attr[c - 4]; det.textContent = A.m < 1e-6 ? 'Multiplier 0 (superattracting)' : `Multiplier |λ| = ${A.m.toFixed(3)}`; }
+    else det.textContent = c === INF ? 'Lighter means slower to escape' : c === UND ? `No decision after ${P.maxIt} iterations` : c === NEU ? 'Orbit repeats exactly but nothing pulls it in' : 'More than 24 attractors found';
+    nm.append(det);
+    const f = counts[c] / total * 100;
+    pc.textContent = f < 0.1 ? '<0.1%' : f.toFixed(1) + '%';
+    li.append(sw, nm, pc); ul.append(li);
+  }
+}
+
+/* ======== overlay: axes and traced orbit ======== */
+const toPx = (x, y) => {
+  let px = (x - V.cx) / (2 * V.R) * W, py = -(y - V.cy) / (2 * V.R) * W;
+  const m = Math.hypot(px, py), L = 1e5; if (m > L) { px *= L / m; py *= L / m; }
+  return [W / 2 + px, W / 2 + py];
+};
+const toZ = (px, py) => [V.cx + (px / W - 0.5) * 2 * V.R, V.cy - (py / W - 0.5) * 2 * V.R];
+function niceStep(raw) { const e = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * e >= raw) return m * e; return 10 * e; }
+function drawOverlay() {
+  octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height); octx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!W) return;
+  if (S.axes) {
+    const L = niceStep(2 * V.R / Math.max(2, W / 70)), dec = Math.max(0, -Math.floor(Math.log10(L) + 1e-9));
+    const lbl = v => { const s = (Math.abs(v) < L / 1e6 ? 0 : v).toFixed(dec); return s.replace('-', '−'); };
+    const k0 = Math.ceil((V.cx - V.R) / L), k1 = Math.floor((V.cx + V.R) / L), j0 = Math.ceil((V.cy - V.R) / L), j1 = Math.floor((V.cy + V.R) / L);
+    octx.lineWidth = 1; octx.strokeStyle = 'rgba(255,255,255,.16)'; octx.beginPath();
+    for (let k = k0; k <= k1; k++) { const x = Math.round(toPx(k * L, 0)[0]) + 0.5; octx.moveTo(x, 0); octx.lineTo(x, W); }
+    for (let j = j0; j <= j1; j++) { const y = Math.round(toPx(0, j * L)[1]) + 0.5; octx.moveTo(0, y); octx.lineTo(W, y); }
+    octx.stroke();
+    const [ax, ay] = toPx(0, 0);
+    octx.lineWidth = 1.5; octx.strokeStyle = 'rgba(255,255,255,.75)'; octx.beginPath();
+    if (ay > 0 && ay < W) { octx.moveTo(0, ay); octx.lineTo(W, ay); }
+    if (ax > 0 && ax < W) { octx.moveTo(ax, 0); octx.lineTo(ax, W); }
+    octx.stroke();
+    octx.font = '12px "IBM Plex Sans", sans-serif'; octx.lineJoin = 'round'; octx.lineWidth = 3; octx.strokeStyle = 'rgba(0,0,0,.85)'; octx.fillStyle = '#fff';
+    const text = (t, x, y) => { octx.strokeText(t, x, y); octx.fillText(t, x, y); };
+    const ly = Math.min(W - 6, Math.max(18, ay + 16)), lx = Math.min(W - 40, Math.max(6, ax + 6));
+    octx.textAlign = 'center'; octx.textBaseline = 'bottom';
+    for (let k = k0; k <= k1; k++) { if (k === 0 && ax > 0 && ax < W) continue; const x = toPx(k * L, 0)[0]; if (x > 14 && x < W - 14) text(lbl(k * L), x, ly); }
+    octx.textAlign = 'left'; octx.textBaseline = 'middle';
+    for (let j = j0; j <= j1; j++) { if (j === 0) continue; const y = toPx(0, j * L)[1]; const v = j * L; if (y > 10 && y < W - 24) text(Math.abs(v - 1) < 1e-12 ? 'i' : Math.abs(v + 1) < 1e-12 ? '−i' : lbl(v) + 'i', lx, y); }
+  }
+  if (orbit) {
+    const P = orbit.pts.map(q => toPx(q[0], q[1]));
+    octx.lineJoin = 'round'; octx.lineCap = 'round';
+    for (const [w, c] of [[4.5, 'rgba(0,0,0,.8)'], [2, '#ffffff']]) {
+      octx.lineWidth = w; octx.strokeStyle = c; octx.beginPath(); octx.moveTo(P[0][0], P[0][1]);
+      for (let j = 1; j < P.length; j++) octx.lineTo(P[j][0], P[j][1]);
+      octx.stroke();
+    }
+    octx.fillStyle = '#fff'; octx.strokeStyle = 'rgba(0,0,0,.85)'; octx.lineWidth = 1.5;
+    for (let j = 1; j < P.length; j++) { octx.beginPath(); octx.arc(P[j][0], P[j][1], 2.8, 0, 2 * Math.PI); octx.fill(); octx.stroke(); }
+    octx.lineWidth = 2.5; octx.strokeStyle = '#fff'; octx.fillStyle = 'rgba(0,0,0,.6)';
+    octx.beginPath(); octx.arc(P[0][0], P[0][1], 6, 0, 2 * Math.PI); octx.fill(); octx.stroke();
+  }
+}
+function traceOrbit(x, y) {
+  const pts = [[x, y]], n = Math.min(S.maxIt, 400); let zr = x, zi = y;
+  for (let k = 0; k < n; k++) {
+    fast(zr, zi, tmp);
+    if (!Number.isFinite(tmp.re) || !Number.isFinite(tmp.im)) break;
+    const dr = tmp.re - zr, di = tmp.im - zi; zr = tmp.re; zi = tmp.im; pts.push([zr, zi]);
+    if (zr * zr + zi * zi > 1e12 || dr * dr + di * di < 1e-24) break;
+  }
+  orbit = {x, y, pts}; drawOverlay(); orbitText();
+}
+function lookup(x, y) {
+  const P = shown; if (!P || P.view.cx !== V.cx || P.view.cy !== V.cy || P.view.R !== V.R) return null;
+  const px = Math.floor(((x - V.cx) / (2 * V.R) + 0.5) * P.N), py = Math.floor((0.5 - (y - V.cy) / (2 * V.R)) * P.N);
+  if (px < 0 || py < 0 || px >= P.N || py >= P.N) return null;
+  const j = py * P.N + px; return {c: P.cls[j], k: P.cnt[j], maxIt: P.maxIt};
+}
+const fate = L => !L ? '' : L.c === INF ? `escapes to ∞ (about ${Math.max(1, Math.round(L.k))} steps)` : L.c === UND ? `stays undecided after ${L.maxIt} steps`
+  : L.c === NEU ? 'lands on a cycle that is not attracting' : L.c === OTH ? 'goes to one of the extra attractors' : `→ ${className(L.c).replace(/^F/, 'f')} (detected at step ${Math.round(L.k)})`;
+function orbitText() {
+  const el = $('orb'); el.textContent = '';
+  if (!orbit) return;
+  const c = document.createElement('code'); c.textContent = fmtC(orbit.x, orbit.y, 4);
+  const L = lookup(orbit.x, orbit.y), n = orbit.pts.length - 1;
+  el.append('Orbit traced from z₀ = ', c, ` for ${n} step${n === 1 ? '' : 's'}`, L ? `: this point ${fate(L).replace(/^→ /, 'goes to the ')}.` : '.');
+}
+
+/* ======== controls ======== */
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({expr: exprIn.value, maxIt: S.maxIt, shade: S.shade, axes: S.axes})); } catch (e) {} };
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+const showView = () => {
+  const d = Math.max(0, Math.ceil(-Math.log10(V.R)) + 2), f = v => (Math.abs(v) < 1e-15 ? 0 : v).toFixed(d).replace('-', '−');
+  $('view').textContent = `Showing Re from ${f(V.cx - V.R)} to ${f(V.cx + V.R)} and Im from ${f(V.cy - V.R)} to ${f(V.cy + V.R)}${V.R < 2 ? ` (zoom ×${+(2 / V.R).toPrecision(4)})` : ''}.`;
+};
+function setExpr(src, render = true) {
+  try {
+    const ast = E.parse(src), f = E.makeFast(ast);
+    f(0.3, 0.2, tmp);
+    fast = f; fnSrc = src.trim(); attr = []; bad = []; lastHit = -1; shown = null;
+    msg.textContent = `Coloring the plane by where f(z) = ${fnSrc} sends each point.`; msg.classList.remove('bad'); exprIn.classList.remove('bad');
+    if (orbit) traceOrbit(orbit.x, orbit.y);
+    if (render) startRender();
+    return true;
+  } catch (e) {
+    msg.textContent = fast ? `${e.message}. Still showing f(z) = ${fnSrc}.` : e.message;
+    msg.classList.add('bad'); exprIn.classList.add('bad');
+    return false;
+  }
+}
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.expr === 'string' && s.expr.trim()) exprIn.value = s.expr;
+    if (Number.isFinite(s.maxIt)) S.maxIt = Math.min(1000, Math.max(10, Math.round(s.maxIt / 10) * 10));
+    S.shade = s.shade !== false; S.axes = s.axes !== false;
+  }
+} catch (e) {}
+$('n').value = S.maxIt; $('nv').textContent = S.maxIt; fill($('n'));
+$('shade').checked = S.shade; $('axes').checked = S.axes;
+if (!setExpr(exprIn.value, false)) { exprIn.value = EX[0][0]; setExpr(EX[0][0], false); }
+showView();
+
+let typing = 0, sliding = 0, sizing = 0;
+exprIn.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { setExpr(exprIn.value); save(); }, 350); });
+$('fform').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); setExpr(exprIn.value); });
+$('ex').addEventListener('change', e => {
+  const k = e.target.value; if (k === '') return;
+  exprIn.value = EX[k][0]; V.cx = 0; V.cy = 0; V.R = 2; showView(); setExpr(exprIn.value); save(); e.target.value = '';
+});
+$('n').addEventListener('input', e => {
+  S.maxIt = +e.target.value; $('nv').textContent = S.maxIt; fill(e.target); save();
+  clearTimeout(sliding); sliding = setTimeout(startRender, 250);
+});
+$('shade').addEventListener('change', e => { S.shade = e.target.checked; save(); repaint(); });
+$('axes').addEventListener('change', e => { S.axes = e.target.checked; save(); drawOverlay(); });
+for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', e => { S.mode = e.target.value; ov.classList.toggle('zoom', S.mode === 'zoom'); });
+const setView = (cx, cy, R) => { V.cx = cx; V.cy = cy; V.R = Math.max(1e-11, Math.min(64, R)); showView(); drawOverlay(); startRender(); };
+$('zout').addEventListener('click', () => setView(V.cx, V.cy, V.R * 2));
+$('reset').addEventListener('click', () => setView(0, 0, 2));
+$('corb').addEventListener('click', () => { orbit = null; drawOverlay(); orbitText(); });
+
+const evZ = e => { const r = ov.getBoundingClientRect(); return toZ((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height); };
+const coord = $('coord');
+ov.addEventListener('click', e => {
+  const [x, y] = evZ(e);
+  if (S.mode === 'zoom') setView(x, y, V.R / 2); else traceOrbit(x, y);
+});
+ov.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const [x, y] = evZ(e), d = Math.max(3, Math.ceil(-Math.log10(V.R)) + 3), L = lookup(x, y);
+  coord.textContent = `z = ${fmtC(x, y, d)}${L ? '  ' + (L.c >= 4 ? fate(L) : '→ ' + fate(L)) : ''}`; coord.hidden = false;
+});
+ov.addEventListener('pointerleave', () => { coord.hidden = true; });
+
+const resize = () => {
+  const r = fig.getBoundingClientRect(), w = Math.round(Math.min(r.width, r.height));
+  if (!w || w === W) return;
+  W = w; DPR = Math.min(2, window.devicePixelRatio || 1);
+  const N = Math.min(1400, Math.round(W * DPR));
+  cv.width = N; cv.height = N; ov.width = Math.round(W * DPR); ov.height = Math.round(W * DPR);
+  drawOverlay();
+  clearTimeout(sizing); sizing = setTimeout(startRender, shown ? 150 : 0);
+};
+const ro = new ResizeObserver(resize); ro.observe(fig);
+if (document.fonts) document.fonts.ready.then(drawOverlay);
+initPool();
+}
+</script>
+</body>
+</html>
