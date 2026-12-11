@@ -1,3 +1,22 @@
+//********************************************************************
+// Copyright (C) 2024-2026  Robert A. Beezer
+//
+// This file is part of PreTeXt.
+//
+// PreTeXt is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 2 or version 3 of the
+// License (at your option).
+//
+// PreTeXt is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with PreTeXt.  If not, see <http://www.gnu.org/licenses/>.
+//********************************************************************
+
 // Use this file for anything common to kindle and epub
 @use 'components/pretext';
 
@@ -7,9 +26,33 @@
 @use 'components/chunks/sidebyside';
 @use 'components/chunks/discussion-inline';
 
-// TODO... needed???
-// @use 'colors/legacy/all_colors.scss';
-// @use 'colors/legacy/setcolors.css';
+// eBooks only need a limited subset of the color variables and do not
+// support publisher overrides. So don't import _color-vars.scss and
+// just define needed variables here.
+:root {
+    --body-text-color: black;
+    --ptx-image-bg: white;
+    --code-background: #f5f5f5;
+    --code-inline-background: #f5f5f5;
+
+    // specialized colors to distinguish input/output in non-interactive environs
+    --code-inline-input-background: #f0f0ff;
+    --code-inline-output-background: #f0fff0;
+
+    // make sure codeblocks use a monospace font - this is the default stack in web
+    --font-monospace: Inconsolata, Consolas, Monaco, monospace;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --body-text-color: white;
+        --code-background: #2a2a2a;
+        --code-inline-background: #2a2a2a;
+
+        // specialized colors to distinguish input/output in non-interactive environs
+        --code-inline-input-background: #00003a;
+        --code-inline-output-background: #003a00;
+    }
+}
 
 // Note: Not sure if .ptx-content.epub selectors need to be different than the
 // .ptx-content selectors below. They were different in source files this
@@ -18,6 +61,9 @@
 .ptx-content.epub {
     img {
         display: block;
+
+        // images don't get image-box in epub, so apply background here
+        background: var(--ptx-image-bg);
     }
 
     .solutions {
@@ -58,21 +104,42 @@
 } // .ptx-content.epub
 
 .ptx-content {
-    // sage cell code goes in a pre.  What else goes there? 
     pre {
         font-size: 95%;
         padding-top: 0.3em;
         padding-bottom: 0.5em;
         padding-left: 0.5em;
-        background: #f0f0f0;
+        background: var(--code-background);
+        color: var(--body-text-color);
     }
 
+    // epub of sage cell input/output has traditionally been colored to
+    // distinguish input from output in non-interactive environments
     pre.code.input {
-        background: #f0f0ff;
+        background: var(--code-inline-input-background);
+        color: var(--body-text-color);
+    }
+    pre.code.output {
+        background: var(--code-inline-output-background);
+        color: var(--body-text-color);
     }
 
-    pre.code.output {
-        background: #f0fff0;
+    // upside down L doesn't reliably layout well
+    .code-block::before {
+        content: "";
+        display: none;
+    }
+    .code-block {
+        border-left-width: 0;
+    }
+
+    // a reading app sets the text color for its color scheme, light or
+    // dark, so table borders drawn in that color show against any page
+    table.tabular {
+        td,
+        th {
+            border-color: currentColor;
+        }
     }
 
     // Placeholder template to use for section headings, will be extended

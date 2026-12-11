@@ -1,5 +1,6 @@
 /* invert dark mode figures, this gets it exactly,
- * but probably wouldn't look right with other themes */
+ * but probably wouldn't look right with other themes,
+ * see also the background color change in convert-to-mbx.sh */
 :root.dark-mode img.diffyimg {
   filter: invert(0.9294) hue-rotate(180deg);
 }
@@ -98,4 +99,39 @@ hr.diffyqshr {
 }
 .runestone-link {
 	display: none;
+}
+
+.custom-format-links {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding-left: 1rem;
+}
+.custom-format-btn {
+    padding: 0.15rem 0.65rem;
+    text-align: center;
+    line-height: 1.2;
+    width: 13ch;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background-color: transparent;
+    color: var(--primary-color, #2a5db0);
+    border: 1.5px solid var(--primary-color, #2a5db0);
+}
+/* hide the PDF/Paperback links on small screens and print */
+@media (max-width: 768px) {
+  .custom-format-links {
+    display: none;
+  }
+}
+@media print {
+  .custom-format-links {
+    display: none;
+  }
 }

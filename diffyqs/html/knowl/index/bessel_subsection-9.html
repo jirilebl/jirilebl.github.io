@@ -18,7 +18,7 @@
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ignore-math">
-<h4 class="heading"><span class="type">Paragraph</span></h4>
+<h2 class="heading"><span class="type">Paragraph</span></h2>
 <div class="para logical">
 <div class="para">When <span class="process-math">\(p\)</span> is not an integer, <span class="process-math">\(J_p\)</span> and <span class="process-math">\(J_{-p}\)</span> are linearly independent. For integer orders, one can check that</div>
 <div class="displaymath process-math" data-contains-math-knowls="./knowl/xref/bessel_graphsfig.html">
@@ -26,7 +26,7 @@
 J_n(x) = {(-1)}^nJ_{-n}(x) .
 \end{equation}
 </div>
-<div class="para">So <span class="process-math">\(J_{-n}\)</span> is not a second linearly independent solution.  The other solution is the so-called <em class="emphasis">Bessel function of second kind</em>.  These make sense only for integer orders <span class="process-math">\(n\)</span> and are defined as limits of linear combinations of <span class="process-math">\(J_p(x)\)</span> and <span class="process-math">\(J_{-p}(x)\text{,}\)</span> as <span class="process-math">\(p\)</span> approaches <span class="process-math">\(n\)</span> in the following way:</div>
+<div class="para">So <span class="process-math">\(J_{-n}\)</span> is not a second linearly independent solution.  The other solution is the so-called <em class="emphasis">Bessel function of the second kind</em>, which is needed for integer orders <span class="process-math">\(n\text{.}\)</span> We define it as a limit of linear combinations of <span class="process-math">\(J_p(x)\)</span> and <span class="process-math">\(J_{-p}(x)\text{,}\)</span> as <span class="process-math">\(p\)</span> approaches <span class="process-math">\(n\)</span> in the following way:</div>
 <div class="displaymath process-math" data-contains-math-knowls="./knowl/xref/bessel_graphsfig.html">
 \begin{equation}
 Y_n(x) = \lim_{p\to n} \frac{\cos(p \pi) J_p(x) - J_{-p}(x)}{\sin(p \pi)} .
@@ -39,8 +39,8 @@ Y_n(x) = \lim_{p\to n} \frac{\cos(p \pi) J_p(x) - J_{-p}(x)}{\sin(p \pi)} .
 y = A J_n(x) + B Y_n(x) ,
 \end{equation}
 </div>
-<div class="para">for arbitrary constants <span class="process-math">\(A\)</span> and <span class="process-math">\(B\text{.}\)</span>  Note that <span class="process-math">\(Y_n(x)\)</span> goes to negative infinity at <span class="process-math">\(x=0\text{.}\)</span>   Many mathematical software packages have these functions <span class="process-math">\(J_n(x)\)</span> and <span class="process-math">\(Y_n(x)\)</span> defined, so they can be used just like say <span class="process-math">\(\sin(x)\)</span> and <span class="process-math">\(\cos(x)\text{.}\)</span>  In fact, Bessel functions have some similar properties.  For example, <span class="process-math">\(-J_1(x)\)</span> is a derivative of <span class="process-math">\(J_0(x)\text{,}\)</span> and in general the derivative of <span class="process-math">\(J_n(x)\)</span> can be written as a linear combination of <span class="process-math">\(J_{n-1}(x)\)</span> and <span class="process-math">\(J_{n+1}(x)\text{.}\)</span>  Furthermore, these functions oscillate, although they are not periodic.  See <a href="frobenius_section.html#bessel_graphsfig" class="internal" title="Figure 7.4">Figure 7.4</a> for graphs of Bessel functions.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#bessel_subsection-9" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para">for arbitrary constants <span class="process-math">\(A\)</span> and <span class="process-math">\(B\text{.}\)</span>  Note that <span class="process-math">\(Y_n(x)\)</span> goes to <span class="process-math">\(\pm \infty\)</span> as <span class="process-math">\(x\)</span> approaches <span class="process-math">\(0\)</span> from the right (it always goes to <span class="process-math">\(-\infty\)</span> except for negative odd <span class="process-math">\(n\)</span>). Many mathematical software packages have the functions <span class="process-math">\(J_n(x)\)</span> and <span class="process-math">\(Y_n(x)\)</span> defined, so they can be used just like say <span class="process-math">\(\sin(x)\)</span> and <span class="process-math">\(\cos(x)\text{.}\)</span>  In fact, Bessel functions have some similar properties.  For example, <span class="process-math">\(-J_1(x)\)</span> is the derivative of <span class="process-math">\(J_0(x)\text{,}\)</span> and in general the derivative of <span class="process-math">\(J_n(x)\)</span> can be written as a linear combination of <span class="process-math">\(J_{n-1}(x)\)</span> and <span class="process-math">\(J_{n+1}(x)\text{.}\)</span>  Bessel functions oscillate, although they are not periodic.  See <a href="frobenius_section.html#bessel_graphsfig" class="internal" title="Figure 7.4">Figure 7.4</a> for graphs of a few of them.</div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#bessel_subsection-9" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <span class="incontext"><a class="internal" href="frobenius_section.html#bessel_subsection-9">In Context</a></span>
 </body>

@@ -15,29 +15,40 @@
 <head xmlns:og="http://ogp.me/ns#" xmlns:book="https://ogp.me/ns/book#">
 <meta charset="UTF-8">
 <title>DIFFYQS Separable equations</title>
+<meta name="robots" content="index, follow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="_static/pretext/fonts/material-symbols-outlined.css">
 <link href="_static/pretext/css/theme.css" rel="stylesheet" type="text/css">
-<link href="_static/pretext/css/ol-markers.css" rel="stylesheet" type="text/css">
+<style>
+@counter-style ptx-marker-1 { system: extends lower-alpha; prefix: ''; suffix: ') '; }
+@counter-style ptx-marker-2 { system: extends lower-roman; prefix: '('; suffix: ') '; }
+@counter-style ptx-marker-3 { system: extends decimal; prefix: ''; suffix: ') '; }
+</style>
 <link rel="stylesheet" type="text/css" href="extra.css">
-<script type="module">import { startMathJax } from './_static/pretext/js/mathjax_startup.js';
+<script type="module">import { startMathJax } from './_static/pretext/js/dist/mathjax_startup.js';
 startMathJax({
 hasWebworkReps: false,
 hasSage: false,
 isReact: false,
 htmlPresentation: false,
+lang: "en-US",
 });
 window.MathJax = window.MathJax || {};
-window.MathJax.chtml = window.MathJax.chtml || {};
-window.MathJax.chtml.linebreaks = { inline: false };
-</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script><meta name="Keywords" content="Authored in PreTeXt">
+window.MathJax.output = window.MathJax.output || {};
+window.MathJax.output.displayOverflow = 'overflow';
+window.MathJax.output.linebreaks = { inline: false };
+</script><script defer data-pretext-mathjax="true" onerror="this.dataset.loadFailed = 'true';" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script><meta name="Keywords" content="Authored in PreTeXt">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta property="og:type" content="book">
+<meta name="twitter:title" content="Notes on Diffy Qs">
+<meta property="og:title" content="Notes on Diffy Qs">
 <meta property="book:title" content="Notes on Diffy Qs">
-<meta property="book:author" content="Jiří Lebl">
-<script src="_static/pretext/js/jquery.min.js"></script><script src="_static/pretext/js/pretext.js"></script><script src="_static/pretext/js/pretext_add_on.js?x=1"></script><!--** eBookCongig is necessary to configure interactive       **-->
-<!--** Runestone components to run locally in reader's browser **-->
+<meta name="twitter:description" content="Differential Equations for Engineers">
+<meta property="og:description" content="Differential Equations for Engineers">
+<meta name="twitter:card" content="summary">
+<script src="_static/pretext/js/jquery.min.js"></script><script src="_static/pretext/js/dist/pretext-core.js?v=latest"></script><script src="_static/pretext/js/dist/pretext-read-aloud.js?v=latest"></script><!--** eBookConfig configures Runestone components to run      **-->
+<!--** locally in the reader's browser                         **-->
 <!--** No external communication:                              **-->
 <!--**     log level is 0, Runestone Services are disabled     **-->
 <script type="text/javascript">
@@ -48,24 +59,13 @@ eBookConfig.course = 'PTX_Course_Title_Here';
 eBookConfig.basecourse = 'PTX_Base_Course';
 eBookConfig.isLoggedIn = false;
 eBookConfig.email = '';
-eBookConfig.isInstructor = false;
 eBookConfig.logLevel = 0;
 eBookConfig.username = '';
-eBookConfig.readings = null;
-eBookConfig.activities = null;
-eBookConfig.downloadsEnabled = false;
-eBookConfig.allow_pairs = false;
 eBookConfig.enableScratchAC = false;
-eBookConfig.build_info = "";
-eBookConfig.python3 = null;
 eBookConfig.runestone_version = '';
-eBookConfig.jobehost = '';
-eBookConfig.proxyuri_runs = '';
-eBookConfig.proxyuri_files = '';
-eBookConfig.enable_chatcodes =  false;
 </script>
 <!--*** Runestone Services ***-->
-<script src="_static/pretext/js/lti_iframe_resizer.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/lunr.js/2.3.9/lunr.min.js" integrity="sha512-4xUl/d6D6THrAnXAwGajXkoWaeMNwEKK4iNfq5DotEbLPAfk6FSxSP3ydNxqDgCw1c/0Z1Jg6L8h2j+++9BZmg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="lunr-pretext-search-index.js" async=""></script><script src="_static/pretext/js/pretext_search.js"></script><script src="_static/pretext/js/knowl.js"></script><!--knowl.js code controls Sage Cells within knowls--><script>sagecellEvalName='Evaluate (Sage)';
+<script src="_static/pretext/js/dist/lti_iframe_resizer.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/lunr.js/2.3.9/lunr.min.js" integrity="sha512-4xUl/d6D6THrAnXAwGajXkoWaeMNwEKK4iNfq5DotEbLPAfk6FSxSP3ydNxqDgCw1c/0Z1Jg6L8h2j+++9BZmg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="lunr-pretext-search-index.js" async=""></script><script src="_static/pretext/js/dist/pretext_search.js"></script><!--knowl.js code controls Sage Cells within knowls--><script>sagecellEvalName='Evaluate (Sage)';
 </script>
 <style>
  .hidden-content { display:none; }
@@ -74,27 +74,55 @@ eBookConfig.enable_chatcodes =  false;
 </style>
 </head>
 <body class="pretext book ignore-math">
-<a class="assistive" href="#ptx-content">Skip to main content</a><header id="ptx-masthead" class="ptx-masthead"><div class="ptx-banner">
-<a id="logo-link" class="logo-link" target="_blank" href="../"><img src="logo.png" alt="Logo image"></a><div class="title-container">
-<h1 class="heading"><a href="diffyqs.html"><span class="title">Notes on Diffy Qs</span> <span class="subtitle">Differential Equations for Engineers</span></a></h1>
+<a class="assistive" href="#ptx-content">Skip to main content</a><header id="ptx-masthead" class="ptx-masthead" role="banner"><div class="ptx-banner">
+<a id="logo-link" class="logo-link" target="_blank" href="../"><img src="external/logo.png" alt="Logo image"></a><div class="title-container">
+<div class="heading ptx-banner-heading"><a href="diffyqs.html"><span class="title">Notes on Diffy Qs</span> <span class="subtitle">Differential Equations for Engineers</span></a></div>
 <p class="byline">Jiří Lebl</p>
 </div>
+<div class="custom-format-links">
+<a class="custom-format-btn" href="../diffyqs.pdf" target="_blank" rel="noopener" title="PDF Version">PDF</a>
+<a class="custom-format-btn" href="https://www.amazon.com/dp/1706230230" target="_blank" rel="noopener" title="Buy Paperback">Paperback</a>
+</div>
 </div></header><nav id="ptx-navbar" class="ptx-navbar navbar"><div class="ptx-navbar-contents">
-<button class="toc-toggle button" title="Contents"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5d2;</span><span class="name">Contents</span></button><a class="index-button button" href="diffyqs-15-2.html" title="Index"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe88e;</span><span class="name">Index</span></a><a class="index-button button" href=".." title="Book Home"><span class="name">Home</span></a>
-<a class="index-button button" href="../diffyqs.pdf" title="PDF Version"><span class="name">PDF</span></a>
-<a class="index-button button" href="https://www.amazon.com/dp/1706230230" title="Buy Paperback"><span class="name">Paperback</span></a>
-<div class="searchbox">
-<div class="searchwidget"><button id="searchbutton" class="searchbutton button" type="button" title="Search book"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe8b6;</span><span class="name">Search Book</span></button></div>
-<div id="searchresultsplaceholder" class="searchresultsplaceholder" style="display: none">
-<div class="search-results-controls">
-<input aria-label="Search term" id="ptxsearch" class="ptxsearch" type="text" name="terms" placeholder="Search term"><button title="Close search" id="closesearchresults" class="closesearchresults"><span class="material-symbols-outlined">close</span></button>
+<button id="ptx-toc-toggle" type="button" aria-controls="ptx-sidebar" class="toc-toggle button" title="Contents"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5d2;</span><span class="name">Contents</span></button><a class="index-button button" href="diffyqs-15-2.html" title="Index"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe88e;</span><span class="name">Index</span></a><div class="ptx-search-box">
+<div class="ptx-search-widget"><button id="ptx-search-button" type="button" class="ptx-search-button button" title="Search Book"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe8b6;</span><span class="name">Search Book</span></button></div>
+<dialog id="ptx-search-dialog" class="ptx-dialog ptx-search-dialog"><div class="ptx-search-dialog-controls">
+<input aria-label="Search term" id="ptx-search-terms" class="ptx-search-terms" type="text" name="terms" placeholder="Search terms"><button aria-label="Close" id="ptx-search-close" class="ptx-search-close"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cd;</span></button>
 </div>
-<h2 class="search-results-heading">Search Results: </h2>
-<div id="searchempty" class="searchempty"><span>No results.</span></div>
-<ol id="searchresults" class="searchresults"></ol>
+<div id="ptx-search-status" class="ptx-search-status" aria-live="polite" aria-atomic="true"></div>
+<h2 class="heading ptx-search-results-heading">Search Results: </h2>
+<div id="ptx-search-empty" class="ptx-search-empty"><span>No results.</span></div>
+<ol id="ptx-search-results" class="ptx-search-results"></ol></dialog>
 </div>
+<span class="nav-other-controls"><button id="ptx-read-aloud-button" class="ptx-read-aloud-button button" title="Read aloud" aria-expanded="false"><span class="icon material-symbols-outlined" aria-hidden="true">&#xf1bc;</span><span class="name">Read aloud</span></button><div id="ptx-read-aloud-player" class="ptx-read-aloud-player" hidden="hidden" role="group" aria-label="Read aloud">
+<button id="ptx-read-aloud-prev" class="button" title="Previous sentence"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe045;</span></button><button id="ptx-read-aloud-toggle" class="ptx-read-aloud-toggle button" title="Play"><span class="ptx-read-aloud-icon-play"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe037;</span></span><span class="ptx-read-aloud-icon-pause"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe034;</span></span></button><button id="ptx-read-aloud-next" class="button" title="Next sentence"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe044;</span></button><a id="ptx-read-aloud-continue" class="ptx-read-aloud-continue button" hidden="hidden">Continue<span class="icon material-symbols-outlined" aria-hidden="true">&#xe037;</span></a><button id="ptx-read-aloud-settings-button" class="ptx-read-aloud-settings-button button" title="Reading settings"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe429;</span></button>
 </div>
-<span class="nav-other-controls"><button id="light-dark-button" class="light-dark-button button" title="Dark Mode"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe51c;</span><span class="name">Dark Mode</span></button></span><span class="treebuttons"><a class="previous-button button" href="slopefields_section.html" title="Previous"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cb;</span><span class="name">Prev</span></a><a class="up-button button" href="fo_chapter.html" title="Up"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5ce;</span><span class="name">Up</span></a><a class="next-button button" href="intfactor_section.html" title="Next"><span class="name">Next</span><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cc;</span></a></span>
+<dialog class="ptx-dialog ptx-read-aloud-settings-popup" id="ptx-read-aloud-settings-popup"><div class="ptx-readability-options-popup-controls">
+<h2 class="heading">Read aloud settings</h2>
+<button class="ptx-read-aloud-settings-close-button button" id="ptx-read-aloud-settings-close-button" title="Close"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cd;</span></button>
+</div>
+<div class="ptx-readability-options-group">
+<label for="ptx-read-aloud-voice"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe91f;</span><span>Voice</span></label><select id="ptx-read-aloud-voice"></select><label class="ptx-readability-slider-label" for="ptx-read-aloud-rate"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe9e4;</span><span>Reading speed</span><output id="ptx-read-aloud-rate-value" for="ptx-read-aloud-rate">1×</output></label><input type="range" id="ptx-read-aloud-rate" min="0.5" max="2" step="0.1" value="1"><label for="ptx-read-aloud-asides"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5d7;</span><span>Collapsed content</span></label><select id="ptx-read-aloud-asides"><option value="skip">Announce, do not read</option>
+<option value="read">Read automatically</option></select><label for="ptx-read-aloud-autoscroll"><input type="checkbox" id="ptx-read-aloud-autoscroll" checked><span>Follow along (auto-scroll)</span></label><label for="ptx-read-aloud-autocontinue"><input type="checkbox" id="ptx-read-aloud-autocontinue"><span>Continue to the next page automatically</span></label>
+</div></dialog><button id="ptx-readability-options-button" class="ptx-readability-options-button button" title="Readability settings"><span class="icon material-symbols-outlined" aria-hidden="true">&#xf6f1;</span><span class="name">Readability settings</span></button><dialog class="ptx-dialog ptx-readability-options-popup" id="ptx-readability-options-popup"><div class="ptx-readability-options-popup-controls">
+<h2 class="heading">Readability settings</h2>
+<button class="ptx-readability-options-close-button button" id="ptx-readability-options-close-button" title="Close"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cd;</span></button>
+</div>
+<div class="ptx-readability-options-group">
+<label class="ptx-readability-slider-label" for="ptx-readability-line-height"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe240;</span><span>Line height</span><output id="ptx-readability-line-height-value" for="ptx-readability-line-height">1.35</output></label><input type="range" id="ptx-readability-line-height" min="1.10" max="3" step="0.05" value="1.35">
+</div>
+<div class="ptx-readability-options-group">
+<label class="ptx-readability-slider-label" for="ptx-readability-font-size"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe245;</span><span>Content font size</span><output id="ptx-readability-font-size-value" for="ptx-readability-font-size">100%</output></label><input type="range" id="ptx-readability-font-size" min="0.8" max="1.5" step="0.05" value="1">
+</div>
+<fieldset class="ptx-readability-options-group ptx-readability-options-group-theme">
+<legend>Theme</legend>
+<label for="ptx-readability-theme-system"><input type="radio" name="ptx-readability-theme" id="ptx-readability-theme-system" value="system"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe1ab;</span><span>System</span></label><label for="ptx-readability-theme-light"><input type="radio" name="ptx-readability-theme" id="ptx-readability-theme-light" value="light"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe518;</span><span>Light</span></label><label for="ptx-readability-theme-dark"><input type="radio" name="ptx-readability-theme" id="ptx-readability-theme-dark" value="dark"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe51c;</span><span>Dark</span></label>
+</fieldset>
+<fieldset class="ptx-readability-options-group">
+<legend>Assistive technologies</legend>
+<label for="ptx-readability-accessible-permalinks"><input type="checkbox" id="ptx-readability-accessible-permalinks"><span>🔗</span><span>Expose permalinks</span></label>
+</fieldset>
+<div class="ptx-readability-options-group"><button type="button" class="ptx-readability-reset-button button" id="ptx-readability-reset-button"><span class="icon material-symbols-outlined" aria-hidden="true">&#xf053;</span><span class="name">Reset All</span></button></div></dialog></span><span class="treebuttons"><a class="previous-button button" href="slopefields_section.html" title="Previous"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cb;</span><span class="name">Prev</span></a><a class="up-button button" href="fo_chapter.html" title="Up"><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5ce;</span><span class="name">Up</span></a><a class="next-button button" href="intfactor_section.html" title="Next"><span class="name">Next</span><span class="icon material-symbols-outlined" aria-hidden="true">&#xe5cc;</span></a></span>
 </div></nav><div id="latex-macros" class="hidden-content process-math" style="display:none"><span class="process-math">\(\require{cancel}\newcommand{\nicefrac}[2]{{}^{#1}\!/\!{}_{#2}}
 \newcommand{\unitfrac}[3][\!\!]{#1 \,\, \nicefrac{\mathrm{#2}}{\mathrm{#3}}}
 \newcommand{\unit}[2][\!\!]{#1 \,\, \mathrm{#2}}
@@ -110,14 +138,14 @@ eBookConfig.enable_chatcodes =  false;
 \newcommand{\fillinmath}[1]{\mathchoice{\colorbox{fillinmathshade}{$\displaystyle     \phantom{\,#1\,}$}}{\colorbox{fillinmathshade}{$\textstyle        \phantom{\,#1\,}$}}{\colorbox{fillinmathshade}{$\scriptstyle      \phantom{\,#1\,}$}}{\colorbox{fillinmathshade}{$\scriptscriptstyle\phantom{\,#1\,}$}}}
 \)</span></div>
 <div class="ptx-page">
-<div id="ptx-sidebar" class="ptx-sidebar"><nav id="ptx-toc" class="ptx-toc depth2 focused" data-preexpanded-levels="0" data-max-levels="2"><ul class="structural toc-item-list contains-active">
+<div id="ptx-sidebar" role="complementary" class="ptx-sidebar"><nav id="ptx-toc" tabindex="-1" aria-label="Contents" class="ptx-toc depth2 focused" data-preexpanded-levels="0" data-max-levels="2"><ul class="structural toc-item-list contains-active">
 <li class="toc-item toc-frontmatter"><div class="toc-title-box"><a href="diffyqs-3.html" class="internal"><span class="title">Front Matter</span></a></div></li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="intro_chapter.html" class="internal"><span class="codenumber">0</span> <span class="title">Introduction</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-intro_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="notes_section.html" class="internal"><span class="codenumber">0.1</span> <span class="title">Notes about these notes</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-notes_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="notes_section.html#notes_section-3" class="internal"><span class="codenumber">0.1.1</span> <span class="title">Organization</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="notes_section.html#notes_section-4" class="internal"><span class="codenumber">0.1.2</span> <span class="title">Typical courses</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="notes_section.html#notes_section-5" class="internal"><span class="codenumber">0.1.3</span> <span class="title">Computer resources</span></a></div></li>
@@ -126,7 +154,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="introde_section.html" class="internal"><span class="codenumber">0.2</span> <span class="title">Introduction to differential equations</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-introde_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="introde_section.html#introde_section-3" class="internal"><span class="codenumber">0.2.1</span> <span class="title">Differential equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="introde_section.html#introde_section-4" class="internal"><span class="codenumber">0.2.2</span> <span class="title">Solutions of differential equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="introde_section.html#introde_section-5" class="internal"><span class="codenumber">0.2.3</span> <span class="title">Differential equations in practice</span></a></div></li>
@@ -136,20 +164,20 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="classification_section.html" class="internal"><span class="codenumber">0.3</span> <span class="title">Classification of differential equations</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="classification_section.html#classification_section-14" class="internal"><span class="codenumber">0.3.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-classification_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="classification_section.html#classification_section-14" class="internal"><span class="codenumber">0.3.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 </ul>
 </li>
 <li class="toc-item toc-chapter contains-active">
 <div class="toc-title-box"><a href="fo_chapter.html" class="internal"><span class="codenumber">1</span> <span class="title">First-order equations</span></a></div>
-<ul class="structural toc-item-list contains-active">
+<ul class="structural toc-item-list contains-active" id="ptx-toc-group-fo_chapter">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="integralsols_section.html" class="internal"><span class="codenumber">1.1</span> <span class="title">Integrals as solutions</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="integralsols_section.html#integralsols_section-16" class="internal"><span class="codenumber">1.1.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-integralsols_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="integralsols_section.html#integralsols_section-16" class="internal"><span class="codenumber">1.1.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="slopefields_section.html" class="internal"><span class="codenumber">1.2</span> <span class="title">Slope fields</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-slopefields_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="slopefields_section.html#slopefields_section-3" class="internal"><span class="codenumber">1.2.1</span> <span class="title">Slope fields</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="slopefields_section.html#slopefields_section-4" class="internal"><span class="codenumber">1.2.2</span> <span class="title">Existence and uniqueness</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="slopefields_section.html#slopefields_section-5" class="internal"><span class="codenumber">1.2.3</span> <span class="title">Exercises</span></a></div></li>
@@ -157,7 +185,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section contains-active">
 <div class="toc-title-box"><a href="separable_section.html" class="internal"><span class="codenumber">1.3</span> <span class="title">Separable equations</span></a></div>
-<ul class="structural toc-item-list active">
+<ul class="structural toc-item-list active" id="ptx-toc-group-separable_section">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="separable_section.html#separable_section-3" class="internal"><span class="codenumber">1.3.1</span> <span class="title">Separable equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="separable_section.html#separable_section-4" class="internal"><span class="codenumber">1.3.2</span> <span class="title">Implicit solutions</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="separable_section.html#separable_section-5" class="internal"><span class="codenumber">1.3.3</span> <span class="title">More examples of separable equations</span></a></div></li>
@@ -166,11 +194,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="intfactor_section.html" class="internal"><span class="codenumber">1.4</span> <span class="title">Linear equations and the integrating factor</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="intfactor_section.html#intfactor_section-3" class="internal"><span class="codenumber">1.4.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-intfactor_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="intfactor_section.html#intfactor_section-3" class="internal"><span class="codenumber">1.4.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="substitution_section.html" class="internal"><span class="codenumber">1.5</span> <span class="title">Substitution</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-substitution_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="substitution_section.html#substitution_section-3" class="internal"><span class="codenumber">1.5.1</span> <span class="title">Substitution</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="substitution_section.html#substitution_section-4" class="internal"><span class="codenumber">1.5.2</span> <span class="title">Bernoulli equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="substitution_section.html#substitution_section-5" class="internal"><span class="codenumber">1.5.3</span> <span class="title">Homogeneous equations</span></a></div></li>
@@ -179,15 +207,15 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="auteq_section.html" class="internal"><span class="codenumber">1.6</span> <span class="title">Autonomous equations</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="auteq_section.html#auteq_section-33" class="internal"><span class="codenumber">1.6.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-auteq_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="auteq_section.html#auteq_section-33" class="internal"><span class="codenumber">1.6.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="numer_section.html" class="internal"><span class="codenumber">1.7</span> <span class="title">Numerical methods: Euler’s method</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="numer_section.html#numer_section-32" class="internal"><span class="codenumber">1.7.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-numer_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="numer_section.html#numer_section-32" class="internal"><span class="codenumber">1.7.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="exact_section.html" class="internal"><span class="codenumber">1.8</span> <span class="title">Exact equations</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-exact_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="exact_section.html#exact_section-3" class="internal"><span class="codenumber">1.8.1</span> <span class="title">Solving exact equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="exact_section.html#exact_section-4" class="internal"><span class="codenumber">1.8.2</span> <span class="title">Integrating factors</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="exact_section.html#exact_section-5" class="internal"><span class="codenumber">1.8.3</span> <span class="title">Exercises</span></a></div></li>
@@ -195,20 +223,20 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="fopde_section.html" class="internal"><span class="codenumber">1.9</span> <span class="title">First-order linear PDEs</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="fopde_section.html#fopde_section-19" class="internal"><span class="codenumber">1.9.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-fopde_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="fopde_section.html#fopde_section-19" class="internal"><span class="codenumber">1.9.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 </ul>
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="ho_chapter.html" class="internal"><span class="codenumber">2</span> <span class="title">Higher-order linear ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-ho_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="solinear_section.html" class="internal"><span class="codenumber">2.1</span> <span class="title">Second-order linear ODEs</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="solinear_section.html#solinear_section-25" class="internal"><span class="codenumber">2.1.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-solinear_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="solinear_section.html#solinear_section-25" class="internal"><span class="codenumber">2.1.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_ccsol.html" class="internal"><span class="codenumber">2.2</span> <span class="title">Constant-coefficient second-order linear ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_ccsol" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_ccsol.html#sec_ccsol-3" class="internal"><span class="codenumber">2.2.1</span> <span class="title">Solving constant-coefficient equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_ccsol.html#sec_ccsol-4" class="internal"><span class="codenumber">2.2.2</span> <span class="title">Complex numbers and Euler’s formula</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_ccsol.html#sec_ccsol-5" class="internal"><span class="codenumber">2.2.3</span> <span class="title">Complex roots</span></a></div></li>
@@ -217,7 +245,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_hol.html" class="internal"><span class="codenumber">2.3</span> <span class="title">Higher-order linear ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_hol" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_hol.html#sec_hol-3" class="internal"><span class="codenumber">2.3.1</span> <span class="title">Linear independence</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_hol.html#sec_hol-4" class="internal"><span class="codenumber">2.3.2</span> <span class="title">Constant-coefficient higher-order ODEs</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_hol.html#sec_hol-5" class="internal"><span class="codenumber">2.3.3</span> <span class="title">Exercises</span></a></div></li>
@@ -225,12 +253,12 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_mv.html" class="internal"><span class="codenumber">2.4</span> <span class="title">Mechanical vibrations</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_mv" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_mv.html#sec_mv-3" class="internal"><span class="codenumber">2.4.1</span> <span class="title">Some examples</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_mv.html#sec_mv-4" class="internal"><span class="codenumber">2.4.2</span> <span class="title">Free undamped motion</span></a></div></li>
 <li class="toc-item toc-subsection">
 <div class="toc-title-box"><a href="sec_mv.html#sec_mv-5" class="internal"><span class="codenumber">2.4.3</span> <span class="title">Free damped motion</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_mv-5" class="structural toc-item-list">
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="sec_mv.html#sec_mv-5-3" class="internal"><span class="codenumber">2.4.3.1</span> <span class="title">Overdamping</span></a></div></li>
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="sec_mv.html#sec_mv-5-4" class="internal"><span class="codenumber">2.4.3.2</span> <span class="title">Critical damping</span></a></div></li>
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="sec_mv.html#sec_mv-5-5" class="internal"><span class="codenumber">2.4.3.3</span> <span class="title">Underdamping</span></a></div></li>
@@ -241,7 +269,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_nonhom.html" class="internal"><span class="codenumber">2.5</span> <span class="title">Nonhomogeneous equations</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_nonhom" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_nonhom.html#sec_nonhom-3" class="internal"><span class="codenumber">2.5.1</span> <span class="title">Solving nonhomogeneous equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_nonhom.html#sec_nonhom-4" class="internal"><span class="codenumber">2.5.2</span> <span class="title">Undetermined coefficients</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_nonhom.html#sec_nonhom-5" class="internal"><span class="codenumber">2.5.3</span> <span class="title">Variation of parameters</span></a></div></li>
@@ -250,7 +278,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="forcedo_section.html" class="internal"><span class="codenumber">2.6</span> <span class="title">Forced oscillations and resonance</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-forcedo_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="forcedo_section.html#forcedo_section-3" class="internal"><span class="codenumber">2.6.1</span> <span class="title">Undamped forced motion and resonance</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="forcedo_section.html#forcedo_section-4" class="internal"><span class="codenumber">2.6.2</span> <span class="title">Damped forced motion and practical resonance</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="forcedo_section.html#forcedo_section-5" class="internal"><span class="codenumber">2.6.3</span> <span class="title">Exercises</span></a></div></li>
@@ -260,10 +288,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="sys_chapter.html" class="internal"><span class="codenumber">3</span> <span class="title">Systems of ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sys_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_introtosys.html" class="internal"><span class="codenumber">3.1</span> <span class="title">Introduction to systems of ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_introtosys" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_introtosys.html#sec_introtosys-3" class="internal"><span class="codenumber">3.1.1</span> <span class="title">Systems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_introtosys.html#sec_introtosys-4" class="internal"><span class="codenumber">3.1.2</span> <span class="title">Applications</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_introtosys.html#sec_introtosys-5" class="internal"><span class="codenumber">3.1.3</span> <span class="title">Changing to first-order systems</span></a></div></li>
@@ -274,7 +302,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_matrix.html" class="internal"><span class="codenumber">3.2</span> <span class="title">Matrices and linear systems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_matrix" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matrix.html#sec_matrix-3" class="internal"><span class="codenumber">3.2.1</span> <span class="title">Matrices and vectors</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matrix.html#sec_matrix-4" class="internal"><span class="codenumber">3.2.2</span> <span class="title">Matrix multiplication</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matrix.html#sec_matrix-5" class="internal"><span class="codenumber">3.2.3</span> <span class="title">The determinant</span></a></div></li>
@@ -285,11 +313,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="linsystems_section.html" class="internal"><span class="codenumber">3.3</span> <span class="title">Linear systems of ODEs</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="linsystems_section.html#linsystems_section-18" class="internal"><span class="codenumber">3.3.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-linsystems_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="linsystems_section.html#linsystems_section-18" class="internal"><span class="codenumber">3.3.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="eigenmethod_section.html" class="internal"><span class="codenumber">3.4</span> <span class="title">Eigenvalue method</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-eigenmethod_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="eigenmethod_section.html#eigenmethod_section-3" class="internal"><span class="codenumber">3.4.1</span> <span class="title">Eigenvalues and eigenvectors of a matrix</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="eigenmethod_section.html#eigenmethod_section-4" class="internal"><span class="codenumber">3.4.2</span> <span class="title">The eigenvalue method with distinct real eigenvalues</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="eigenmethod_section.html#eigenmethod_section-5" class="internal"><span class="codenumber">3.4.3</span> <span class="title">Complex eigenvalues</span></a></div></li>
@@ -298,11 +326,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_twodimaut.html" class="internal"><span class="codenumber">3.5</span> <span class="title">Two-dimensional systems and their vector fields</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_twodimaut.html#sec_twodimaut-38" class="internal"><span class="codenumber">3.5.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-sec_twodimaut" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_twodimaut.html#sec_twodimaut-38" class="internal"><span class="codenumber">3.5.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sol_section.html" class="internal"><span class="codenumber">3.6</span> <span class="title">Second-order systems and applications</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sol_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sol_section.html#sol_section-3" class="internal"><span class="codenumber">3.6.1</span> <span class="title">Undamped mass-spring systems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sol_section.html#sol_section-4" class="internal"><span class="codenumber">3.6.2</span> <span class="title">Examples</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sol_section.html#sol_section-5" class="internal"><span class="codenumber">3.6.3</span> <span class="title">Forced oscillations</span></a></div></li>
@@ -311,7 +339,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_multeigen.html" class="internal"><span class="codenumber">3.7</span> <span class="title">Repeated eigenvalues</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_multeigen" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_multeigen.html#sec_multeigen-3" class="internal"><span class="codenumber">3.7.1</span> <span class="title">Geometric multiplicity</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_multeigen.html#sec_multeigen-4" class="internal"><span class="codenumber">3.7.2</span> <span class="title">Defective eigenvalues</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_multeigen.html#sec_multeigen-5" class="internal"><span class="codenumber">3.7.3</span> <span class="title">Exercises</span></a></div></li>
@@ -319,7 +347,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_matexp.html" class="internal"><span class="codenumber">3.8</span> <span class="title">Matrix exponentials</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_matexp" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matexp.html#sec_matexp-3" class="internal"><span class="codenumber">3.8.1</span> <span class="title">Definition</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matexp.html#sec_matexp-4" class="internal"><span class="codenumber">3.8.2</span> <span class="title">Simple cases</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_matexp.html#sec_matexp-5" class="internal"><span class="codenumber">3.8.3</span> <span class="title">General matrices</span></a></div></li>
@@ -330,10 +358,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="nonhomogsys_section.html" class="internal"><span class="codenumber">3.9</span> <span class="title">Nonhomogeneous systems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-nonhomogsys_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection">
 <div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-3" class="internal"><span class="codenumber">3.9.1</span> <span class="title">First-order constant-coefficient</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-nonhomogsys_section-3" class="structural toc-item-list">
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-3-2" class="internal"><span class="codenumber">3.9.1.1</span> <span class="title">Integrating factor</span></a></div></li>
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-3-3" class="internal"><span class="codenumber">3.9.1.2</span> <span class="title">Eigenvector decomposition</span></a></div></li>
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-3-4" class="internal"><span class="codenumber">3.9.1.3</span> <span class="title">Undetermined coefficients</span></a></div></li>
@@ -341,11 +369,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-subsection">
 <div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-4" class="internal"><span class="codenumber">3.9.2</span> <span class="title">First-order variable-coefficient</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-4-2" class="internal"><span class="codenumber">3.9.2.1</span> <span class="title">Variation of parameters</span></a></div></li></ul>
+<ul id="ptx-toc-group-nonhomogsys_section-4" class="structural toc-item-list"><li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-4-2" class="internal"><span class="codenumber">3.9.2.1</span> <span class="title">Variation of parameters</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-subsection">
-<div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-5" class="internal"><span class="codenumber">3.9.3</span> <span class="title">Second-order constant-coefficients</span></a></div>
-<ul class="structural toc-item-list">
+<div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-5" class="internal"><span class="codenumber">3.9.3</span> <span class="title">Second-order constant-coefficient</span></a></div>
+<ul id="ptx-toc-group-nonhomogsys_section-5" class="structural toc-item-list">
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-5-2" class="internal"><span class="codenumber">3.9.3.1</span> <span class="title">Undetermined coefficients</span></a></div></li>
 <li class="toc-item toc-subsubsection"><div class="toc-title-box"><a href="nonhomogsys_section.html#nonhomogsys_section-5-3" class="internal"><span class="codenumber">3.9.3.2</span> <span class="title">Eigenvector decomposition</span></a></div></li>
 </ul>
@@ -357,10 +385,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="FS_chapter.html" class="internal"><span class="codenumber">4</span> <span class="title">Fourier series and PDEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-FS_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="bvp_section.html" class="internal"><span class="codenumber">4.1</span> <span class="title">Boundary value problems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-bvp_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="bvp_section.html#bvp_section-3" class="internal"><span class="codenumber">4.1.1</span> <span class="title">Boundary value problems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="bvp_section.html#bvp_section-4" class="internal"><span class="codenumber">4.1.2</span> <span class="title">Eigenvalue problems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="bvp_section.html#bvp_section-5" class="internal"><span class="codenumber">4.1.3</span> <span class="title">Orthogonality of eigenfunctions</span></a></div></li>
@@ -371,7 +399,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="ts_section.html" class="internal"><span class="codenumber">4.2</span> <span class="title">The trigonometric series</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-ts_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="ts_section.html#ts_section-3" class="internal"><span class="codenumber">4.2.1</span> <span class="title">Periodic functions and motivation</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="ts_section.html#ts_section-4" class="internal"><span class="codenumber">4.2.2</span> <span class="title">Inner product and eigenvector decomposition</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="ts_section.html#ts_section-5" class="internal"><span class="codenumber">4.2.3</span> <span class="title">The trigonometric series</span></a></div></li>
@@ -380,7 +408,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="moreonfourier_section.html" class="internal"><span class="codenumber">4.3</span> <span class="title">More on the Fourier series</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-moreonfourier_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="moreonfourier_section.html#moreonfourier_section-3" class="internal"><span class="codenumber">4.3.1</span> <span class="title"><span class="process-math">\(2L\)</span>-periodic functions</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="moreonfourier_section.html#moreonfourier_section-4" class="internal"><span class="codenumber">4.3.2</span> <span class="title">Convergence</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="moreonfourier_section.html#moreonfourier_section-5" class="internal"><span class="codenumber">4.3.3</span> <span class="title">Differentiation and integration of Fourier series</span></a></div></li>
@@ -390,7 +418,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_scs.html" class="internal"><span class="codenumber">4.4</span> <span class="title">Sine and cosine series</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_scs" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_scs.html#sec_scs-3" class="internal"><span class="codenumber">4.4.1</span> <span class="title">Odd and even periodic functions</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_scs.html#sec_scs-4" class="internal"><span class="codenumber">4.4.2</span> <span class="title">Sine and cosine series</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_scs.html#sec_scs-5" class="internal"><span class="codenumber">4.4.3</span> <span class="title">Application</span></a></div></li>
@@ -399,7 +427,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="appoffourier_section.html" class="internal"><span class="codenumber">4.5</span> <span class="title">Applications of Fourier series</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-appoffourier_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="appoffourier_section.html#appoffourier_section-3" class="internal"><span class="codenumber">4.5.1</span> <span class="title">Periodically forced oscillation</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="appoffourier_section.html#appoffourier_section-4" class="internal"><span class="codenumber">4.5.2</span> <span class="title">Resonance</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="appoffourier_section.html#appoffourier_section-5" class="internal"><span class="codenumber">4.5.3</span> <span class="title">Exercises</span></a></div></li>
@@ -407,7 +435,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="heateq_section.html" class="internal"><span class="codenumber">4.6</span> <span class="title">PDEs, separation of variables, and the heat equation</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-heateq_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="heateq_section.html#heateq_section-3" class="internal"><span class="codenumber">4.6.1</span> <span class="title">Heat on an insulated wire</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="heateq_section.html#heateq_section-4" class="internal"><span class="codenumber">4.6.2</span> <span class="title">Separation of variables</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="heateq_section.html#heateq_section-5" class="internal"><span class="codenumber">4.6.3</span> <span class="title">Insulated ends</span></a></div></li>
@@ -416,11 +444,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="we_section.html" class="internal"><span class="codenumber">4.7</span> <span class="title">One-dimensional wave equation</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="we_section.html#we_section-24" class="internal"><span class="codenumber">4.7.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-we_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="we_section.html#we_section-24" class="internal"><span class="codenumber">4.7.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="dalemb_section.html" class="internal"><span class="codenumber">4.8</span> <span class="title">D’Alembert solution of the wave equation</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-dalemb_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dalemb_section.html#dalemb_section-3" class="internal"><span class="codenumber">4.8.1</span> <span class="title">Change of variables</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dalemb_section.html#dalemb_section-4" class="internal"><span class="codenumber">4.8.2</span> <span class="title">D’Alembert’s formula</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dalemb_section.html#dalemb_section-5" class="internal"><span class="codenumber">4.8.3</span> <span class="title">Another way to solve for the side conditions</span></a></div></li>
@@ -429,12 +457,12 @@ eBookConfig.enable_chatcodes =  false;
 </ul>
 </li>
 <li class="toc-item toc-section">
-<div class="toc-title-box"><a href="dirich_section.html" class="internal"><span class="codenumber">4.9</span> <span class="title">Steady state temperature and the Laplacian</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="dirich_section.html#dirich_section-19" class="internal"><span class="codenumber">4.9.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<div class="toc-title-box"><a href="dirich_section.html" class="internal"><span class="codenumber">4.9</span> <span class="title">Steady-state temperature and the Laplacian</span></a></div>
+<ul id="ptx-toc-group-dirich_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="dirich_section.html#dirich_section-19" class="internal"><span class="codenumber">4.9.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="dirichdisc_section.html" class="internal"><span class="codenumber">4.10</span> <span class="title">Dirichlet problem in the circle and the Poisson kernel</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-dirichdisc_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dirichdisc_section.html#dirichdisc_section-3" class="internal"><span class="codenumber">4.10.1</span> <span class="title">Laplace in polar coordinates</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dirichdisc_section.html#dirichdisc_section-4" class="internal"><span class="codenumber">4.10.2</span> <span class="title">Series solution</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="dirichdisc_section.html#dirichdisc_section-5" class="internal"><span class="codenumber">4.10.3</span> <span class="title">Poisson kernel</span></a></div></li>
@@ -445,10 +473,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="SL_chapter.html" class="internal"><span class="codenumber">5</span> <span class="title">More on eigenvalue problems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-SL_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="slproblems_section.html" class="internal"><span class="codenumber">5.1</span> <span class="title">Sturm–Liouville problems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-slproblems_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="slproblems_section.html#slproblems_section-3" class="internal"><span class="codenumber">5.1.1</span> <span class="title">Boundary value problems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="slproblems_section.html#slproblems_section-4" class="internal"><span class="codenumber">5.1.2</span> <span class="title">Orthogonality</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="slproblems_section.html#slproblems_section-5" class="internal"><span class="codenumber">5.1.3</span> <span class="title">Fredholm alternative</span></a></div></li>
@@ -458,11 +486,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_appeig.html" class="internal"><span class="codenumber">5.2</span> <span class="title">Higher-order eigenvalue problems</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_appeig.html#sec_appeig-19" class="internal"><span class="codenumber">5.2.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-sec_appeig" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_appeig.html#sec_appeig-19" class="internal"><span class="codenumber">5.2.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sps_section.html" class="internal"><span class="codenumber">5.3</span> <span class="title">Steady periodic solutions</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sps_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sps_section.html#sps_section-3" class="internal"><span class="codenumber">5.3.1</span> <span class="title">Forced vibrating string</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sps_section.html#sps_section-4" class="internal"><span class="codenumber">5.3.2</span> <span class="title">Underground temperature oscillations</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sps_section.html#sps_section-5" class="internal"><span class="codenumber">5.3.3</span> <span class="title">Exercises</span></a></div></li>
@@ -472,10 +500,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="LT_chapter.html" class="internal"><span class="codenumber">6</span> <span class="title">The Laplace transform</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-LT_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="laplace_section.html" class="internal"><span class="codenumber">6.1</span> <span class="title">The Laplace transform</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-laplace_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="laplace_section.html#laplace_section-3" class="internal"><span class="codenumber">6.1.1</span> <span class="title">The transform</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="laplace_section.html#laplace_section-4" class="internal"><span class="codenumber">6.1.2</span> <span class="title">Existence and uniqueness</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="laplace_section.html#laplace_section-5" class="internal"><span class="codenumber">6.1.3</span> <span class="title">The inverse transform</span></a></div></li>
@@ -484,7 +512,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="transformsofders_section.html" class="internal"><span class="codenumber">6.2</span> <span class="title">Transforms of derivatives and ODEs</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-transformsofders_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="transformsofders_section.html#transformsofders_section-3" class="internal"><span class="codenumber">6.2.1</span> <span class="title">Transforms of derivatives</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="transformsofders_section.html#transformsofders_section-4" class="internal"><span class="codenumber">6.2.2</span> <span class="title">Solving ODEs with the Laplace transform</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="transformsofders_section.html#transformsofders_section-5" class="internal"><span class="codenumber">6.2.3</span> <span class="title">Using the Heaviside function</span></a></div></li>
@@ -496,7 +524,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="convolution_section.html" class="internal"><span class="codenumber">6.3</span> <span class="title">Convolution</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-convolution_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="convolution_section.html#convolution_section-3" class="internal"><span class="codenumber">6.3.1</span> <span class="title">The convolution</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="convolution_section.html#convolution_section-4" class="internal"><span class="codenumber">6.3.2</span> <span class="title">Solving ODEs</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="convolution_section.html#convolution_section-5" class="internal"><span class="codenumber">6.3.3</span> <span class="title">Volterra integral equation</span></a></div></li>
@@ -505,7 +533,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="diracdelta_section.html" class="internal"><span class="codenumber">6.4</span> <span class="title">Dirac delta and impulse response</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-diracdelta_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="diracdelta_section.html#diracdelta_section-3" class="internal"><span class="codenumber">6.4.1</span> <span class="title">Rectangular pulse</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="diracdelta_section.html#diracdelta_section-4" class="internal"><span class="codenumber">6.4.2</span> <span class="title">The delta function</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="diracdelta_section.html#diracdelta_section-5" class="internal"><span class="codenumber">6.4.3</span> <span class="title">Impulse response</span></a></div></li>
@@ -515,16 +543,16 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="laplacepde_section.html" class="internal"><span class="codenumber">6.5</span> <span class="title">Solving PDEs with the Laplace transform</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="laplacepde_section.html#laplacepde_section-16" class="internal"><span class="codenumber">6.5.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-laplacepde_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="laplacepde_section.html#laplacepde_section-16" class="internal"><span class="codenumber">6.5.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 </ul>
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="ps_chapter.html" class="internal"><span class="codenumber">7</span> <span class="title">Power-series methods</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-ps_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="powerseries_section.html" class="internal"><span class="codenumber">7.1</span> <span class="title">Power series</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-powerseries_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="powerseries_section.html#powerseries_section-3" class="internal"><span class="codenumber">7.1.1</span> <span class="title">Definition</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="powerseries_section.html#powerseries_section-4" class="internal"><span class="codenumber">7.1.2</span> <span class="title">Radius of convergence</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="powerseries_section.html#powerseries_section-5" class="internal"><span class="codenumber">7.1.3</span> <span class="title">Analytic functions</span></a></div></li>
@@ -535,11 +563,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="seriessols_section.html" class="internal"><span class="codenumber">7.2</span> <span class="title">Series solutions of linear second-order ODEs</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="seriessols_section.html#seriessols_section-11" class="internal"><span class="codenumber">7.2.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-seriessols_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="seriessols_section.html#seriessols_section-11" class="internal"><span class="codenumber">7.2.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="frobenius_section.html" class="internal"><span class="codenumber">7.3</span> <span class="title">Singular points and the method of Frobenius</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-frobenius_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="frobenius_section.html#frobenius_section-3" class="internal"><span class="codenumber">7.3.1</span> <span class="title">Examples</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="frobenius_section.html#frobenius_section-4" class="internal"><span class="codenumber">7.3.2</span> <span class="title">The method of Frobenius</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="frobenius_section.html#bessel_subsection" class="internal"><span class="codenumber">7.3.3</span> <span class="title">Bessel functions</span></a></div></li>
@@ -550,10 +578,10 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-chapter">
 <div class="toc-title-box"><a href="nlin_chapter.html" class="internal"><span class="codenumber">8</span> <span class="title">Nonlinear systems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-nlin_chapter" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="linearization_section.html" class="internal"><span class="codenumber">8.1</span> <span class="title">Linearization, critical points, and equilibria</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-linearization_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="linearization_section.html#linearization_section-3" class="internal"><span class="codenumber">8.1.1</span> <span class="title">Autonomous systems and phase plane analysis</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="linearization_section.html#linearization_section-4" class="internal"><span class="codenumber">8.1.2</span> <span class="title">Linearization</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="linearization_section.html#linearization_section-5" class="internal"><span class="codenumber">8.1.3</span> <span class="title">Exercises</span></a></div></li>
@@ -561,7 +589,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="nlinstability_section.html" class="internal"><span class="codenumber">8.2</span> <span class="title">Stability and classification of isolated critical points</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-nlinstability_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="nlinstability_section.html#nlinstability_section-3" class="internal"><span class="codenumber">8.2.1</span> <span class="title">Isolated critical points and almost linear systems</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="nlinstability_section.html#nlinstability_section-4" class="internal"><span class="codenumber">8.2.2</span> <span class="title">Stability and classification of isolated critical points</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="nlinstability_section.html#nlinstability_section-5" class="internal"><span class="codenumber">8.2.3</span> <span class="title">The trouble with centers</span></a></div></li>
@@ -571,7 +599,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="nlinapps_section.html" class="internal"><span class="codenumber">8.3</span> <span class="title">Applications of nonlinear systems</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-nlinapps_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="nlinapps_section.html#nlinapps_section-3" class="internal"><span class="codenumber">8.3.1</span> <span class="title">Pendulum</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="nlinapps_section.html#nlinapps_section-4" class="internal"><span class="codenumber">8.3.2</span> <span class="title">Predator-prey or Lotka–Volterra systems</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="nlinapps_section.html#nlinapps_section-5" class="internal"><span class="codenumber">8.3.3</span> <span class="title">Exercises</span></a></div></li>
@@ -579,11 +607,11 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="limitcycles_section.html" class="internal"><span class="codenumber">8.4</span> <span class="title">Limit cycles</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="limitcycles_section.html#limitcycles_section-21" class="internal"><span class="codenumber">8.4.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-limitcycles_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="limitcycles_section.html#limitcycles_section-22" class="internal"><span class="codenumber">8.4.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="sec_chaos.html" class="internal"><span class="codenumber">8.5</span> <span class="title">Chaos</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-sec_chaos" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_chaos.html#sec_chaos-3" class="internal"><span class="codenumber">8.5.1</span> <span class="title">Duffing equation and strange attractors</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="sec_chaos.html#sec_chaos-4" class="internal"><span class="codenumber">8.5.2</span> <span class="title">The Lorenz system</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="sec_chaos.html#sec_chaos-5" class="internal"><span class="codenumber">8.5.3</span> <span class="title">Exercises</span></a></div></li>
@@ -592,11 +620,11 @@ eBookConfig.enable_chatcodes =  false;
 </ul>
 </li>
 <li class="toc-item toc-appendix">
-<div class="toc-title-box"><a href="linalg_appendix.html" class="internal"><span class="codenumber">A</span> <span class="title">Linear algebra</span></a></div>
-<ul class="structural toc-item-list">
+<div class="toc-title-box"><a href="linalg_appendix.html" class="internal"><span class="codenumber">A.</span> <span class="title">Linear algebra</span></a></div>
+<ul id="ptx-toc-group-linalg_appendix" class="structural toc-item-list">
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="vecsandmaps_section.html" class="internal"><span class="codenumber">A.1</span> <span class="title">Vectors, mappings, and matrices</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-vecsandmaps_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="vecsandmaps_section.html#vecsandmaps_section-3" class="internal"><span class="codenumber">A.1.1</span> <span class="title">Vectors and operations on vectors</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="vecsandmaps_section.html#vecsandmaps_section-4" class="internal"><span class="codenumber">A.1.2</span> <span class="title">Linear mappings and matrices</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="vecsandmaps_section.html#vecsandmaps_section-5" class="internal"><span class="codenumber">A.1.3</span> <span class="title">Exercises</span></a></div></li>
@@ -604,7 +632,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="matalg_section.html" class="internal"><span class="codenumber">A.2</span> <span class="title">Matrix algebra</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-matalg_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="matalg_section.html#matalg_section-3" class="internal"><span class="codenumber">A.2.1</span> <span class="title">One-by-one matrices</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="matalg_section.html#matalg_section-4" class="internal"><span class="codenumber">A.2.2</span> <span class="title">Matrix addition and scalar multiplication</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="matalg_section.html#matalg_section-5" class="internal"><span class="codenumber">A.2.3</span> <span class="title">Matrix multiplication</span></a></div></li>
@@ -617,7 +645,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="elim_section.html" class="internal"><span class="codenumber">A.3</span> <span class="title">Elimination</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-elim_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="elim_section.html#elim_section-3" class="internal"><span class="codenumber">A.3.1</span> <span class="title">Linear systems of equations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="elim_section.html#elim_section-4" class="internal"><span class="codenumber">A.3.2</span> <span class="title">Row echelon form and elementary operations</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="elim_section.html#elim_section-5" class="internal"><span class="codenumber">A.3.3</span> <span class="title">Non-unique solutions and inconsistent systems</span></a></div></li>
@@ -628,7 +656,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="subspaces_section.html" class="internal"><span class="codenumber">A.4</span> <span class="title">Subspaces, dimension, and the kernel</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-subspaces_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="subspaces_section.html#subspaces_section-3" class="internal"><span class="codenumber">A.4.1</span> <span class="title">Subspaces, basis, and dimension</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="subspaces_section.html#subspaces_section-4" class="internal"><span class="codenumber">A.4.2</span> <span class="title">Kernel</span></a></div></li>
 <li class="toc-item toc-exercises"><div class="toc-title-box"><a href="subspaces_section.html#subspaces_section-5" class="internal"><span class="codenumber">A.4.3</span> <span class="title">Exercises</span></a></div></li>
@@ -636,7 +664,7 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="innerproduct_section.html" class="internal"><span class="codenumber">A.5</span> <span class="title">Inner product and projections</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-innerproduct_section" class="structural toc-item-list">
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="innerproduct_section.html#innerproduct_section-3" class="internal"><span class="codenumber">A.5.1</span> <span class="title">Inner product and orthogonality</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="innerproduct_section.html#innerproduct_section-4" class="internal"><span class="codenumber">A.5.2</span> <span class="title">Orthogonal projection</span></a></div></li>
 <li class="toc-item toc-subsection"><div class="toc-title-box"><a href="innerproduct_section.html#innerproduct_section-5" class="internal"><span class="codenumber">A.5.3</span> <span class="title">Orthogonal basis</span></a></div></li>
@@ -646,14 +674,14 @@ eBookConfig.enable_chatcodes =  false;
 </li>
 <li class="toc-item toc-section">
 <div class="toc-title-box"><a href="det_section.html" class="internal"><span class="codenumber">A.6</span> <span class="title">Determinant</span></a></div>
-<ul class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="det_section.html#det_section-24" class="internal"><span class="codenumber">A.6.1</span> <span class="title">Exercises</span></a></div></li></ul>
+<ul id="ptx-toc-group-det_section" class="structural toc-item-list"><li class="toc-item toc-exercises"><div class="toc-title-box"><a href="det_section.html#det_section-24" class="internal"><span class="codenumber">A.6.1</span> <span class="title">Exercises</span></a></div></li></ul>
 </li>
 </ul>
 </li>
-<li class="toc-item toc-appendix"><div class="toc-title-box"><a href="laplacelist_appendix.html" class="internal"><span class="codenumber">B</span> <span class="title">Table of Laplace Transforms</span></a></div></li>
+<li class="toc-item toc-appendix"><div class="toc-title-box"><a href="laplacelist_appendix.html" class="internal"><span class="codenumber">B.</span> <span class="title">Table of Laplace Transforms</span></a></div></li>
 <li class="toc-item toc-backmatter">
 <div class="toc-title-box"><a href="diffyqs-15.html" class="internal"><span class="title">Back Matter</span></a></div>
-<ul class="structural toc-item-list">
+<ul id="ptx-toc-group-diffyqs-15" class="structural toc-item-list">
 <li class="toc-item toc-references"><div class="toc-title-box"><a href="furtherreading_chapter.html" class="internal"><span class="title">Further Reading</span></a></div></li>
 <li class="toc-item toc-index"><div class="toc-title-box"><a href="diffyqs-15-2.html" class="internal"><span class="title">Index</span></a></div></li>
 </ul>
@@ -661,12 +689,12 @@ eBookConfig.enable_chatcodes =  false;
 </ul></nav></div>
 <main class="ptx-main"><div id="ptx-content" class="ptx-content">
 <section class="section" id="separable_section">
-<h2 class="heading hide-type">
+<h1 class="heading hide-type">
 <span class="type">Section</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="title">Separable equations</span>
-</h2>
+</h1>
 <section class="introduction" id="separable_section-2">
 <div class="para" id="separable_section-2-1">
-<em class="emphasis">Note: 1 lecture, §1.4 in <a href="furtherreading_chapter.html#biblio-EP" class="xref" data-knowl="./knowl/xref/biblio-EP.html" data-reveal-label="Reveal" data-close-label="Close" title="Bibliographic Entry EP: Differential Equations and Boundary Value Problems: Computing and Modeling">[EP]</a>, §2.2 in <a href="furtherreading_chapter.html#biblio-BD" class="xref" data-knowl="./knowl/xref/biblio-BD.html" data-reveal-label="Reveal" data-close-label="Close" title="Bibliographic Entry BD: Elementary Differential Equations and Boundary Value Problems">[BD]</a></em><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<em class="emphasis">Note: 1 lecture, §1.4 in <a href="furtherreading_chapter.html#biblio-EP" class="xref" data-knowl="./knowl/xref/biblio-EP.html" data-reveal-label="Reveal" data-close-label="Close" title="Bibliographic Entry EP: Differential Equations and Boundary Value Problems: Computing and Modeling">[EP]</a>, §2.2 in <a href="furtherreading_chapter.html#biblio-BD" class="xref" data-knowl="./knowl/xref/biblio-BD.html" data-reveal-label="Reveal" data-close-label="Close" title="Bibliographic Entry BD: Elementary Differential Equations and Boundary Value Problems">[BD]</a></em><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="para logical" id="separable_section-2-2">
 <div class="para">When a differential equation is of the form <span class="process-math">\(y' = f(x)\text{,}\)</span> we integrate: <span class="process-math">\(y = \int f(x) \,dx + C\text{.}\)</span> Unfortunately, simply integrating no longer works for the general form of the equation <span class="process-math">\(y' = f(x,y)\text{.}\)</span> Integrating both sides yields the rather unhelpful expression</div>
@@ -676,12 +704,12 @@ y = \int f(x,y) \,dx + C .
 \end{equation}
 </div>
 <div class="para">Notice the dependence on <span class="process-math">\(y\)</span> in the integral.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-2-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-2-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div></section>
 <section class="subsection" id="separable_section-3">
-<h3 class="heading hide-type">
+<h2 class="heading hide-type">
 <span class="type">Subsection</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.1</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="title">Separable equations</span>
-</h3>
+</h2>
 <div class="para logical" id="separable_section-3-2">
 <div class="para">We say a differential equation is <em class="emphasis">separable</em> if we can write it as</div>
 <div class="displaymath process-math" id="separable_section-3-2-2">
@@ -709,11 +737,11 @@ y' = f(x)g(y) ,
 </div>
 <div class="para">If we can find closed-form expressions for these two integrals, we can, perhaps, solve for <span class="process-math">\(y\text{.}\)</span>
 </div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-3-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-3-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<article class="example example-like" id="example_yprimeisxy"><h4 class="heading">
+<article class="example example-like" id="example_yprimeisxy"><h3 class="heading">
 <span class="type">Example</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.1</span><span class="period heading-divison-mark heading-divison-mark__period">.</span>
-</h4>
+</h3>
 <div class="para logical" id="example_yprimeisxy-1-1">
 <div class="para">Take the equation</div>
 <div class="displaymath process-math" id="example_yprimeisxy-1-1-1">
@@ -746,7 +774,7 @@ y = D e^{\frac{x^2}{2}} ,
 \end{equation}
 </div>
 <div class="para">for any number <span class="process-math">\(D\)</span> (including zero or negative).</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#example_yprimeisxy-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#example_yprimeisxy-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> 
 <div class="para logical" id="example_yprimeisxy-1-2">
 <div class="para">We check:</div>
@@ -756,9 +784,9 @@ y' = D x e^{\frac{x^2}{2}} = x \left( D e^{\frac{x^2}{2}} \right) = xy .
 \end{equation}
 </div>
 <div class="para">Yay!</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#example_yprimeisxy-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#example_yprimeisxy-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Example 1.3.1"><a href="#example_yprimeisxy" title="Copy heading and permalink for Example 1.3.1" aria-label="Copy heading and permalink for Example 1.3.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Example 1.3.1"><a tabindex="-1" href="#example_yprimeisxy" title="Copy heading and permalink for Example 1.3.1" aria-label="Copy heading and permalink for Example 1.3.1">🔗</a></div>
 </article>
 <div class="para logical" id="separable_section-3-4">
 <div class="para">You may be worried that we integrated in two different variables. We seemingly did a different operation to each side. Perhaps we should be a little bit more careful and work through this method more rigorously. Consider</div>
@@ -788,14 +816,14 @@ y' = D x e^{\frac{x^2}{2}} = x \left( D e^{\frac{x^2}{2}} \right) = xy .
 \end{equation}
 </div>
 <div class="para">And we are done.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-3-4" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-3-4" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Subsection 1.3.1: Separable equations"><a href="#separable_section-3" title="Copy heading and permalink for Subsection 1.3.1: Separable equations" aria-label="Copy heading and permalink for Subsection 1.3.1: Separable equations">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Subsection 1.3.1: Separable equations"><a tabindex="-1" href="#separable_section-3" title="Copy heading and permalink for Subsection 1.3.1: Separable equations" aria-label="Copy heading and permalink for Subsection 1.3.1: Separable equations">🔗</a></div>
 </section>
 <section class="subsection" id="separable_section-4">
-<h3 class="heading hide-type">
+<h2 class="heading hide-type">
 <span class="type">Subsection</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.2</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="title">Implicit solutions</span>
-</h3>
+</h2>
 <div class="para logical" id="separable_section-4-2">
 <div class="para">We sometimes get stuck even if we can do the integration.  Consider the separable equation</div>
 <div class="displaymath process-math" id="separable_section-4-2-1">
@@ -830,14 +858,14 @@ y'\left(2y + \frac{2}{y}\right) = 2x .
 \end{equation}
 </div>
 <div class="para">That is usually called “implicit differentiation” in calculus, but it is just the chain rule. Anyway, now multiply both sides by <span class="process-math">\(y\)</span> and divide by <span class="process-math">\(2(y^2+1)\)</span> and you will get exactly the differential equation.  We leave this computation to the reader.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-4-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-4-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="para" id="separable_section-4-3">If you have an implicit solution, and you want to compute values for <span class="process-math">\(y\text{,}\)</span> you might have to be tricky.  You might get multiple solutions <span class="process-math">\(y\)</span> for each <span class="process-math">\(x\text{,}\)</span> so you have to pick one.  Sometimes you can graph <span class="process-math">\(x\)</span> as a function of <span class="process-math">\(y\text{,}\)</span> and then turn your paper to see a graph. Sometimes you have to do more.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-4-3" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para" id="separable_section-4-3">If you have an implicit solution, and you want to compute values for <span class="process-math">\(y\text{,}\)</span> you might have to be tricky.  You might get multiple solutions <span class="process-math">\(y\)</span> for each <span class="process-math">\(x\text{,}\)</span> so you have to pick one.  Sometimes you can graph <span class="process-math">\(x\)</span> as a function of <span class="process-math">\(y\text{,}\)</span> and then turn your paper to see a graph. Sometimes you have to do more.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-4-3" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="para" id="separable_section-4-4">Computers are also good at some of these tricks. More advanced mathematical software usually has some way of plotting solutions to implicit equations. For example, for <span class="process-math">\(D=0\text{,}\)</span> if you plot all the points <span class="process-math">\((x,y)\)</span> that are solutions to <span class="process-math">\(y^2+2\ln \, \lvert y\rvert=x^2\text{,}\)</span> you find the two curves in <a href="separable_section.html#implicitsols_fig" class="internal" title="Figure 1.8">Figure 1.8</a>.  This is not quite a graph of a function. For each <span class="process-math">\(x\text{,}\)</span> there are two choices of <span class="process-math">\(y\text{.}\)</span> To find a function, you have to pick one of these two curves. You pick the one that satisfies your initial condition if you have one. For instance, the top curve satisfies the condition <span class="process-math">\(y(1)=1\text{.}\)</span> So for each <span class="process-math">\(D\text{,}\)</span> we really got two solutions. As you can see, computing values from an implicit solution can be somewhat tricky.  But sometimes, an implicit solution is the best we can do.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-4-4" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para" id="separable_section-4-4">Computers are also good at some of these tricks. More advanced mathematical software usually has some way of plotting solutions to implicit equations. For example, for <span class="process-math">\(D=0\text{,}\)</span> if you plot all the points <span class="process-math">\((x,y)\)</span> that are solutions to <span class="process-math">\(y^2+2\ln \, \lvert y\rvert=x^2\text{,}\)</span> you find the two curves in <a href="separable_section.html#implicitsols_fig" class="internal" title="Figure 1.8">Figure 1.8</a>.  This is not quite a graph of a function. For each <span class="process-math">\(x\text{,}\)</span> there are two choices of <span class="process-math">\(y\text{.}\)</span> To find a function, you have to pick one of these two curves. You pick the one that satisfies your initial condition if you have one. For instance, the top curve satisfies the condition <span class="process-math">\(y(1)=1\text{.}\)</span> So for each <span class="process-math">\(D\text{,}\)</span> we really got two solutions. As you can see, computing values from an implicit solution can be somewhat tricky.  But sometimes, an implicit solution is the best we can do.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-4-4" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <hr class="diffyqshr">
-<figure class="figure figure-like" id="implicitsols_fig"><img class="diffyimg" style="width:100%; max-width:4.5in; background-color:white; display:block;" src="figures/implicitsols-mbx.svg" role="img" alt="Plot of the region of the xy-plane near the origin, and there are two solutions plotted one concave up above the x-axis and one concave down below the x-axis."><figcaption><span class="type">Figure</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.8<span class="period heading-divison-mark heading-divison-mark__period">.</span></span><span class="space heading-divison-mark heading-divison-mark__space"> </span>The implicit solution <span class="process-math">\(y^2+2\ln \, \lvert y\rvert = x^2\)</span> to <span class="process-math">\(y'=\frac{xy}{y^2+1}\text{.}\)</span><div class="autopermalink" data-description="Figure 1.8"><a href="#implicitsols_fig" title="Copy heading and permalink for Figure 1.8" aria-label="Copy heading and permalink for Figure 1.8">🔗</a></div></figcaption>
+<figure class="figure figure-like" id="implicitsols_fig"><img class="diffyimg" style="width:100%; max-width:4.5in; background-color:white; display:block;" src="figures/implicitsols-mbx.svg" role="img" alt="Plot of the region of the xy-plane near the origin, and there are two solutions plotted one concave up above the x-axis and one concave down below the x-axis."><figcaption><span class="type">Figure</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.8<span class="period heading-divison-mark heading-divison-mark__period">.</span></span><span class="space heading-divison-mark heading-divison-mark__space"> </span>The implicit solution <span class="process-math">\(y^2+2\ln \, \lvert y\rvert = x^2\)</span> to <span class="process-math">\(y'=\frac{xy}{y^2+1}\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Figure 1.8"><a tabindex="-1" href="#implicitsols_fig" title="Copy heading and permalink for Figure 1.8" aria-label="Copy heading and permalink for Figure 1.8">🔗</a></div></figcaption>
 </figure><hr class="diffyqshr">
 <div class="para logical" id="separable_section-4-8">
 <div class="para">The equation above also has the solution <span class="process-math">\(y=0\text{.}\)</span> So the general solution is</div>
@@ -847,21 +875,20 @@ y^2 + 2 \ln \, \lvert y \rvert = x^2 + D \qquad \text{and} \qquad y=0.
 \end{equation}
 </div>
 <div class="para">Sometimes these extra solutions that came up due to division by zero, such as <span class="process-math">\(y=0\)</span> above, are called <em class="emphasis">singular solutions</em>.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-4-8" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-4-8" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="para" id="separable_section-4-9">We still solve for the constants using initial conditions in implicit solutions as usual.  For example, consider the initial condition <span class="process-math">\(y(0)=1\text{.}\)</span>  We can discount the solution <span class="process-math">\(y=0\text{.}\)</span>  In the implicit solution, let us plug in <span class="process-math">\(x=0\)</span> and <span class="process-math">\(y=1\)</span> to get <span class="process-math">\(1^2 + 2 \ln \, \lvert 1 \rvert = 0^2 +
-D\text{,}\)</span> in other words, <span class="process-math">\(D=1\text{.}\)</span>  So the solution for this initial condition is <span class="process-math">\(y^2 + 2 \ln \, \lvert y \rvert = x^2 + 1\text{,}\)</span> but only the part of this implicit solution that is positive as that is what our initial condition requires.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-4-9" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para" id="separable_section-4-9">We still solve for the constants using initial conditions in implicit solutions as usual.  For example, consider the initial condition <span class="process-math">\(y(0)=1\text{.}\)</span>  We can discount the solution <span class="process-math">\(y=0\text{.}\)</span>  In the implicit solution, let us plug in <span class="process-math">\(x=0\)</span> and <span class="process-math">\(y=1\)</span> to get <span class="process-math">\(1^2 + 2 \ln \, \lvert 1 \rvert = 0^2 + D\text{.}\)</span> In other words, <span class="process-math">\(D=1\text{.}\)</span>  So the solution for this initial condition is <span class="process-math">\(y^2 + 2 \ln \, \lvert y \rvert = x^2 + 1\text{,}\)</span> but only the part of this implicit solution that is positive as that is what our initial condition requires.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-4-9" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Subsection 1.3.2: Implicit solutions"><a href="#separable_section-4" title="Copy heading and permalink for Subsection 1.3.2: Implicit solutions" aria-label="Copy heading and permalink for Subsection 1.3.2: Implicit solutions">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Subsection 1.3.2: Implicit solutions"><a tabindex="-1" href="#separable_section-4" title="Copy heading and permalink for Subsection 1.3.2: Implicit solutions" aria-label="Copy heading and permalink for Subsection 1.3.2: Implicit solutions">🔗</a></div>
 </section>
 <section class="subsection" id="separable_section-5">
-<h3 class="heading hide-type">
+<h2 class="heading hide-type">
 <span class="type">Subsection</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.3</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="title">More examples of separable equations</span>
-</h3>
-<article class="example example-like" id="separable_section-5-2"><h4 class="heading">
+</h2>
+<article class="example example-like" id="separable_section-5-2"><h3 class="heading">
 <span class="type">Example</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.2</span><span class="period heading-divison-mark heading-divison-mark__period">.</span>
-</h4>
-<div class="para" id="separable_section-5-2-1-1">Solve <span class="process-math">\(x^2y' = 1 - x^2+y^2 - x^2y^2\text{,}\)</span> <span class="process-math">\(y(1) = 0\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-5-2-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+</h3>
+<div class="para" id="separable_section-5-2-1-1">Solve <span class="process-math">\(x^2y' = 1 - x^2+y^2 - x^2y^2\text{,}\)</span> <span class="process-math">\(y(1) = 0\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-5-2-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> 
 <div class="para logical" id="separable_section-5-2-1-2">
 <div class="para">Factor the right-hand side</div>
@@ -889,14 +916,14 @@ y &amp; = \tan \left(\frac{-1}{x} - x + C\right) .
 y = \tan \left(\frac{-1}{x} - x + 2 \right) .
 \end{equation}
 </div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-5-2-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-5-2-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Example 1.3.2"><a href="#separable_section-5-2" title="Copy heading and permalink for Example 1.3.2" aria-label="Copy heading and permalink for Example 1.3.2">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Example 1.3.2"><a tabindex="-1" href="#separable_section-5-2" title="Copy heading and permalink for Example 1.3.2" aria-label="Copy heading and permalink for Example 1.3.2">🔗</a></div>
 </article>
-<article class="example example-like" id="sep_coffeeexample"><h4 class="heading">
+<article class="example example-like" id="sep_coffeeexample"><h3 class="heading">
 <span class="type">Example</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.3</span><span class="period heading-divison-mark heading-divison-mark__period">.</span>
-</h4>
-<div class="para" id="sep_coffeeexample-1-1">Bob made a cup of coffee, and Bob likes to drink coffee only once it reaches 60 degrees Celsius and will not burn him. Initially, right after it was poured in the cup, Bob measured the temperature and the coffee was 89 degrees Celsius. One minute later, Bob measured the coffee again and it had 85 degrees. The temperature of the room (the ambient temperature) is 22 degrees. When should Bob start drinking?<div class="autopermalink" data-description="Paragraph"><a href="#sep_coffeeexample-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+</h3>
+<div class="para" id="sep_coffeeexample-1-1">Bob made a cup of coffee, and Bob likes to drink coffee only once it reaches 60 degrees Celsius and will not burn him. Initially, right after it was poured in the cup, Bob measured the temperature and the coffee was 89 degrees Celsius. One minute later, Bob measured the coffee again and it was 85 degrees. The temperature of the room (the ambient temperature) is 22 degrees. When should Bob start drinking?<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#sep_coffeeexample-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> 
 <div class="para logical" id="sep_coffeeexample-1-2">
 <div class="para">Let <span class="process-math">\(T\)</span> be the temperature of the coffee in degrees Celsius, let <span class="process-math">\(A\)</span> be the ambient (room) temperature, also in degrees Celsius, and let <span class="process-math">\(t\)</span> denote the time in minutes, with <span class="process-math">\(t=0\)</span> denoting the time when Bob made the coffee. Newton’s law of cooling states that the rate at which the temperature of the coffee is changing is proportional to the difference between the ambient temperature and the temperature of the coffee.  That is,</div>
@@ -924,16 +951,16 @@ D\text{,}\)</span> and hence <span class="process-math">\(D = 67\text{.}\)</span
 \end{equation}
 </div>
 <div class="para">to get <span class="process-math">\(t = - \frac{\ln \frac{60-22}{67}}{0.0616} \approx 9.21\)</span> minutes.  So Bob can begin to drink the coffee at just over 9 minutes from the time Bob made it.  That is probably about the amount of time it took us to calculate how long it would take.  See <a href="separable_section.html#sintro_coffeefig" class="internal" title="Figure 1.9">Figure 1.9</a>.</div>
-<div class="autopermalink" data-description="Paragraph"><a href="#sep_coffeeexample-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#sep_coffeeexample-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> <hr class="diffyqshr">
-<figure class="figure figure-like" id="sintro_coffeefig"><img class="diffyimg" style="width:100%; max-width:9in; background-color:white; display:block;" src="figures/coffeefig-1-2-mbx.svg" role="img" alt="Two plots of the coffee temperature. On the left, the downwards solution is shown for time 0 to 12.5 as the temperature goes from 89 to below 60. There are horizontal lines at 89, 85, and 60. A vertical line at t equals 1 intersects the solution at temperature 85. A vertical line at t equals 9.21 intersects the solution at temperature 60. The right-hand plot is over longer period of time to t equals 80. The solution exponentially decays towards a horizontal line at temperature 22."><figcaption><span class="type">Figure</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.9<span class="period heading-divison-mark heading-divison-mark__period">.</span></span><span class="space heading-divison-mark heading-divison-mark__space"> </span>Graphs of the coffee temperature function <span class="process-math">\(T(t)\text{.}\)</span> On the left, horizontal lines are drawn at temperatures 60, 85, and 89.  Vertical lines are drawn at <span class="process-math">\(t=1\)</span> and <span class="process-math">\(t=9.21\text{.}\)</span>  Notice that the temperature of the coffee hits 85 at <span class="process-math">\(t=1\text{,}\)</span> and 60 at <span class="process-math">\(t \approx 9.21\text{.}\)</span>  On the right, the graph is over a longer period of time, with a horizontal line at the ambient temperature 22.<div class="autopermalink" data-description="Figure 1.9"><a href="#sintro_coffeefig" title="Copy heading and permalink for Figure 1.9" aria-label="Copy heading and permalink for Figure 1.9">🔗</a></div></figcaption>
+<figure class="figure figure-like" id="sintro_coffeefig"><img class="diffyimg" style="width:100%; max-width:9in; background-color:white; display:block;" src="figures/coffeefig-1-2-mbx.svg" role="img" alt="Two plots of the coffee temperature. On the left, the downwards solution is shown for time 0 to 12.5 as the temperature goes from 89 to below 60. There are horizontal lines at 89, 85, and 60. A vertical line at t equals 1 intersects the solution at temperature 85. A vertical line at t equals 9.21 intersects the solution at temperature 60. The right-hand plot is over longer period of time to t equals 80. The solution exponentially decays towards a horizontal line at temperature 22."><figcaption><span class="type">Figure</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.9<span class="period heading-divison-mark heading-divison-mark__period">.</span></span><span class="space heading-divison-mark heading-divison-mark__space"> </span>Graphs of the coffee temperature function <span class="process-math">\(T(t)\text{.}\)</span> On the left, horizontal lines are drawn at temperatures 60, 85, and 89.  Vertical lines are drawn at <span class="process-math">\(t=1\)</span> and <span class="process-math">\(t=9.21\text{.}\)</span>  Notice that the temperature of the coffee hits 85 at <span class="process-math">\(t=1\text{,}\)</span> and 60 at <span class="process-math">\(t \approx 9.21\text{.}\)</span>  On the right, the graph is over a longer period of time, with a horizontal line at the ambient temperature 22.<div class="autopermalink" aria-hidden="true" data-description="Figure 1.9"><a tabindex="-1" href="#sintro_coffeefig" title="Copy heading and permalink for Figure 1.9" aria-label="Copy heading and permalink for Figure 1.9">🔗</a></div></figcaption>
 </figure><hr class="diffyqshr">
-<div class="autopermalink" data-description="Example 1.3.3"><a href="#sep_coffeeexample" title="Copy heading and permalink for Example 1.3.3" aria-label="Copy heading and permalink for Example 1.3.3">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Example 1.3.3"><a tabindex="-1" href="#sep_coffeeexample" title="Copy heading and permalink for Example 1.3.3" aria-label="Copy heading and permalink for Example 1.3.3">🔗</a></div>
 </article>
-<article class="example example-like" id="separable_section-5-4"><h4 class="heading">
+<article class="example example-like" id="separable_section-5-4"><h3 class="heading">
 <span class="type">Example</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.4</span><span class="period heading-divison-mark heading-divison-mark__period">.</span>
-</h4>
-<div class="para" id="separable_section-5-4-1-1">Find the general solution to <span class="process-math">\(y' = \frac{-xy^2}{3}\)</span> (including any singular solutions).<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-5-4-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+</h3>
+<div class="para" id="separable_section-5-4-1-1">Find the general solution to <span class="process-math">\(y' = \frac{-xy^2}{3}\)</span> (including any singular solutions).<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-5-4-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> 
 <div class="para logical" id="separable_section-5-4-1-2">
 <div class="para">First, note that <span class="process-math">\(y=0\)</span> is a solution (a singular solution). Next, assume <span class="process-math">\(y \neq 0\)</span> and separate:</div>
@@ -953,184 +980,187 @@ y &amp; = \frac{3}{\nicefrac{x^2}{2} + C}
 y = \frac{6}{x^2 + 2C} \qquad \text{and} \qquad y=0 .
 \end{equation}
 </div>
-<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-5-4-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-5-4-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Example 1.3.4"><a href="#separable_section-5-4" title="Copy heading and permalink for Example 1.3.4" aria-label="Copy heading and permalink for Example 1.3.4">🔗</a></div>
-</article><div class="autopermalink" data-description="Subsection 1.3.3: More examples of separable equations"><a href="#separable_section-5" title="Copy heading and permalink for Subsection 1.3.3: More examples of separable equations" aria-label="Copy heading and permalink for Subsection 1.3.3: More examples of separable equations">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Example 1.3.4"><a tabindex="-1" href="#separable_section-5-4" title="Copy heading and permalink for Example 1.3.4" aria-label="Copy heading and permalink for Example 1.3.4">🔗</a></div>
+</article><div class="autopermalink" aria-hidden="true" data-description="Subsection 1.3.3: More examples of separable equations"><a tabindex="-1" href="#separable_section-5" title="Copy heading and permalink for Subsection 1.3.3: More examples of separable equations" aria-label="Copy heading and permalink for Subsection 1.3.3: More examples of separable equations">🔗</a></div>
 </section>
 <section class="exercises" id="separable_section-6">
-<h3 class="heading hide-type">
+<h2 class="heading hide-type">
 <span class="type">Exercises</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="codenumber">1.3.4</span><span class="space heading-divison-mark heading-divison-mark__space"> </span><span class="title">Exercises</span>
-</h3>
-<article class="exercise exercise-like" id="separable_section-6-1"><h4 class="heading"><span class="codenumber">1.3.1<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-1-1-1">Solve <span class="process-math">\(y' = \dfrac{x}{y}\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-1-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+</h2>
+<article class="exercise exercise-like" id="separable_section-6-1"><h3 class="heading"><span class="codenumber">1.3.1<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-1-1-1">Solve <span class="process-math">\(y' = \dfrac{x}{y}\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-1-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.1"><a href="#separable_section-6-1" title="Copy heading and permalink for Exercise 1.3.1" aria-label="Copy heading and permalink for Exercise 1.3.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.1"><a tabindex="-1" href="#separable_section-6-1" title="Copy heading and permalink for Exercise 1.3.1" aria-label="Copy heading and permalink for Exercise 1.3.1">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-2"><h4 class="heading"><span class="codenumber">1.3.2<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-2-1-1">Solve <span class="process-math">\(y' = x^2y\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-2-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-2"><h3 class="heading"><span class="codenumber">1.3.2<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-2-1-1">Solve <span class="process-math">\(y' = x^2y\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-2-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.2"><a href="#separable_section-6-2" title="Copy heading and permalink for Exercise 1.3.2" aria-label="Copy heading and permalink for Exercise 1.3.2">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.2"><a tabindex="-1" href="#separable_section-6-2" title="Copy heading and permalink for Exercise 1.3.2" aria-label="Copy heading and permalink for Exercise 1.3.2">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-3"><h4 class="heading"><span class="codenumber">1.3.3<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-3-1-1">Solve <span class="process-math">\(\dfrac{dx}{dt} = (x^2-1)\,t\text{,}\)</span> for <span class="process-math">\(x(0) = 0\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-3-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-3"><h3 class="heading"><span class="codenumber">1.3.3<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-3-1-1">Solve <span class="process-math">\(\dfrac{dx}{dt} = (x^2-1)\,t\text{,}\)</span> for <span class="process-math">\(x(0) = 0\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-3-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.3"><a href="#separable_section-6-3" title="Copy heading and permalink for Exercise 1.3.3" aria-label="Copy heading and permalink for Exercise 1.3.3">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.3"><a tabindex="-1" href="#separable_section-6-3" title="Copy heading and permalink for Exercise 1.3.3" aria-label="Copy heading and permalink for Exercise 1.3.3">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-4"><h4 class="heading"><span class="codenumber">1.3.4<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-4-1-1">Solve <span class="process-math">\(\dfrac{dx}{dt} = x\,\sin(t)\text{,}\)</span> for <span class="process-math">\(x(0) = 1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-4-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-4"><h3 class="heading"><span class="codenumber">1.3.4<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-4-1-1">Solve <span class="process-math">\(\dfrac{dx}{dt} = x\,\sin(t)\text{,}\)</span> for <span class="process-math">\(x(0) = 1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-4-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.4"><a href="#separable_section-6-4" title="Copy heading and permalink for Exercise 1.3.4" aria-label="Copy heading and permalink for Exercise 1.3.4">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.4"><a tabindex="-1" href="#separable_section-6-4" title="Copy heading and permalink for Exercise 1.3.4" aria-label="Copy heading and permalink for Exercise 1.3.4">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-5"><h4 class="heading"><span class="codenumber">1.3.5<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-5-1-1">Solve <span class="process-math">\(\dfrac{dy}{dx} = xy+x+y+1\text{.}\)</span>  Hint: Factor the right-hand side.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-5-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-5"><h3 class="heading"><span class="codenumber">1.3.5<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-5-1-1">Solve <span class="process-math">\(\dfrac{dy}{dx} = xy+x+y+1\text{.}\)</span>  Hint: Factor the right-hand side.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-5-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.5"><a href="#separable_section-6-5" title="Copy heading and permalink for Exercise 1.3.5" aria-label="Copy heading and permalink for Exercise 1.3.5">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.5"><a tabindex="-1" href="#separable_section-6-5" title="Copy heading and permalink for Exercise 1.3.5" aria-label="Copy heading and permalink for Exercise 1.3.5">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-6"><h4 class="heading"><span class="codenumber">1.3.6<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-6-1-1">Solve <span class="process-math">\(xy' = y + 2x^2 y\text{,}\)</span> where <span class="process-math">\(y(1) = 1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-6-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-6"><h3 class="heading"><span class="codenumber">1.3.6<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-6-1-1">Solve <span class="process-math">\(xy' = y + 2x^2 y\text{,}\)</span> where <span class="process-math">\(y(1) = 1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-6-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.6"><a href="#separable_section-6-6" title="Copy heading and permalink for Exercise 1.3.6" aria-label="Copy heading and permalink for Exercise 1.3.6">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.6"><a tabindex="-1" href="#separable_section-6-6" title="Copy heading and permalink for Exercise 1.3.6" aria-label="Copy heading and permalink for Exercise 1.3.6">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-7"><h4 class="heading"><span class="codenumber">1.3.7<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-7-1-1">Solve <span class="process-math">\(\dfrac{dy}{dx} = \dfrac{y^2+1}{x^2+1}\text{,}\)</span> for <span class="process-math">\(y(0) = 1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-7-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-7"><h3 class="heading"><span class="codenumber">1.3.7<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-7-1-1">Solve <span class="process-math">\(\dfrac{dy}{dx} = \dfrac{y^2+1}{x^2+1}\text{,}\)</span> for <span class="process-math">\(y(0) = 1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-7-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.7"><a href="#separable_section-6-7" title="Copy heading and permalink for Exercise 1.3.7" aria-label="Copy heading and permalink for Exercise 1.3.7">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.7"><a tabindex="-1" href="#separable_section-6-7" title="Copy heading and permalink for Exercise 1.3.7" aria-label="Copy heading and permalink for Exercise 1.3.7">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-8"><h4 class="heading"><span class="codenumber">1.3.8<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-8-1-1">Find an implicit solution for <span class="process-math">\(\dfrac{dy}{dx} = \dfrac{x^2+1}{y^2+1}\text{,}\)</span> for <span class="process-math">\(y(0) = 1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-8-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-8"><h3 class="heading"><span class="codenumber">1.3.8<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-8-1-1">Find an implicit solution for <span class="process-math">\(\dfrac{dy}{dx} = \dfrac{x^2+1}{y^2+1}\text{,}\)</span> for <span class="process-math">\(y(0) = 1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-8-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.8"><a href="#separable_section-6-8" title="Copy heading and permalink for Exercise 1.3.8" aria-label="Copy heading and permalink for Exercise 1.3.8">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.8"><a tabindex="-1" href="#separable_section-6-8" title="Copy heading and permalink for Exercise 1.3.8" aria-label="Copy heading and permalink for Exercise 1.3.8">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-9"><h4 class="heading"><span class="codenumber">1.3.9<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-9-1-1">Find an explicit solution for <span class="process-math">\(y' = xe^{-y}\text{,}\)</span> <span class="process-math">\(y(0)=1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-9-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-9"><h3 class="heading"><span class="codenumber">1.3.9<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-9-1-1">Find an explicit solution for <span class="process-math">\(y' = xe^{-y}\text{,}\)</span> <span class="process-math">\(y(0)=1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-9-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.9"><a href="#separable_section-6-9" title="Copy heading and permalink for Exercise 1.3.9" aria-label="Copy heading and permalink for Exercise 1.3.9">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.9"><a tabindex="-1" href="#separable_section-6-9" title="Copy heading and permalink for Exercise 1.3.9" aria-label="Copy heading and permalink for Exercise 1.3.9">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-10"><h4 class="heading"><span class="codenumber">1.3.10<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-10-1-1">Find an explicit solution for <span class="process-math">\(xy' = e^{-y}\text{,}\)</span> for <span class="process-math">\(y(1)=1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-10-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-10"><h3 class="heading"><span class="codenumber">1.3.10<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-10-1-1">Find an explicit solution for <span class="process-math">\(xy' = e^{-y}\text{,}\)</span> for <span class="process-math">\(y(1)=1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-10-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.10"><a href="#separable_section-6-10" title="Copy heading and permalink for Exercise 1.3.10" aria-label="Copy heading and permalink for Exercise 1.3.10">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.10"><a tabindex="-1" href="#separable_section-6-10" title="Copy heading and permalink for Exercise 1.3.10" aria-label="Copy heading and permalink for Exercise 1.3.10">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-11"><h4 class="heading"><span class="codenumber">1.3.11<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-11-1-1">Find an explicit solution for <span class="process-math">\(y' = ye^{-x^2}\text{,}\)</span> <span class="process-math">\(y(0)=1\text{.}\)</span>  It is alright to leave a definite integral in your answer.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-11-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-11"><h3 class="heading"><span class="codenumber">1.3.11<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-11-1-1">Find an explicit solution for <span class="process-math">\(y' = ye^{-x^2}\text{,}\)</span> <span class="process-math">\(y(0)=1\text{.}\)</span>  It is alright to leave a definite integral in your answer.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-11-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.11"><a href="#separable_section-6-11" title="Copy heading and permalink for Exercise 1.3.11" aria-label="Copy heading and permalink for Exercise 1.3.11">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.11"><a tabindex="-1" href="#separable_section-6-11" title="Copy heading and permalink for Exercise 1.3.11" aria-label="Copy heading and permalink for Exercise 1.3.11">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-12"><h4 class="heading"><span class="codenumber">1.3.12<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-12-1-1">Suppose a cup of coffee is at 100 degrees Celsius at time <span class="process-math">\(t=0\text{,}\)</span> it is at 70 degrees at <span class="process-math">\(t=10\)</span> minutes, and it is at 50 degrees at <span class="process-math">\(t=20\)</span> minutes.  Compute the ambient temperature.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-12-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-12"><h3 class="heading"><span class="codenumber">1.3.12<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-12-1-1">Suppose a cup of coffee is at 100 degrees Celsius at time <span class="process-math">\(t=0\text{,}\)</span> it is at 70 degrees at <span class="process-math">\(t=10\)</span> minutes, and it is at 50 degrees at <span class="process-math">\(t=20\)</span> minutes.  Compute the ambient temperature.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-12-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.12"><a href="#separable_section-6-12" title="Copy heading and permalink for Exercise 1.3.12" aria-label="Copy heading and permalink for Exercise 1.3.12">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.12"><a tabindex="-1" href="#separable_section-6-12" title="Copy heading and permalink for Exercise 1.3.12" aria-label="Copy heading and permalink for Exercise 1.3.12">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-13"><h4 class="heading"><span class="codenumber">1.3.101<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-13-1-1">Solve <span class="process-math">\(y'=2xy\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-13-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-13"><h3 class="heading"><span class="codenumber">1.3.101<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-13-1-1">Solve <span class="process-math">\(y'=2xy\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-13-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-13-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
 <div class="para" id="separable_section-6-13-2-1">
-<span class="process-math">\(y = Ce^{x^2}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-13-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<span class="process-math">\(y = Ce^{x^2}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-13-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.101.1"><a href="#separable_section-6-13-2" title="Copy heading and permalink for Answer 1.3.101.1" aria-label="Copy heading and permalink for Answer 1.3.101.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.101.1"><a tabindex="-1" href="#separable_section-6-13-2" title="Copy heading and permalink for Answer 1.3.101.1" aria-label="Copy heading and permalink for Answer 1.3.101.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.101"><a href="#separable_section-6-13" title="Copy heading and permalink for Exercise 1.3.101" aria-label="Copy heading and permalink for Exercise 1.3.101">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.101"><a tabindex="-1" href="#separable_section-6-13" title="Copy heading and permalink for Exercise 1.3.101" aria-label="Copy heading and permalink for Exercise 1.3.101">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-14"><h4 class="heading"><span class="codenumber">1.3.102<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-14-1-1">Solve <span class="process-math">\(x'=3xt^2-3t^2\text{,}\)</span> <span class="process-math">\(x(0)=2\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-14-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-14"><h3 class="heading"><span class="codenumber">1.3.102<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-14-1-1">Solve <span class="process-math">\(x'=3xt^2-3t^2\text{,}\)</span> <span class="process-math">\(x(0)=2\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-14-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-14-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
 <div class="para" id="separable_section-6-14-2-1">
-<span class="process-math">\(x = e^{t^3}+1\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-14-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<span class="process-math">\(x = e^{t^3}+1\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-14-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.102.1"><a href="#separable_section-6-14-2" title="Copy heading and permalink for Answer 1.3.102.1" aria-label="Copy heading and permalink for Answer 1.3.102.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.102.1"><a tabindex="-1" href="#separable_section-6-14-2" title="Copy heading and permalink for Answer 1.3.102.1" aria-label="Copy heading and permalink for Answer 1.3.102.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.102"><a href="#separable_section-6-14" title="Copy heading and permalink for Exercise 1.3.102" aria-label="Copy heading and permalink for Exercise 1.3.102">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.102"><a tabindex="-1" href="#separable_section-6-14" title="Copy heading and permalink for Exercise 1.3.102" aria-label="Copy heading and permalink for Exercise 1.3.102">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-15"><h4 class="heading"><span class="codenumber">1.3.103<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-15-1-1">Find an implicit solution for <span class="process-math">\(x'=\dfrac{1}{3x^2+1}\text{,}\)</span> <span class="process-math">\(x(0)=1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-15-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-15"><h3 class="heading"><span class="codenumber">1.3.103<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-15-1-1">Find an implicit solution for <span class="process-math">\(x'=\dfrac{1}{3x^2+1}\text{,}\)</span> <span class="process-math">\(x(0)=1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-15-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-15-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
 <div class="para" id="separable_section-6-15-2-1">
-<span class="process-math">\(x^3+x=t+2\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-15-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<span class="process-math">\(x^3+x=t+2\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-15-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.103.1"><a href="#separable_section-6-15-2" title="Copy heading and permalink for Answer 1.3.103.1" aria-label="Copy heading and permalink for Answer 1.3.103.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.103.1"><a tabindex="-1" href="#separable_section-6-15-2" title="Copy heading and permalink for Answer 1.3.103.1" aria-label="Copy heading and permalink for Answer 1.3.103.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.103"><a href="#separable_section-6-15" title="Copy heading and permalink for Exercise 1.3.103" aria-label="Copy heading and permalink for Exercise 1.3.103">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.103"><a tabindex="-1" href="#separable_section-6-15" title="Copy heading and permalink for Exercise 1.3.103" aria-label="Copy heading and permalink for Exercise 1.3.103">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-16"><h4 class="heading"><span class="codenumber">1.3.104<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-16-1-1">Find an explicit solution to <span class="process-math">\(x y' = y^2\text{,}\)</span> <span class="process-math">\(y(1) = 1\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-16-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-16"><h3 class="heading"><span class="codenumber">1.3.104<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-16-1-1">Find an explicit solution to <span class="process-math">\(x y' = y^2\text{,}\)</span> <span class="process-math">\(y(1) = 1\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-16-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-16-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
 <div class="para" id="separable_section-6-16-2-1">
-<span class="process-math">\(y = \frac{1}{1-\ln x}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-16-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<span class="process-math">\(y = \frac{1}{1-\ln x}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-16-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.104.1"><a href="#separable_section-6-16-2" title="Copy heading and permalink for Answer 1.3.104.1" aria-label="Copy heading and permalink for Answer 1.3.104.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.104.1"><a tabindex="-1" href="#separable_section-6-16-2" title="Copy heading and permalink for Answer 1.3.104.1" aria-label="Copy heading and permalink for Answer 1.3.104.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.104"><a href="#separable_section-6-16" title="Copy heading and permalink for Exercise 1.3.104" aria-label="Copy heading and permalink for Exercise 1.3.104">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.104"><a tabindex="-1" href="#separable_section-6-16" title="Copy heading and permalink for Exercise 1.3.104" aria-label="Copy heading and permalink for Exercise 1.3.104">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-17"><h4 class="heading"><span class="codenumber">1.3.105<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-17-1-1">Find an implicit solution to <span class="process-math">\(y' = \dfrac{\sin(x)}{\cos(y)}\text{.}\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-17-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-17"><h3 class="heading"><span class="codenumber">1.3.105<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-17-1-1">Find an implicit solution to <span class="process-math">\(y' = \dfrac{\sin(x)}{\cos(y)}\text{.}\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-17-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-17-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
 <div class="para" id="separable_section-6-17-2-1">
-<span class="process-math">\(\sin(y) = -\cos(x) + C\)</span><div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-17-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<span class="process-math">\(\sin(y) = -\cos(x) + C\)</span><div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-17-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.105.1"><a href="#separable_section-6-17-2" title="Copy heading and permalink for Answer 1.3.105.1" aria-label="Copy heading and permalink for Answer 1.3.105.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.105.1"><a tabindex="-1" href="#separable_section-6-17-2" title="Copy heading and permalink for Answer 1.3.105.1" aria-label="Copy heading and permalink for Answer 1.3.105.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.105"><a href="#separable_section-6-17" title="Copy heading and permalink for Exercise 1.3.105" aria-label="Copy heading and permalink for Exercise 1.3.105">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.105"><a tabindex="-1" href="#separable_section-6-17" title="Copy heading and permalink for Exercise 1.3.105" aria-label="Copy heading and permalink for Exercise 1.3.105">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-18"><h4 class="heading"><span class="codenumber">1.3.106<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-18-1-1">Take <a href="separable_section.html#sep_coffeeexample" class="xref" data-knowl="./knowl/xref/sep_coffeeexample.html" data-reveal-label="Reveal" data-close-label="Close" title="Example 1.3.3">Example 1.3.3</a> with the same numbers: 89 degrees at <span class="process-math">\(t=0\text{,}\)</span> 85 degrees at <span class="process-math">\(t=1\text{,}\)</span> and ambient temperature of 22 degrees.  Suppose these temperatures were measured with a precision of <span class="process-math">\(\pm 0.5\)</span> degrees.  Given this imprecision, the time it takes the coffee to cool to (exactly) 60 degrees is also only known in a certain range.  Find this range.  Hint: Think about what kind of error makes the cooling time longer and what shorter.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-18-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-18"><h3 class="heading"><span class="codenumber">1.3.106<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-18-1-1">Take <a href="separable_section.html#sep_coffeeexample" class="xref" data-knowl="./knowl/xref/sep_coffeeexample.html" data-reveal-label="Reveal" data-close-label="Close" title="Example 1.3.3">Example 1.3.3</a> with the same numbers: 89 degrees at <span class="process-math">\(t=0\text{,}\)</span> 85 degrees at <span class="process-math">\(t=1\text{,}\)</span> and ambient temperature of 22 degrees.  Suppose these temperatures were measured with a precision of <span class="process-math">\(\pm 0.5\)</span> degrees.  Given this imprecision, the time it takes the coffee to cool to (exactly) 60 degrees is also only known in a certain range.  Find this range.  Hint: Think about what kind of error makes the cooling time longer and what shorter.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-18-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
 <div class="solutions">
 <details id="separable_section-6-18-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
-<div class="para" id="separable_section-6-18-2-1">The range is approximately 7.45 to 12.15 minutes.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-18-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para" id="separable_section-6-18-2-1">The range is approximately 7.45 to 12.15 minutes.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-18-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.106.1"><a href="#separable_section-6-18-2" title="Copy heading and permalink for Answer 1.3.106.1" aria-label="Copy heading and permalink for Answer 1.3.106.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.106.1"><a tabindex="-1" href="#separable_section-6-18-2" title="Copy heading and permalink for Answer 1.3.106.1" aria-label="Copy heading and permalink for Answer 1.3.106.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.106"><a href="#separable_section-6-18" title="Copy heading and permalink for Exercise 1.3.106" aria-label="Copy heading and permalink for Exercise 1.3.106">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.106"><a tabindex="-1" href="#separable_section-6-18" title="Copy heading and permalink for Exercise 1.3.106" aria-label="Copy heading and permalink for Exercise 1.3.106">🔗</a></div>
 </article>
-<article class="exercise exercise-like" id="separable_section-6-19"><h4 class="heading"><span class="codenumber">1.3.107<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h4>
-<div class="para" id="separable_section-6-19-1-1">A population <span class="process-math">\(x\)</span> of rabbits on an island is modeled by <span class="process-math">\(x' = x- \bigl(\nicefrac{1}{1000} \bigr) x^2\text{,}\)</span> where the independent variable <span class="process-math">\(t\)</span> is time in months.  At time <span class="process-math">\(t=0\text{,}\)</span> there are 40 rabbits on the island.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-19-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<article class="exercise exercise-like" id="separable_section-6-19"><h3 class="heading"><span class="codenumber">1.3.107<span class="period heading-divison-mark heading-divison-mark__period">.</span></span></h3>
+<div class="para" id="separable_section-6-19-1-1">A population <span class="process-math">\(x\)</span> of rabbits on an island is modeled by <span class="process-math">\(x' = x- \bigl(\nicefrac{1}{1000} \bigr) x^2\text{,}\)</span> where the independent variable <span class="process-math">\(t\)</span> is time in months.  At time <span class="process-math">\(t=0\text{,}\)</span> there are 40 rabbits on the island.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-19-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div> 
-<ol class="lower-alpha ol-marker-1" id="separable_section-6-19-1-2">
-<li id="separable_section-6-19-1-2-1">
-<div class="para" id="separable_section-6-19-1-2-1-1">Find the solution to the equation with the initial condition.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-19-1-2-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para logical" id="separable_section-6-19-1-2">
+<ol class="lower-alpha" style="list-style: ptx-marker-1;" id="separable_section-6-19-1-2-1">
+<li id="separable_section-6-19-1-2-1-1">
+<div class="para" id="separable_section-6-19-1-2-1-1-1">Find the solution to the equation with the initial condition.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-19-1-2-1-1-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Item 1.3.107.a"><a href="#separable_section-6-19-1-2-1" title="Copy heading and permalink for Item 1.3.107.a" aria-label="Copy heading and permalink for Item 1.3.107.a">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Item a"><a tabindex="-1" href="#separable_section-6-19-1-2-1-1" title="Copy heading and permalink for Item a" aria-label="Copy heading and permalink for Item a">🔗</a></div>
 </li>
-<li id="separable_section-6-19-1-2-2">
-<div class="para" id="separable_section-6-19-1-2-2-1">How many rabbits are on the island in 1 month, 5 months, 10 months, 15 months (round to the nearest integer)?<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-19-1-2-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<li id="separable_section-6-19-1-2-1-2">
+<div class="para" id="separable_section-6-19-1-2-1-2-1">How many rabbits are on the island in 1 month, 5 months, 10 months, 15 months (round to the nearest integer)?<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-19-1-2-1-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Item 1.3.107.b"><a href="#separable_section-6-19-1-2-2" title="Copy heading and permalink for Item 1.3.107.b" aria-label="Copy heading and permalink for Item 1.3.107.b">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Item b"><a tabindex="-1" href="#separable_section-6-19-1-2-1-2" title="Copy heading and permalink for Item b" aria-label="Copy heading and permalink for Item b">🔗</a></div>
 </li>
 </ol>
+<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-19-1-2" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+</div>
 <div class="solutions">
 <details id="separable_section-6-19-2" class="answer solution-like born-hidden-knowl"><summary class="knowl__link"><span class="type">Answer</span><span class="period heading-divison-mark heading-divison-mark__period">.</span></summary>
 <div class="answer solution-like knowl__content">
-<div class="para" id="separable_section-6-19-2-1">a) <span class="process-math">\(x = \frac{1000e^t}{e^t+24}\text{.}\)</span>     b) 102 rabbits after one month, 861 after 5 months, 999 after 10 months, 1000 after 15 months.<div class="autopermalink" data-description="Paragraph"><a href="#separable_section-6-19-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
+<div class="para" id="separable_section-6-19-2-1">a) <span class="process-math">\(x = \frac{1000e^t}{e^t+24}\text{.}\)</span>     b) 102 rabbits after one month, 861 after 5 months, 999 after 10 months, 1000 after 15 months.<div class="autopermalink" aria-hidden="true" data-description="Paragraph"><a tabindex="-1" href="#separable_section-6-19-2-1" title="Copy heading and permalink for Paragraph" aria-label="Copy heading and permalink for Paragraph">🔗</a></div>
 </div>
-<div class="autopermalink" data-description="Answer 1.3.107.1"><a href="#separable_section-6-19-2" title="Copy heading and permalink for Answer 1.3.107.1" aria-label="Copy heading and permalink for Answer 1.3.107.1">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Answer 1.3.107.1"><a tabindex="-1" href="#separable_section-6-19-2" title="Copy heading and permalink for Answer 1.3.107.1" aria-label="Copy heading and permalink for Answer 1.3.107.1">🔗</a></div>
 </div></details>
 </div>
-<div class="autopermalink" data-description="Exercise 1.3.107"><a href="#separable_section-6-19" title="Copy heading and permalink for Exercise 1.3.107" aria-label="Copy heading and permalink for Exercise 1.3.107">🔗</a></div>
-</article><div class="autopermalink" data-description="Exercises 1.3.4"><a href="#separable_section-6" title="Copy heading and permalink for Exercises 1.3.4" aria-label="Copy heading and permalink for Exercises 1.3.4">🔗</a></div>
-</section><div class="autopermalink" data-description="Section 1.3: Separable equations"><a href="#separable_section" title="Copy heading and permalink for Section 1.3: Separable equations" aria-label="Copy heading and permalink for Section 1.3: Separable equations">🔗</a></div>
+<div class="autopermalink" aria-hidden="true" data-description="Exercise 1.3.107"><a tabindex="-1" href="#separable_section-6-19" title="Copy heading and permalink for Exercise 1.3.107" aria-label="Copy heading and permalink for Exercise 1.3.107">🔗</a></div>
+</article><div class="autopermalink" aria-hidden="true" data-description="Exercises 1.3.4"><a tabindex="-1" href="#separable_section-6" title="Copy heading and permalink for Exercises 1.3.4" aria-label="Copy heading and permalink for Exercises 1.3.4">🔗</a></div>
+</section><div class="autopermalink" aria-hidden="true" data-description="Section 1.3: Separable equations"><a tabindex="-1" href="#separable_section" title="Copy heading and permalink for Section 1.3: Separable equations" aria-label="Copy heading and permalink for Section 1.3: Separable equations">🔗</a></div>
 </section>
 </div>
 <div id="ptx-content-footer" class="ptx-content-footer">
@@ -1138,7 +1168,7 @@ y = \frac{6}{x^2 + 2C} \qquad \text{and} \qquad y=0 .
 </div></main>
 </div>
 <div id="ptx-page-footer" class="ptx-page-footer">
-<a class="pretext-link" href="https://pretextbook.org" title="PreTeXt"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" height="100%" viewBox="338 3000 8772 6866" role="img"><title>PreTeXt logo</title><g style="stroke-width:.025in; stroke:currentColor; fill:none"><polyline points="472,3590 472,9732 " style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round; "></polyline><path style="stroke-width:126;stroke-linecap:butt;" d="M 4724,9448 A 4660 4660  0  0  1  8598  9259"></path><path style="stroke-width:174;stroke-linecap:butt;" d="M 4488,9685 A 4228 4228  0  0  0   472  9732"></path><path style="stroke-width:126;stroke-linecap:butt;" d="M 4724,3590 A 4241 4241  0  0  1  8598  3496"></path><path style="stroke-width:126;stroke-linecap:round;" d="M 850,3496  A 4241 4241  0  0  1  4724  3590"></path><path style="stroke-width:126;stroke-linecap:round;" d="M 850,9259  A 4507 4507  0  0  1  4724  9448"></path><polyline points="5385,4299 4062,8125" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="8598,3496 8598,9259" style="stroke-width:126; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="850,3496 850,9259" style="stroke-width:126; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="4960,9685 4488,9685" style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="3070,4582 1889,6141 3070,7700" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="6418,4582 7600,6141 6418,7700" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="8976,3590 8976,9732" style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round;"></polyline><path style="stroke-width:174;stroke-linecap:butt;" d="M 4960,9685 A 4228 4228  0  0  1  8976  9732"></path></g></svg></div></a><a class="runestone-link" href="https://runestone.academy" title="Runestone Academy"><img class="logo" src="https://runestone.academy/runestone/static/images/RAIcon_cropped.png" alt="Runstone Academy logo"></a><a class="mathjax-link" href="https://www.mathjax.org" title="MathJax"><img class="logo" src="https://www.mathjax.org/badge/badge-square-2.png" alt="MathJax logo"></a>
+<a class="pretext-link" href="https://pretextbook.org" title="PreTeXt"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" height="100%" viewBox="338 3000 8772 6866" role="img"><title>PreTeXt logo</title><g style="stroke-width:.025in; stroke:currentColor; fill:none"><polyline points="472,3590 472,9732 " style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round; "></polyline><path style="stroke-width:126;stroke-linecap:butt;" d="M 4724,9448 A 4660 4660  0  0  1  8598  9259"></path><path style="stroke-width:174;stroke-linecap:butt;" d="M 4488,9685 A 4228 4228  0  0  0   472  9732"></path><path style="stroke-width:126;stroke-linecap:butt;" d="M 4724,3590 A 4241 4241  0  0  1  8598  3496"></path><path style="stroke-width:126;stroke-linecap:round;" d="M 850,3496  A 4241 4241  0  0  1  4724  3590"></path><path style="stroke-width:126;stroke-linecap:round;" d="M 850,9259  A 4507 4507  0  0  1  4724  9448"></path><polyline points="5385,4299 4062,8125" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="8598,3496 8598,9259" style="stroke-width:126; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="850,3496 850,9259" style="stroke-width:126; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="4960,9685 4488,9685" style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="3070,4582 1889,6141 3070,7700" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="6418,4582 7600,6141 6418,7700" style="stroke-width:300; stroke-linejoin:miter; stroke-linecap:round;"></polyline><polyline points="8976,3590 8976,9732" style="stroke-width:174; stroke-linejoin:miter; stroke-linecap:round;"></polyline><path style="stroke-width:174;stroke-linecap:butt;" d="M 4960,9685 A 4228 4228  0  0  1  8976  9732"></path></g></svg></div></a><a class="runestone-link" href="https://runestone.academy" title="Runestone Academy"><img class="logo" alt="Runestone Academy logo" src="data:image/png;base64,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"></a><a class="mathjax-link" href="https://www.mathjax.org" title="MathJax"><img class="logo" alt="MathJax logo" src="data:image/png;base64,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"></a>
 </div>
 <p class="print-pdf-warning">
  <em>For a higher quality printout use the PDF version: <tt>https://www.jirka.org/diffyqs/diffyqs.pdf</tt> or <tt>https://jirilebl.github.io/diffyqs/diffyqs.pdf</tt></em>
