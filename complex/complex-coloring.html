@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Coloring Explorer</title>
+<meta name="claude:search" content="An interactive domain coloring plotter for complex functions: type f(z) and every point of the plane is colored by the value f(z), with a selector of standard schemes including phase portraits, classic hue-and-lightness domain coloring, enhanced phase portraits with modulus rings and phase rays, conformal tiles, Cartesian and polar checkerboards, level curves of the real and imaginary parts, and a grayscale modulus plot. Includes a color key, hover readout, panning and zooming.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, sixth of the set: calm, exact, a working instrument
+   IDEA a colour plate from an atlas of complex functions, with its colour key printed in the margin
+   PICTURE the domain-coloured plane itself, square and large; a small key showing the scheme applied to w itself
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; the plot carries its own colours
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: band with f(z), plot left, scheme, options, key and readout right; phone: band, plot, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--inbg:light-dark(#ffffff,#0b1220);--inink:light-dark(#0f1b2a,#e4ebf1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.fz{font:italic 400 27px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+#expr{flex:1 1 300px;height:48px;padding:0 14px;font:500 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--inink);background:var(--inbg);border:2px solid transparent;border-radius:8px}
+#expr:focus-visible,#ex:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+#expr.bad{border-color:#ff8f80}
+#ex{flex:0 1 320px;height:48px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--inink);background:var(--inbg);border:0;border-radius:8px}
+.msg{margin:10px 0 0;font-size:14px;color:#dbe4ff;min-height:1.55em}
+.msg.bad{color:#ffd2ca}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Domain coloring</h1>
+    <form class="fbar" id="fform" autocomplete="off">
+      <label for="expr" class="fz">f(z) =</label>
+      <input id="expr" type="text" spellcheck="false" autocapitalize="off" value="(z^2 - 1)(z - 2 - i)^2/(z^2 + 2 + 2i)" aria-describedby="msg">
+      <select id="ex" aria-label="Example functions"><option value="">Examples…</option></select>
+    </form>
+    <p id="msg" class="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:800px){.work{grid-template-columns:minmax(0,1fr) minmax(300px,380px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 130px)));aspect-ratio:1;border-radius:6px;overflow:hidden;background:#808080}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv{pointer-events:none}
+#ov{cursor:grab;touch-action:none}
+#ov.drag{cursor:grabbing}
+.coord{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font:13px/1.4 "IBM Plex Mono",monospace;color:#f3f6fa;background:rgba(8,12,20,.8);padding:3px 8px;border-radius:4px;pointer-events:none}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.panel{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0 0 6px}
+select,button{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+#scheme{width:100%;font-weight:500}
+button{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--acc);color:var(--acc)}
+select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.desc{font-size:14px;margin:8px 0 0;line-height:1.5}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.opt select{min-width:0;flex:0 1 190px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.note{font-size:13px;color:var(--mute);margin:-2px 0 0}
+.keyrow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:14px;align-items:start}
+.key{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+.key canvas{position:absolute;inset:0;width:100%;height:100%}
+.read{font:13px/1.6 "IBM Plex Mono",monospace;margin:0;overflow-wrap:anywhere}
+.read b{font:600 13px "IBM Plex Sans",sans-serif;color:var(--mute)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.small{font-size:14px;color:var(--mute);margin:0}
+[hidden]{display:none!important}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv"></canvas>
+      <canvas id="ov" role="img" aria-label="Domain coloring of f in the complex plane. Drag to pan, scroll to zoom."></canvas>
+      <output id="coord" class="coord" hidden></output>
+    </div>
+    <p class="hint">Each point <i>z</i> is painted with the color of the value <i>f</i>(<i>z</i>), read off the color key. Drag to pan, scroll or use the buttons to zoom, and hover to read <i>f</i>(<i>z</i>).</p>
+  </section>
+  <aside class="panel" aria-label="Scheme and options">
+    <div>
+      <h2><label for="scheme">Color scheme</label></h2>
+      <select id="scheme"></select>
+      <p class="desc" id="desc"></p>
+    </div>
+    <div class="opts">
+      <div class="opt" data-opt="wheel"><label for="wheel">Color wheel</label><select id="wheel"><option value="hsv">Classic HSV</option><option value="ok">Perceptually even (OKLCH)</option></select></div>
+      <div class="opt" data-opt="sectors"><label for="sectors">Phase sectors</label><select id="sectors"><option>4</option><option>6</option><option>8</option><option selected>12</option><option>16</option><option>24</option><option>36</option></select></div>
+      <label class="chk" data-opt="square"><input type="checkbox" id="square" checked> Square tiles (ring ratio e<sup>2π/n</sup>)</label>
+      <div class="opt" data-opt="base"><label for="base">Ring ratio |<i>f</i>| ×</label><select id="base"><option value="1.5">1.5</option><option value="2" selected>2</option><option value="2.718281828459045">e ≈ 2.718</option><option value="10">10</option></select></div>
+      <p class="note" data-opt="basenote" id="basenote"></p>
+      <div class="opt" data-opt="spacing"><label for="spacing">Grid spacing in <i>w</i></label><select id="spacing"><option value="0.1">0.1</option><option value="0.25">0.25</option><option value="0.5" selected>0.5</option><option value="1">1</option><option value="2">2</option></select></div>
+    </div>
+    <div>
+      <h2>Color key</h2>
+      <div class="keyrow">
+        <div class="key"><canvas id="kc" role="img" aria-label="The current scheme applied to w itself, for |w| up to 2."></canvas><canvas id="ko"></canvas></div>
+        <p class="read" id="read"></p>
+      </div>
+    </div>
+    <div>
+      <div class="btns"><button type="button" id="zin">Zoom in</button><button type="button" id="zout">Zoom out</button><button type="button" id="reset">Reset view</button></div>
+      <label class="chk"><input type="checkbox" id="axes" checked> Show axes</label>
+      <p class="small" id="view"></p>
+      <p class="small" id="stat" aria-live="polite"></p>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const num = (x, d = 4) => { if (!Number.isFinite(x)) return '∞'; if (Math.abs(x) >= 1e6 || (x !== 0 && Math.abs(x) < 1e-4)) return x.toExponential(3).replace(/-/g, '−'); let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const cstr = (re, im, d = 4) => {
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return re !== re || im !== im ? 'undefined' : '∞';
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (Math.abs(re) >= 1e6 || Math.abs(im) >= 1e6) return `${num(re)} ${im < 0 ? '−' : '+'} ${num(Math.abs(im))}i`;
+  if (I === 0) return num(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : num(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return num(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+
+/* ======== schemes ======== */
+const SCHEMES = [
+  {id: 'phase', name: 'Phase portrait (hue = argument)', opts: ['wheel'],
+   desc: 'Only the argument of f(z) is shown: red for positive real values, then yellow, green, cyan, blue and magenta as the angle turns counterclockwise. Zeros and poles are where every color meets. Around a zero the colors run counterclockwise, around a pole clockwise, and the number of cycles is the order.'},
+  {id: 'classic', name: 'Classic domain coloring (hue + lightness)', opts: ['wheel'],
+   desc: 'Hue shows the argument and lightness the modulus: zeros are black, poles are white, and |f| = 1 is at full color. Lightness is (2/π)·arctan |f|.'},
+  {id: 'rings', name: 'Enhanced phase portrait: modulus rings', opts: ['wheel', 'base'],
+   desc: 'Phase colors with bands that brighten as |f| grows; each sharp edge is a level curve |f| = rᵏ for the chosen ratio r. Rings shrink around zeros and poles.'},
+  {id: 'rays', name: 'Enhanced phase portrait: phase rays', opts: ['wheel', 'sectors'],
+   desc: 'Phase colors shaded in sectors; each sharp edge is an isochromatic line where arg f is a multiple of 2π/n. A zero or pole of order k sends out k times as many rays.'},
+  {id: 'tiles', name: 'Conformal tiles (rings and rays)', opts: ['wheel', 'sectors', 'square', 'base', 'basenote'],
+   desc: 'Modulus rings and phase rays together. With the ring ratio e^(2π/n) the tiles are nearly square wherever f′ ≠ 0, because an analytic map is conformal: it keeps angles and the shape of small squares.'},
+  {id: 'cart', name: 'Cartesian checkerboard (Re f, Im f)', opts: ['wheel', 'spacing'],
+   desc: 'A checkerboard of Re f and Im f with the chosen spacing: the squares of the w-plane pulled back to z. Away from zeros of f′ they stay square, only turned and scaled.'},
+  {id: 'polar', name: 'Polar checkerboard (log |f|, arg f)', opts: ['wheel', 'sectors', 'square', 'base', 'basenote'],
+   desc: 'A checkerboard in log |f| and arg f: rings and sectors alternate in shade. Zeros and poles show as dartboards.'},
+  {id: 'level', name: 'Level curves of Re f and Im f', opts: ['wheel', 'spacing'],
+   desc: 'Curves where Re f is constant (orange) and Im f is constant (blue), over a faint phase tint; Re f = 0 and Im f = 0 are drawn thicker. The two families cross at right angles wherever f′ ≠ 0.'},
+  {id: 'modulus', name: 'Modulus only (grayscale)', opts: ['base'],
+   desc: 'Brightness alone shows |f|: black at zeros, white at poles, mid-gray where |f| = 1, with faint rings at |f| = rᵏ. The argument is not shown.'}
+];
+const EX = [
+  ['(z^2 - 1)(z - 2 - i)^2/(z^2 + 2 + 2i)', 'Zeros at ±1 and a double zero at 2 + i, two poles', 3],
+  ['z', 'f(z) = z: the color key itself', 2.5],
+  ['z^3 - 1', 'z³ − 1: three zeros', 2],
+  ['1/z', '1/z: a pole', 2],
+  ['(z - 1)/(z + 1)', 'Möbius map: zero at 1, pole at −1', 3],
+  ['z^2/(z^4 + 1)', 'z²/(z⁴ + 1): double zero, four poles', 2],
+  ['exp(z)', 'exp z: no zeros, period 2πi', 6],
+  ['sin(z)', 'sin z: zeros at multiples of π', 6],
+  ['tan(z)', 'tan z: zeros and poles alternate', 5],
+  ['exp(1/z)', 'exp(1/z): essential singularity at 0', 0.8],
+  ['sin(1/z)', 'sin(1/z): zeros pile up at 0', 0.5],
+  ['sqrt(z)', '√z: branch cut along the negative axis', 2],
+  ['log(z)', 'log z: branch cut, no zeros except at 1', 3],
+  ['z^5 - z + 0.4', 'Quintic z⁵ − z + 0.4: five zeros', 1.6]
+];
+const S = {expr: EX[0][0], scheme: 'classic', wheel: 'hsv', sectors: 12, square: true, base: 2, spacing: 0.5, axes: true, cx: 0, cy: 0, R: 3};
+const KEY = 'domain-coloring-explorer-v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.expr === 'string' && s.expr.trim()) S.expr = s.expr;
+    if (SCHEMES.some(x => x.id === s.scheme)) S.scheme = s.scheme;
+    if (s.wheel === 'hsv' || s.wheel === 'ok') S.wheel = s.wheel;
+    if ([4, 6, 8, 12, 16, 24, 36].includes(s.sectors)) S.sectors = s.sectors;
+    if ([1.5, 2, Math.E, 10].includes(s.base)) S.base = s.base;
+    if ([0.1, 0.25, 0.5, 1, 2].includes(s.spacing)) S.spacing = s.spacing;
+    for (const k of ['square', 'axes']) if (typeof s[k] === 'boolean') S[k] = s[k];
+    for (const k of ['cx', 'cy', 'R']) if (Number.isFinite(s[k])) S[k] = s[k];
+    S.R = Math.min(1e4, Math.max(1e-9, S.R));
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ======== color wheels as lookup tables (t = arg / 2π, red at t = 0) ======== */
+const NL = 1024, LUT = {hsv: new Float32Array(NL * 3), ok: new Float32Array(NL * 3)};
+for (let k = 0; k < NL; k++) {
+  const h = k / NL * 6, c = 1 - Math.abs(h % 2 - 1), sx = Math.floor(h) % 6;
+  const rgb = [[1, c, 0], [c, 1, 0], [0, 1, c], [0, c, 1], [c, 0, 1], [1, 0, c]][sx];
+  LUT.hsv.set(rgb, k * 3);
+  const hue = (29 + 360 * k / NL) * Math.PI / 180, L = 0.73, C = 0.135, A = C * Math.cos(hue), B = C * Math.sin(hue);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  LUT.ok.set(lin.map(v => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }), k * 3);
+}
+
+/* ======== painting a block of computed values ======== */
+const frac = x => x - Math.floor(x);
+/* anti-aliased level line: distance to the nearest multiple of sp, in pixels, from the local gradient */
+function lineAlpha(val, arr, ql, qr, qu, qd, dx, dy, sp) {
+  const gx = (arr[qr] - arr[ql]) / dx, gy = (arr[qd] - arr[qu]) / dy, gm = Math.hypot(gx, gy);
+  if (!(gm > 0) || !Number.isFinite(gm)) return 0;
+  const k = val / sp, kr = Math.round(k), gap = sp / gm, dist = Math.abs(k - kr) * gap, w = kr === 0 ? 1.9 : 1.15;
+  const fade = Math.min(1, Math.max(0, (gap - 2.5) / 3));
+  return Math.min(1, Math.max(0, w + 0.5 - dist)) * fade;
+}
+/* how many pixels one grid cell of size sp spans here (for fading out cells too small to see) */
+function cellPx(arr, ql, qr, qu, qd, dx, dy, sp) {
+  const gx = (arr[qr] - arr[ql]) / dx, gy = (arr[qd] - arr[qu]) / dy, gm = Math.hypot(gx, gy);
+  return gm > 0 && Number.isFinite(gm) ? sp / gm : (gm === 0 ? Infinity : 0);
+}
+function paint(J, y0, y1) {
+  const {N, re, im, img} = J, d = img.data, code = SCHEMES.findIndex(s => s.id === S.scheme), L = LUT[S.wheel];
+  const n = S.sectors, lnb = (code === 4 || code === 6) && S.square ? 2 * Math.PI / n : Math.log(S.base), ib = 1 / lnb, sp = S.spacing, TAU = 2 * Math.PI, ready = J.row;
+  for (let y = y0; y < y1; y++) for (let x = 0; x < N; x++) {
+    const q = y * N + x, o = q * 4, u = re[q], v = im[q];
+    if (u !== u || v !== v) { d[o] = d[o + 1] = d[o + 2] = 128; d[o + 3] = 255; continue; }
+    const m = Math.hypot(u, v);
+    if (m === Infinity) { d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255; continue; }
+    let t = Math.atan2(v, u) / TAU; if (t < 0) t += 1;
+    const li = Math.min(NL - 1, (t * NL) | 0) * 3;
+    let r = L[li], g = L[li + 1], b = L[li + 2], f = 1;
+    switch (code) {
+      case 1: { const l = 2 / Math.PI * Math.atan(m); if (l < 0.5) f = 2 * l; else { const k = 2 * l - 1; r += (1 - r) * k; g += (1 - g) * k; b += (1 - b) * k; } break; }
+      case 2: f = 0.56 + 0.44 * frac(Math.log(m) * ib); break;
+      case 3: f = 0.56 + 0.44 * frac(n * t); break;
+      case 4: f = (0.6 + 0.4 * frac(Math.log(m) * ib)) * (0.6 + 0.4 * frac(n * t)); break;
+      case 5: {
+        if ((Math.floor(u / sp) + Math.floor(v / sp)) & 1) {
+          const ql = x > 0 ? q - 1 : q, qr = x < N - 1 ? q + 1 : q, qu = y > 0 ? q - N : q, qd = y < N - 1 && y + 1 < ready ? q + N : q;
+          const px = cellPx(re, ql, qr, qu, qd, (qr - ql) || 1, ((qd - qu) / N) || 1, sp);
+          f = 1 - 0.4 * Math.min(1, Math.max(0, (px - 1.5) / 2.5));
+        }
+        break;
+      }
+      case 6: f = ((Math.floor(Math.log(m) * ib) + Math.floor(n * t)) & 1) ? 0.6 : 1; break;
+      case 7: {
+        r = 0.84 + 0.16 * r; g = 0.84 + 0.16 * g; b = 0.84 + 0.16 * b;
+        const ql = x > 0 ? q - 1 : q, qr = x < N - 1 ? q + 1 : q, qu = y > 0 ? q - N : q, qd = y < N - 1 && y + 1 < ready ? q + N : q;
+        const dx = (qr - ql) || 1, dy = ((qd - qu) / N) || 1;
+        let a = lineAlpha(u, re, ql, qr, qu, qd, dx, dy, sp);
+        if (a > 0) { r += (0.91 - r) * a; g += (0.35 - g) * a; b += (0.05 - b) * a; }
+        a = lineAlpha(v, im, ql, qr, qu, qd, dx, dy, sp);
+        if (a > 0) { r += (0.11 - r) * a; g += (0.49 - g) * a; b += (0.84 - b) * a; }
+        break;
+      }
+      case 8: { const gr = 2 / Math.PI * Math.atan(m) * (0.8 + 0.2 * frac(Math.log(m) * ib)); r = g = b = gr; break; }
+    }
+    d[o] = r * f * 255; d[o + 1] = g * f * 255; d[o + 2] = b * f * 255; d[o + 3] = 255;
+  }
+}
+
+/* ======== computing values, a slice per frame so the page stays responsive ======== */
+const cv = $('cv'), ov = $('ov'), fig = $('fig'), ctx = cv.getContext('2d'), octx = ov.getContext('2d'), off = document.createElement('canvas'), offx = off.getContext('2d');
+let fast = null, W = 0, dpr = 1, job = null, shown = null, raf = 0, hover = null;
+const tmp = {re: 0, im: 0};
+function computeRows(J, y0, y1) {
+  const {N, cx, cy, R, re, im} = J, s = 2 * R / N, f = J.f;
+  for (let y = y0; y < y1; y++) {
+    const yi = cy + R - (y + 0.5) * s;
+    for (let x = 0, q = y * N; x < N; x++, q++) { f(cx - R + (x + 0.5) * s, yi, tmp); re[q] = tmp.re; im[q] = tmp.im; }
+  }
+}
+function blit(J, y0, y1) {
+  if (off.width !== J.N) { off.width = J.N; off.height = J.N; }
+  offx.putImageData(J.img, 0, 0, 0, y0, J.N, y1 - y0);
+  const sc = cv.width / J.N;
+  ctx.imageSmoothingEnabled = J.N < cv.width;
+  ctx.drawImage(off, 0, y0, J.N, y1 - y0, 0, Math.floor(y0 * sc), cv.width, Math.ceil((y1 - y0) * sc));
+}
+function newJob(N) {
+  return {N, cx: S.cx, cy: S.cy, R: S.R, f: fast, re: new Float32Array(N * N), im: new Float32Array(N * N), img: new ImageData(N, N), row: 0, colored: 0, t0: performance.now()};
+}
+function render(draftOnly = false) {
+  if (!W || !fast) return;
+  cancelAnimationFrame(raf);
+  const Nf = Math.min(1200, cv.width), D = newJob(Math.max(100, Math.round(Nf / 3)));
+  computeRows(D, 0, D.N); D.row = D.N; paint(D, 0, D.N); blit(D, 0, D.N); shown = D; job = null;
+  drawOverlay();
+  if (draftOnly) return;
+  const J = newJob(Nf); job = J;
+  const step = () => {
+    if (job !== J) return;
+    const t0 = performance.now();
+    while (J.row < J.N && performance.now() - t0 < 14) { const y1 = Math.min(J.N, J.row + 6); computeRows(J, J.row, y1); J.row = y1; }
+    const upto = J.row < J.N ? J.row - 1 : J.N;
+    if (upto > J.colored) { paint(J, J.colored, upto); blit(J, J.colored, upto); J.colored = upto; }
+    if (J.row < J.N) raf = requestAnimationFrame(step);
+    else { job = null; shown = J; $('stat').textContent = `Plotted ${J.N.toLocaleString()} × ${J.N.toLocaleString()} points in ${((performance.now() - J.t0) / 1000).toFixed(2)} s.`; }
+  };
+  raf = requestAnimationFrame(step);
+}
+function recolor() {
+  if (job) { render(); return; }
+  if (shown) { paint(shown, 0, shown.N); blit(shown, 0, shown.N); }
+  drawKey();
+}
+
+/* ======== overlays: axes on the plot, the color key ======== */
+const toPx = (v, w, x, y) => [w / 2 + (x - v.cx) / (2 * v.R) * w, w / 2 - (y - v.cy) / (2 * v.R) * w];
+const toZ = (v, w, px, py) => [v.cx + (px / w - 0.5) * 2 * v.R, v.cy - (py / w - 0.5) * 2 * v.R];
+function niceStep(raw) { const e = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * e >= raw) return m * e; return 10 * e; }
+const halo = (g, t, x, y, font = '12px "IBM Plex Sans", sans-serif') => { g.font = font; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(t, x, y); g.fillStyle = '#fff'; g.fillText(t, x, y); };
+function drawOverlay() {
+  octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!W) return;
+  const v = {cx: S.cx, cy: S.cy, R: S.R}, g = octx;
+  if (S.axes) {
+    const L = niceStep(2 * v.R / Math.max(2, W / 75)), dec = Math.max(0, -Math.floor(Math.log10(L) + 1e-9));
+    const lbl = x => (Math.abs(x) < L / 1e6 ? 0 : x).toFixed(dec).replace('-', '−');
+    const [ax, ay] = toPx(v, W, 0, 0);
+    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath();
+    if (ay > 0 && ay < W) { g.moveTo(0, ay); g.lineTo(W, ay); }
+    if (ax > 0 && ax < W) { g.moveTo(ax, 0); g.lineTo(ax, W); }
+    g.stroke(); g.lineWidth = 1.25; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
+    const ly = Math.min(W - 6, Math.max(18, ay + 18)), lx = Math.min(W - 44, Math.max(6, ax + 6));
+    g.textAlign = 'center'; g.textBaseline = 'bottom';
+    for (let j = Math.ceil((v.cx - v.R) / L); j <= Math.floor((v.cx + v.R) / L); j++) {
+      if (j === 0 && ax > 0 && ax < W) continue;
+      const x = toPx(v, W, j * L, 0)[0]; if (x < 14 || x > W - 14) continue;
+      if (ay > 0 && ay < W) { g.strokeStyle = '#fff'; g.lineWidth = 1.25; g.beginPath(); g.moveTo(x, ay - 4); g.lineTo(x, ay + 4); g.stroke(); }
+      halo(g, lbl(j * L), x, ly);
+    }
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (let j = Math.ceil((v.cy - v.R) / L); j <= Math.floor((v.cy + v.R) / L); j++) {
+      if (j === 0) continue;
+      const y = toPx(v, W, 0, j * L)[1], val = j * L; if (y < 10 || y > W - 24) continue;
+      if (ax > 0 && ax < W) { g.strokeStyle = '#fff'; g.lineWidth = 1.25; g.beginPath(); g.moveTo(ax - 4, y); g.lineTo(ax + 4, y); g.stroke(); }
+      halo(g, Math.abs(val - 1) < 1e-12 ? 'i' : Math.abs(val + 1) < 1e-12 ? '−i' : lbl(val) + 'i', lx, y);
+    }
+  }
+  if (hover) {
+    const [x, y] = toPx(v, W, hover.z[0], hover.z[1]);
+    for (const [w, c] of [[4, 'rgba(0,0,0,.8)'], [1.75, '#fff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(x, y, 6, 0, 2 * Math.PI); g.stroke(); }
+  }
+  const f = x => num(x, Math.max(1, Math.ceil(-Math.log10(v.R)) + 2));
+  $('view').textContent = `Showing Re z from ${f(v.cx - v.R)} to ${f(v.cx + v.R)} and Im z from ${f(v.cy - v.R)} to ${f(v.cy + v.R)}.`;
+}
+const kc = $('kc'), ko = $('ko'), kctx = kc.getContext('2d'), kotx = ko.getContext('2d'), KR = 2.2;
+let KW = 0;
+function drawKey() {
+  if (!KW) return;
+  const N = kc.width, J = {N, re: new Float32Array(N * N), im: new Float32Array(N * N), img: new ImageData(N, N), row: N};
+  for (let y = 0, q = 0; y < N; y++) for (let x = 0; x < N; x++, q++) { J.re[q] = (x + 0.5) / N * 2 * KR - KR; J.im[q] = KR - (y + 0.5) / N * 2 * KR; }
+  paint(J, 0, N); kctx.putImageData(J.img, 0, 0);
+  drawKeyOverlay();
+}
+function drawKeyOverlay() {
+  const g = kotx, w = KW, v = {cx: 0, cy: 0, R: KR};
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ko.width, ko.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [cx, cy] = toPx(v, w, 0, 0), r1 = w / (2 * KR);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.7)'; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, r1, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(cx - w, cy); g.lineTo(cx + w, cy); g.moveTo(cx, cy - w); g.lineTo(cx, cy + w); g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [t, x, y] of [['1', 1, 0], ['−1', -1, 0], ['i', 0, 1], ['−i', 0, -1], ['0', 0, 0]]) { const [px, py] = toPx(v, w, x, y); halo(g, t, px + (x === 0 && y === 0 ? 8 : 0), py + (x === 0 && y === 0 ? 8 : 0), '600 12px "IBM Plex Sans", sans-serif'); }
+  if (hover && hover.w && Number.isFinite(hover.w[0]) && Number.isFinite(hover.w[1])) {
+    let [x, y] = hover.w; const m = Math.hypot(x, y); if (m > KR * 0.97) { x *= KR * 0.97 / m; y *= KR * 0.97 / m; }
+    const [px, py] = toPx(v, w, x, y);
+    for (const [lw, c] of [[4, 'rgba(0,0,0,.85)'], [1.75, '#fff']]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.arc(px, py, 5.5, 0, 2 * Math.PI); g.stroke(); }
+  }
+}
+function readout() {
+  const el = $('read');
+  if (!hover) { el.innerHTML = '<b>Hover over the plot</b><br>to read f(z) here; its color is marked on the key.'; return; }
+  const [x, y] = hover.z, w = hover.w, m = Math.hypot(w[0], w[1]), a = Math.atan2(w[1], w[0]);
+  const ok = Number.isFinite(m);
+  el.innerHTML = `<b>z</b><br>${cstr(x, y, 4)}<br><b>f(z)</b><br>${cstr(w[0], w[1], 4)}<br><b>|f(z)|</b><br>${ok ? num(m) : w[0] !== w[0] ? 'undefined' : '∞'}<br><b>arg f(z)</b><br>${ok && m > 0 ? num(a * 180 / Math.PI, 2) + '°' : '—'}`;
+}
+
+/* ======== controls ======== */
+const exprIn = $('expr'), msg = $('msg');
+$('ex').insertAdjacentHTML('beforeend', EX.map((e, k) => `<option value="${k}">${e[1]}</option>`).join(''));
+$('scheme').innerHTML = SCHEMES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+function syncOptions() {
+  const sc = SCHEMES.find(s => s.id === S.scheme);
+  $('scheme').value = S.scheme; $('desc').textContent = sc.desc;
+  for (const el of document.querySelectorAll('[data-opt]')) el.hidden = !sc.opts.includes(el.dataset.opt);
+  const sq = (S.scheme === 'tiles' || S.scheme === 'polar') && S.square;
+  $('base').disabled = sq;
+  $('basenote').textContent = sq ? `Ring ratio e^(2π/${S.sectors}) ≈ ${num(Math.exp(2 * Math.PI / S.sectors), 3)}, chosen so rings and rays make squares.` : '';
+  $('basenote').hidden = !sq || !sc.opts.includes('basenote');
+  $('wheel').value = S.wheel; $('sectors').value = String(S.sectors); $('square').checked = S.square;
+  $('base').value = String(S.base); $('spacing').value = String(S.spacing); $('axes').checked = S.axes;
+}
+function setExpr(src) {
+  try {
+    const f = makeFast(parse(src));
+    fast = f; S.expr = src.trim(); exprIn.classList.remove('bad'); msg.classList.remove('bad');
+    msg.textContent = `Coloring each point z by the value of f(z) = ${S.expr}.`;
+    return true;
+  } catch (e) {
+    exprIn.classList.add('bad'); msg.classList.add('bad');
+    msg.textContent = fast ? `${e.message}. Still showing f(z) = ${S.expr}.` : e.message;
+    return false;
+  }
+}
+exprIn.value = S.expr;
+if (!setExpr(S.expr)) { exprIn.value = EX[0][0]; setExpr(EX[0][0]); }
+syncOptions();
+let typing = 0, wheelT = 0;
+exprIn.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { if (setExpr(exprIn.value)) { save(); render(); } }, 300); });
+$('fform').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); if (setExpr(exprIn.value)) { save(); render(); } });
+$('ex').addEventListener('change', e => {
+  const k = e.target.value; if (k === '') return;
+  exprIn.value = EX[k][0]; S.cx = 0; S.cy = 0; S.R = EX[k][2];
+  if (setExpr(EX[k][0])) { save(); render(); }
+  e.target.value = '';
+});
+$('scheme').addEventListener('change', e => { S.scheme = e.target.value; syncOptions(); save(); recolor(); });
+for (const [id, conv] of [['wheel', String], ['sectors', Number], ['base', Number], ['spacing', Number]]) $(id).addEventListener('change', e => { S[id] = conv(e.target.value); syncOptions(); save(); recolor(); });
+$('square').addEventListener('change', e => { S.square = e.target.checked; syncOptions(); save(); recolor(); });
+$('axes').addEventListener('change', e => { S.axes = e.target.checked; save(); drawOverlay(); });
+const zoomAt = (k, x, y) => { S.cx = x + (S.cx - x) * k; S.cy = y + (S.cy - y) * k; S.R = Math.min(1e4, Math.max(1e-9, S.R * k)); };
+$('zin').addEventListener('click', () => { zoomAt(0.5, S.cx, S.cy); save(); render(); });
+$('zout').addEventListener('click', () => { zoomAt(2, S.cx, S.cy); save(); render(); });
+$('reset').addEventListener('click', () => { S.cx = 0; S.cy = 0; S.R = 3; save(); render(); });
+
+const evPx = e => { const r = ov.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; };
+let drag = null, pending = false;
+const draftSoon = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(true); }); };
+ov.addEventListener('pointerdown', e => { const [px, py] = evPx(e); drag = {px, py, cx: S.cx, cy: S.cy}; ov.setPointerCapture(e.pointerId); ov.classList.add('drag'); });
+ov.addEventListener('pointermove', e => {
+  const [px, py] = evPx(e);
+  if (drag) { const k = 2 * S.R / W; S.cx = drag.cx - (px - drag.px) * k; S.cy = drag.cy + (py - drag.py) * k; hover = null; draftSoon(); return; }
+  const z = toZ({cx: S.cx, cy: S.cy, R: S.R}, W, px, py);
+  if (fast) fast(z[0], z[1], tmp);
+  hover = {z, w: [tmp.re, tmp.im]};
+  const c = $('coord'); c.textContent = `z = ${cstr(z[0], z[1], 3)}  ↦  f(z) = ${cstr(tmp.re, tmp.im, 3)}`; c.hidden = false;
+  drawOverlay(); drawKeyOverlay(); readout();
+});
+const endDrag = () => { if (drag) { drag = null; ov.classList.remove('drag'); save(); render(); } };
+ov.addEventListener('pointerup', endDrag); ov.addEventListener('pointercancel', endDrag);
+ov.addEventListener('pointerleave', () => { $('coord').hidden = true; if (!drag) { hover = null; drawOverlay(); drawKeyOverlay(); readout(); } });
+ov.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [px, py] = evPx(e), z = toZ({cx: S.cx, cy: S.cy, R: S.R}, W, px, py);
+  zoomAt(Math.exp(Math.max(-0.5, Math.min(0.5, e.deltaY * 0.0015))), z[0], z[1]);
+  draftSoon(); clearTimeout(wheelT); wheelT = setTimeout(() => { save(); render(); }, 220);
+}, {passive: false});
+
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = fig.getBoundingClientRect(), w = Math.round(Math.min(r.width, r.height));
+  if (w && w !== W) { W = w; cv.width = cv.height = Math.round(W * dpr); ov.width = ov.height = Math.round(W * dpr); render(); }
+  const k = kc.parentElement.getBoundingClientRect(), kw = Math.round(k.width);
+  if (kw && kw !== KW) { KW = kw; kc.width = kc.height = Math.round(KW * dpr); ko.width = ko.height = Math.round(KW * dpr); drawKey(); }
+};
+const ro = new ResizeObserver(resize); ro.observe(fig); ro.observe(kc.parentElement);
+if (document.fonts) document.fonts.ready.then(() => { drawOverlay(); drawKeyOverlay(); });
+readout();
+}
+</script>
+</body>
+</html>
