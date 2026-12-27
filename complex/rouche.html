@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rouché's Theorem, Walked Through</title>
+<meta name="claude:search" content="An animated visualization of Rouché's theorem. Draw a closed path Γ, enter two functions f and g, and watch f(z), g(z) and f(z) − g(z) traced as z runs along Γ, with circles about the origin of radii |f − g|, |f| and |f| + |g|. The page marks where the traditional inequality |f − g| < |f| or the symmetric one |f − g| < |f| + |g| fails, counts the winding numbers of f(Γ) and g(Γ) about 0, finds the zeros of f and g inside Γ, and has a dog-walking mode: the tree at the origin, the walker at f(z), the dog at g(z), and the leash of length |f(z) − g(z)|.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, one of a set: calm, exact, a working instrument
+   IDEA walk along Γ and watch f and g go around the origin together, or not; the walker, the dog and the tree make it physical
+   PICTURE the z-plane with Γ and the zeros marked, beside the w-plane with the traced images, three circles about 0, or a tree, a walker and a dog on a leash
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; f and the walker blue, g and the dog orange, f − g and the leash violet, |f| + |g| green, failures red
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: two planes and a control column, result cards under the planes; tablet: planes in a row, controls and cards below; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#fbfcfe,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--grid:light-dark(#e6ecf3,#18232d);--grid2:light-dark(#cfd9e5,#243241);--path:light-dark(#13202c,#e4ebf1);--hi:light-dark(#c2255c,#f06595);--fc:light-dark(#1c64d6,#6ea8ff);--gc:light-dark(#e8590c,#ff922b);--dc:light-dark(#7048e8,#b197fc);--sc:light-dark(#2b8a3e,#69db7c);--bad:light-dark(#e03131,#ff6b6b);--trunk:light-dark(#8b5a2b,#c08552);--leaf:light-dark(#2f9e44,#51cf66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;font-size:15px;color:#dbe4ff;max-width:94ch}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Rouché’s theorem, walked through</h1>
+    <p>Let <i>f</i> and <i>g</i> be holomorphic on and inside a closed path Γ. If |<i>f</i>(<i>z</i>) − <i>g</i>(<i>z</i>)| &lt; |<i>f</i>(<i>z</i>)| on Γ, or more generally if |<i>f</i>(<i>z</i>) − <i>g</i>(<i>z</i>)| &lt; |<i>f</i>(<i>z</i>)| + |<i>g</i>(<i>z</i>)| on Γ, then <i>f</i>(Γ) and <i>g</i>(Γ) wind around 0 the same number of times, so <i>f</i> and <i>g</i> have the same number of zeros inside Γ. Walk along Γ and watch why.</p>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;gap:clamp(14px,1.8vw,22px);grid-template-areas:"zc" "wc" "panel" "cards"}
+@media (min-width:760px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"zc wc" "panel cards";align-items:start}}
+@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px;grid-template-rows:auto 1fr;grid-template-areas:"zc wc panel" "cards cards panel"}.cards{align-content:start}}
+.pic{margin:0}
+#pz{grid-area:zc}#pw{grid-area:wc}
+.pic figcaption{font-size:15px;margin:0 0 6px;color:var(--mute);line-height:1.35;min-height:2.7em}
+.pic figcaption b{color:var(--ink);font-weight:600}
+.fig{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cz{cursor:crosshair}#cw{cursor:move}
+.zoom{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
+.zoom button{height:34px;min-width:34px;padding:0 9px;border-radius:6px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);font:600 13px "IBM Plex Sans",sans-serif;cursor:pointer;opacity:.92}
+.zoom button.sym{font-size:18px;padding:0}
+.zoom button:hover{border-color:var(--acc);color:var(--acc)}
+.zoom button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kf{color:var(--fc);font-weight:600}.kg{color:var(--gc);font-weight:600}.kd{color:var(--dc);font-weight:600}.ks{color:var(--sc);font-weight:600}.kb{color:var(--bad);font-weight:600}
+</style>
+<main class="band wrap">
+<div class="stage">
+  <figure class="pic" id="pz"><figcaption><b>Γ in the <i>z</i>-plane.</b> Zeros of <span class="kf"><i>f</i> ○</span> and <span class="kg"><i>g</i> ◇</span> are marked; red shows where |<i>f</i> − <i>g</i>| &lt; |<i>f</i>| fails.</figcaption>
+    <div class="fig" id="fz"><canvas id="cz" role="img" aria-label="The z-plane with the path Gamma, the zeros of f and g, and the moving point z. Click to draw with the chosen tool."></canvas><div class="zoom"><button type="button" class="sym" id="zin" aria-label="Zoom in">+</button><button type="button" class="sym" id="zout" aria-label="Zoom out">−</button><button type="button" id="zreset">Reset</button></div></div></figure>
+  <figure class="pic" id="pw"><figcaption id="capw"></figcaption>
+    <div class="fig" id="fw"><canvas id="cw" role="img" aria-label="The images of Gamma under f, g and f minus g, traced as z moves, or the walker, dog and tree. Drag to pan, scroll to zoom."></canvas><div class="zoom"><button type="button" id="wfit">Fit</button></div></div></figure>
+
+<style>
+.panel{grid-area:panel;display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0}
+.grp{display:flex;flex-direction:column;gap:8px}
+.frow{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;align-items:center}
+.frow label{font:italic 18px "STIX Two Text",Georgia,serif;white-space:nowrap}
+select,.btn,input[type=text]{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+input[type=text]{font:500 15px "IBM Plex Mono",monospace;width:100%}
+input.bad{border-color:var(--bad)}
+select{width:100%}
+.btn{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.btn.go:hover:not(:disabled){color:var(--bg);filter:brightness(1.08)}
+select:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ferr{font-size:14px;color:var(--bad);margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:8px;background:var(--bg)}
+.seg button,.tools button{height:38px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true],.tools button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.seg button:focus-visible,.tools button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border:1px solid var(--edge);border-radius:8px;background:var(--bg)}
+.tl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;font-size:12.5px;color:var(--mute)}
+#tline{width:100%;height:34px;cursor:pointer;touch-action:none;display:block}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.row2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.live{background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:8px 12px;margin:0}
+.live div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid var(--edge);font-size:14px}
+.live div:last-child{border-bottom:0}
+.live dt{color:var(--mute)}
+.live dd{margin:0;font:500 13.5px "IBM Plex Mono",monospace;text-align:right}
+.hint{font-size:14px;color:var(--mute);margin:0;min-height:3em}
+</style>
+  <section class="panel" aria-label="Functions, animation and drawing tools">
+    <div class="grp">
+      <div class="frow"><label for="fin" class="kf">f(z) =</label><input type="text" id="fin" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+      <div class="frow"><label for="gin" class="kg">g(z) =</label><input type="text" id="gin" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+      <select id="ex" aria-label="Examples"></select>
+      <p class="ferr" id="ferr" hidden></p>
+    </div>
+    <div class="grp">
+      <h2>Walk along Γ</h2>
+      <div class="btns"><button type="button" class="btn go" id="play">Play</button><button type="button" class="btn" id="restart">Start over</button></div>
+      <div class="tl"><span>|<i>f</i>−<i>g</i>|&lt;|<i>f</i>|<br>&lt;|<i>f</i>|+|<i>g</i>|</span><canvas id="tline" aria-label="Where along Gamma each inequality fails; click to jump there"></canvas></div>
+      <input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position along Γ">
+      <div class="row2"><label for="speed">Speed</label><select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option><option value="4">Very fast</option></select></div>
+      <div class="seg" role="group" aria-label="Picture on the right"><button type="button" id="mR" aria-pressed="true">Circles</button><button type="button" id="mD" aria-pressed="false">Dog walk</button></div>
+      <label class="chk"><input type="checkbox" id="trail"> Show the whole image curves faintly</label>
+      <dl class="live" id="live"></dl>
+    </div>
+    <div class="grp">
+      <h2>Draw Γ</h2>
+      <div class="tools" role="group" aria-label="Drawing tool">
+        <button type="button" data-tool="line" aria-pressed="true">Line</button>
+        <button type="button" data-tool="arc" aria-pressed="false">Arc</button>
+        <button type="button" data-tool="circle" aria-pressed="false">Circle</button>
+        <button type="button" data-tool="edit" aria-pressed="false">Edit</button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="btns"><button type="button" class="btn" id="finish">Finish piece</button><button type="button" class="btn" id="undo">Undo</button><button type="button" class="btn" id="clear">Clear</button></div>
+      <div class="btns"><button type="button" class="btn" id="reverse">Reverse Γ</button></div>
+      <select id="pre" aria-label="Ready-made paths"></select>
+      <label class="chk"><input type="checkbox" id="snap"> Snap to the grid</label>
+      <div class="row2"><label for="dir">New circles</label><select id="dir"><option value="1">counterclockwise</option><option value="-1">clockwise</option></select></div>
+    </div>
+  </section>
+
+<style>
+.cards{grid-area:cards;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.card{border:1px solid var(--edge);border-radius:8px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card.wide{grid-column:1/-1}
+.card h3{font:600 15px/1.25 "IBM Plex Sans",sans-serif;margin:0}
+.card p{margin:0;font-size:14px;line-height:1.5}
+.card .ok{border-left:3px solid var(--sc);padding-left:8px}
+.card .no{border-left:3px solid var(--bad);padding-left:8px}
+.card .warn{color:var(--bad);font-size:14px}
+.card .big{font-size:15px;line-height:1.5}
+.card ul,.card ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.card li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--edge);padding:6px 0;font-size:14px;line-height:1.45}
+.card li:last-child{border-bottom:0}
+.card li .mk{flex:none;width:16px;text-align:center;font-weight:600}
+.card li .tx{flex:1 1 auto}
+.card li .ops{flex:none;display:flex;gap:4px}
+.card li .ops button{width:30px;height:30px;border-radius:5px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px;line-height:1}
+.card li .ops button:hover{border-color:var(--acc);color:var(--acc)}
+.card li.hl{background:color-mix(in srgb,var(--hi) 10%,transparent)}
+.num{font:500 14px "IBM Plex Mono",monospace}
+</style>
+  <section class="cards" aria-label="Results">
+    <div class="card"><h3>The two inequalities on Γ</h3><p id="cTrad"></p><p id="cMod"></p></div>
+    <div class="card"><h3>Winding around the origin</h3><p id="cWind"></p><p id="cSoFar"></p></div>
+    <div class="card"><h3>Zeros inside Γ</h3><p id="cZf"></p><p id="cZg"></p></div>
+    <div class="card wide"><h3>What Rouché’s theorem says here</h3><p class="big" id="cConc"></p><p class="warn" id="cWarn" hidden></p></div>
+    <div class="card wide"><h3>The pieces of Γ</h3><p id="pnote" style="color:var(--mute)"></p><ol id="segs"></ol></div>
+  </section>
+</div>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="grid" style="color:var(--grid)"></span><span data-k="grid2" style="color:var(--grid2)"></span><span data-k="path" style="color:var(--path)"></span><span data-k="hi" style="color:var(--hi)"></span><span data-k="fc" style="color:var(--fc)"></span><span data-k="gc" style="color:var(--gc)"></span><span data-k="dc" style="color:var(--dc)"></span><span data-k="sc" style="color:var(--sc)"></span><span data-k="bad" style="color:var(--bad)"></span><span data-k="acc" style="color:var(--acc)"></span><span data-k="bg" style="color:var(--bg)"></span><span data-k="track" style="color:var(--track)"></span><span data-k="trunk" style="color:var(--trunk)"></span><span data-k="leaf" style="color:var(--leaf)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const TAU = 2 * Math.PI;
+const trim = (x, d = 3) => { if (!Number.isFinite(x)) return x !== x ? 'undefined' : '∞'; let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const ctrim = (re, im, d = 3) => {
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return 'undefined';
+  if (Math.max(Math.abs(re), Math.abs(im)) >= 1e5) return `${re.toPrecision(4)} ${im < 0 ? '−' : '+'} ${Math.abs(im).toPrecision(4)}i`.replace('-', '−');
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (I === 0) return trim(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : trim(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return trim(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+const nice = x => Math.abs(x) >= 1e4 ? x.toPrecision(4) : trim(x, Math.abs(x) >= 100 ? 1 : 3);
+
+/* ======== paths and examples ======== */
+const C = (c, r, dir = 1) => [{k: 'circle', c, r, dir}];
+const PRE = [
+  ['Unit circle, counterclockwise', C([0, 0], 1)],
+  ['Circle |z| = 2, counterclockwise', C([0, 0], 2)],
+  ['Circle |z| = 0.5, counterclockwise', C([0, 0], 0.5)],
+  ['Square with corners ±1.5 ± 1.5i', [{k: 'line', p: [1.5, -1.5], q: [1.5, 1.5]}, {k: 'line', p: [1.5, 1.5], q: [-1.5, 1.5]}, {k: 'line', p: [-1.5, 1.5], q: [-1.5, -1.5]}, {k: 'line', p: [-1.5, -1.5], q: [1.5, -1.5]}]],
+  ['Upper half-disc of radius 2', [{k: 'line', p: [-2, 0], q: [2, 0]}, {k: 'arc', p: [2, 0], m: [0, 2], q: [-2, 0]}]],
+  ['Annulus 0.5 < |z| < 1.5 (outer counterclockwise, inner clockwise)', [...C([0, 0], 1.5), ...C([0, 0], 0.5, -1)]]
+];
+const EX = [
+  ['z^2', 'z^2 + 0.5z + 0.2', 0, 'both inequalities hold (a short leash)'],
+  ['z^5', 'z^5 + 3z^3 + 7', 1, 'both hold on |z| = 2: five zeros each'],
+  ['7', 'z^5 + 3z^3 + 7', 0, 'both hold on |z| = 1: no zeros in the disc'],
+  ['4z^2', '4z^2 - exp(z)', 0, 'both hold: e^z = 4z² twice in the disc'],
+  ['z^2', '2(z - 0.4)(z + 0.3)', 0, 'only the symmetric inequality holds'],
+  ['z', 'z + 1.5', 0, 'both fail: the leash is too long'],
+  ['z^2', 'z^2 + 1.2', 0, 'both fail: 2 zeros against none']
+];
+
+/* ======== state ======== */
+const DEF = {fsrc: EX[0][0], gsrc: EX[0][1], segs: PRE[0][1], view: {cx: 0, cy: 0, h: 3.2}, snap: true, dir: 1, tool: 'line', mode: 'rouche', speed: 1, trail: true};
+const S = JSON.parse(JSON.stringify(DEF));
+const KEY = 'rouche-walk-v1';
+const fin2 = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const validSeg = s => s && ((s.k === 'line' && fin2(s.p) && fin2(s.q)) || (s.k === 'arc' && fin2(s.p) && fin2(s.m) && fin2(s.q)) || (s.k === 'circle' && fin2(s.c) && Number.isFinite(s.r) && s.r > 0 && (s.dir === 1 || s.dir === -1)));
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    for (const k of ['fsrc', 'gsrc']) if (typeof s[k] === 'string' && s[k].length < 300) S[k] = s[k];
+    if (Array.isArray(s.segs) && s.segs.length <= 200 && s.segs.every(validSeg)) S.segs = s.segs;
+    if (s.view && [s.view.cx, s.view.cy, s.view.h].every(Number.isFinite) && s.view.h > 1e-6 && s.view.h < 1e6) S.view = s.view;
+    for (const k of ['snap', 'trail']) if (typeof s[k] === 'boolean') S[k] = s[k];
+    if (s.dir === 1 || s.dir === -1) S.dir = s.dir;
+    if (['line', 'arc', 'circle', 'edit'].includes(s.tool)) S.tool = s.tool;
+    if (s.mode === 'rouche' || s.mode === 'dog') S.mode = s.mode;
+    if ([0.5, 1, 2, 4].includes(s.speed)) S.speed = s.speed;
+  }
+} catch (e) {}
+let saveT = 0;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 200); };
+
+/* ======== geometry of the pieces ======== */
+function arcGeom(p, m, q) {
+  const [ax, ay] = p, [bx, by] = m, [cx, cy] = q, span = Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), Math.hypot(cx - bx, cy - by));
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (!(span > 0) || Math.abs(d) < 1e-9 * span * span) return null;
+  const A = ax * ax + ay * ay, B = bx * bx + by * by, Cc = cx * cx + cy * cy;
+  const ux = (A * (by - cy) + B * (cy - ay) + Cc * (ay - by)) / d, uy = (A * (cx - bx) + B * (ax - cx) + Cc * (bx - ax)) / d;
+  const r = Math.hypot(ax - ux, ay - uy), a0 = Math.atan2(ay - uy, ax - ux), a1 = Math.atan2(cy - uy, cx - ux);
+  const ccw = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0;
+  let D = a1 - a0;
+  if (ccw) { while (D <= 0) D += TAU; while (D > TAU) D -= TAU; } else { while (D >= 0) D -= TAU; while (D < -TAU) D += TAU; }
+  return {c: [ux, uy], r, a0, D};
+}
+function geom(s) {
+  if (s.k === 'line') return {line: true, p: s.p, q: s.q};
+  if (s.k === 'circle') return {line: false, full: true, c: s.c, r: s.r, a0: 0, D: s.dir * TAU};
+  const g = arcGeom(s.p, s.m, s.q);
+  return g ? {line: false, ...g} : {line: true, p: s.p, q: s.q};
+}
+const zAt = (g, t) => g.line ? [g.p[0] + t * (g.q[0] - g.p[0]), g.p[1] + t * (g.q[1] - g.p[1])] : [g.c[0] + g.r * Math.cos(g.a0 + g.D * t), g.c[1] + g.r * Math.sin(g.a0 + g.D * t)];
+const dzAt = (g, t) => g.line ? [g.q[0] - g.p[0], g.q[1] - g.p[1]] : [-g.r * g.D * Math.sin(g.a0 + g.D * t), g.r * g.D * Math.cos(g.a0 + g.D * t)];
+const lenOf = g => g.line ? Math.hypot(g.q[0] - g.p[0], g.q[1] - g.p[1]) : Math.abs(g.r * g.D);
+const startOf = s => s.k === 'circle' ? [s.c[0] + s.r, s.c[1]] : s.p;
+const endOf = s => s.k === 'circle' ? [s.c[0] + s.r, s.c[1]] : s.q;
+const same = (a, b) => Math.abs(a[0] - b[0]) <= 1e-9 * (1 + Math.abs(a[0])) && Math.abs(a[1] - b[1]) <= 1e-9 * (1 + Math.abs(a[1]));
+function isClosed(segs) {
+  if (!segs.length) return false;
+  const starts = segs.map(startOf), used = new Array(starts.length).fill(false);
+  for (const s of segs) { const e = endOf(s); const j = starts.findIndex((p, k) => !used[k] && same(p, e)); if (j < 0) return false; used[j] = true; }
+  return true;
+}
+/* exact winding number of Γ around a point (straight pieces: angle between endpoints; arcs: chord angle plus ±2π inside the segment) */
+function windPoint(segs, w) {
+  let tot = 0, dist = Infinity;
+  const ang = (a, b) => { const ux = a[0] - w[0], uy = a[1] - w[1], vx = b[0] - w[0], vy = b[1] - w[1]; return Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy); };
+  for (const s of segs) {
+    const g = geom(s);
+    if (g.line) { tot += ang(g.p, g.q); const ex = g.q[0] - g.p[0], ey = g.q[1] - g.p[1], L = ex * ex + ey * ey; let t = L ? ((w[0] - g.p[0]) * ex + (w[1] - g.p[1]) * ey) / L : 0; t = Math.max(0, Math.min(1, t)); dist = Math.min(dist, Math.hypot(g.p[0] + t * ex - w[0], g.p[1] + t * ey - w[1])); continue; }
+    const dc = Math.hypot(w[0] - g.c[0], w[1] - g.c[1]);
+    if (g.full) { if (dc < g.r) tot += Math.sign(g.D) * TAU; dist = Math.min(dist, Math.abs(dc - g.r)); continue; }
+    const n = Math.max(1, Math.ceil(Math.abs(g.D) / (Math.PI / 2) - 1e-9));
+    for (let j = 0; j < n; j++) {
+      const A = zAt(g, j / n), B = zAt(g, (j + 1) / n), M = zAt(g, (j + 0.5) / n);
+      tot += ang(A, B);
+      if (dc < g.r) { const sw = (B[0] - A[0]) * (w[1] - A[1]) - (B[1] - A[1]) * (w[0] - A[0]), sm = (B[0] - A[0]) * (M[1] - A[1]) - (B[1] - A[1]) * (M[0] - A[0]); if (sw * sm > 0) tot += Math.sign(g.D) * TAU; }
+    }
+    let sa = (Math.atan2(w[1] - g.c[1], w[0] - g.c[0]) - g.a0) * Math.sign(g.D); sa -= TAU * Math.floor(sa / TAU);
+    if (sa <= Math.abs(g.D)) dist = Math.min(dist, Math.abs(dc - g.r));
+    dist = Math.min(dist, Math.hypot(...zAt(g, 0).map((v, i) => v - w[i])), Math.hypot(...zAt(g, 1).map((v, i) => v - w[i])));
+  }
+  return {n: tot / TAU, dist};
+}
+
+/* ======== zeros (grid, Newton, then the argument principle on a small circle) ======== */
+function newton(h, x, y, cell, scale) {
+  const o = {re: 0, im: 0}, o1 = {re: 0, im: 0}, o2 = {re: 0, im: 0};
+  for (let it = 0; it < 100; it++) {
+    h(x, y, o); if (!Number.isFinite(o.re) || !Number.isFinite(o.im)) return null;
+    if (o.re === 0 && o.im === 0) return [x, y];
+    const d = 1e-7 * (1 + Math.hypot(x, y)); h(x + d, y, o1); h(x - d, y, o2);
+    const pr = (o1.re - o2.re) / (2 * d), pi = (o1.im - o2.im) / (2 * d), q = pr * pr + pi * pi;
+    if (!(q > 0) || !Number.isFinite(q)) return null;
+    let sr = (o.re * pr + o.im * pi) / q, si = (o.im * pr - o.re * pi) / q;
+    const L = Math.hypot(sr, si); if (L > 2 * cell) { sr *= 2 * cell / L; si *= 2 * cell / L; }
+    x -= sr; y -= si;
+    if (L < 1e-15 * (1 + Math.hypot(x, y))) break;
+  }
+  h(x, y, o);
+  return Number.isFinite(o.re) && Math.hypot(o.re, o.im) <= 1e-8 * scale ? [x, y] : null;
+}
+/* on a small circle, log h = m log(w − δ) + analytic: the winding gives m, the coefficient of 1/w gives −mδ */
+function recenter(h, z, rho) {
+  const N = 128, o = {re: 0, im: 0}, L = [];
+  let prev = 0, cum = 0, first = 0;
+  for (let j = 0; j < N; j++) {
+    const t = TAU * (j + 0.5) / N; h(z[0] + rho * Math.cos(t), z[1] + rho * Math.sin(t), o);
+    if (!Number.isFinite(o.re) || !Number.isFinite(o.im) || (o.re === 0 && o.im === 0)) return {z, m: 1};
+    const a = Math.atan2(o.im, o.re);
+    if (j === 0) { cum = a; first = a; } else { let d = a - prev; d -= TAU * Math.round(d / TAU); cum += d; }
+    prev = a; L.push([Math.log(Math.hypot(o.re, o.im)), cum, t]);
+  }
+  let d = first - prev; d -= TAU * Math.round(d / TAU);
+  const m = Math.round((cum + d - first) / TAU); if (m < 1) return {z, m: Math.max(1, m)};
+  let cr = 0, ci = 0;
+  for (const [lr, li, t] of L) { const im = li - m * t, c = Math.cos(t), s = Math.sin(t); cr += lr * c - im * s; ci += lr * s + im * c; }
+  const dr = -rho * cr / N / m, di = -rho * ci / N / m;
+  return {z: Math.hypot(dr, di) < rho ? [z[0] + dr, z[1] + di] : z, m};
+}
+function zerosOf(h, R) {
+  const Wd = R.x1 - R.x0, Hd = R.y1 - R.y0, nx = Math.max(40, Math.round(170 * Math.sqrt(Wd / Hd))), ny = Math.max(40, Math.round(170 * Math.sqrt(Hd / Wd)));
+  const o = {re: 0, im: 0}, A = new Float64Array((nx + 1) * (ny + 1)), dx = Wd / nx, dy = Hd / ny;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { h(R.x0 + i * dx, R.y0 + j * dy, o); const v = Math.hypot(o.re, o.im); A[j * (nx + 1) + i] = Number.isFinite(v) ? v : Infinity; }
+  const out = [];
+  for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
+    const v = A[j * (nx + 1) + i]; if (!Number.isFinite(v)) continue;
+    let mn = true, mx = 0;
+    for (let b = -1; b <= 1 && mn; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const w = A[(j + b) * (nx + 1) + i + a]; if (w < v) { mn = false; break; } if (Number.isFinite(w)) mx = Math.max(mx, w); }
+    if (!mn || !(v < 0.7 * mx || v === 0)) continue;
+    let z = newton(h, R.x0 + i * dx, R.y0 + j * dy, Math.max(dx, dy), Math.max(mx, 1e-300));
+    if (!z) continue;
+    const rho = 0.05 * Math.max(dx, dy); let r1 = recenter(h, z, rho); const r2 = recenter(h, r1.z, rho / 10);
+    z = r2.z;
+    if (z[0] < R.x0 - dx || z[0] > R.x1 + dx || z[1] < R.y0 - dy || z[1] > R.y1 + dy) continue;
+    if (!out.some(q => Math.hypot(q.z[0] - z[0], q.z[1] - z[1]) < 1e-6 * (1 + Math.hypot(...z)))) out.push({z, m: r1.m});
+    if (out.length > 200) return out;
+  }
+  return out;
+}
+const NH = new Set(['conj', 'abs', 're', 'im', 'arg']);
+function analyze(ast) {
+  const watch = [], flags = {nonHolo: false, cut: false};
+  const isNum = n => n.t === 'num';
+  const walk = n => {
+    if (n.t === 'fn') {
+      if (NH.has(n.name)) flags.nonHolo = true;
+      if (n.name === 'tan') watch.push({t: 'fn', name: 'cos', a: n.a});
+      if (n.name === 'tanh') watch.push({t: 'fn', name: 'cosh', a: n.a});
+      if (n.name === 'log' || n.name === 'ln' || n.name === 'sqrt') flags.cut = true;
+      walk(n.a);
+    } else if (n.t === 'neg') walk(n.a);
+    else if (n.t === 'bin') {
+      if (n.op === '/' && !isNum(n.b)) watch.push(n.b);
+      if (n.op === '^' && !isNum(n.a)) { const e = n.b; if (e.t === 'num' && e.im === 0 && Number.isInteger(e.re)) { if (e.re < 0) watch.push(n.a); } else flags.cut = true; }
+      walk(n.a); walk(n.b);
+    }
+  };
+  walk(ast);
+  return {watch, flags};
+}
+
+/* ======== functions ======== */
+let FF = null, GG = null, FA = null, GA = null;
+function setFns() {
+  const errs = [];
+  try { const a = parse(S.fsrc); FF = makeFast(a); FA = analyze(a); $('fin').classList.remove('bad'); } catch (e) { FF = null; errs.push('f: ' + e.message); $('fin').classList.add('bad'); }
+  try { const a = parse(S.gsrc); GG = makeFast(a); GA = analyze(a); $('gin').classList.remove('bad'); } catch (e) { GG = null; errs.push('g: ' + e.message); $('gin').classList.add('bad'); }
+  $('ferr').hidden = !errs.length; $('ferr').textContent = errs.join(' ');
+}
+
+/* ======== walking along Γ: samples, windings, failures ======== */
+let DATA = null;
+function precompute() {
+  DATA = null;
+  if (!FF || !GG || !S.segs.length) return;
+  const G = S.segs.map(geom), lens = G.map(lenOf), L = lens.reduce((a, b) => a + b, 0); if (!(L > 0)) return;
+  const cum = []; lens.reduce((a, l, i) => { cum[i] = a; return a + l; }, 0);
+  const o = {re: 0, im: 0};
+  const ev = (i, t) => { const z = zAt(G[i], t); FF(z[0], z[1], o); const f = [o.re, o.im]; GG(z[0], z[1], o); const g = [o.re, o.im]; return {i, t, s: (cum[i] + t * lens[i]) / L, z, f, g}; };
+  const adiff = (a, b) => Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]));
+  const big = (a, b) => { const d = [a[0] - b[0], a[1] - b[1]], ma = Math.hypot(...a), mb = Math.hypot(...b); return Math.hypot(...d) > 0.08 * Math.max(ma, mb) && Math.hypot(...d) > 1e-12; };
+  const smp = [];
+  const need = (p, q) => { const pd = [p.f[0] - p.g[0], p.f[1] - p.g[1]], qd = [q.f[0] - q.g[0], q.f[1] - q.g[1]]; return adiff(p.f, q.f) > 0.25 || adiff(p.g, q.g) > 0.25 || adiff(pd, qd) > 0.25 || big(p.f, q.f) || big(p.g, q.g); };
+  const refine = (p, q, dep) => { if (dep < 12 && smp.length < 30000 && need(p, q)) { const m = ev(p.i, (p.t + q.t) / 2); refine(p, m, dep + 1); smp.push(m); refine(m, q, dep + 1); } };
+  G.forEach((g, i) => {
+    const n0 = Math.max(32, Math.round(1600 * lens[i] / L)); let p = ev(i, 0); smp.push(p);
+    for (let j = 1; j <= n0; j++) { const q = ev(i, j / n0); refine(p, q, 0); smp.push(q); p = q; }
+  });
+  /* cumulative angles (within each piece; the jumps between pieces add nothing) */
+  const n = smp.length, cf = new Float64Array(n), cg = new Float64Array(n), trad = new Uint8Array(n);
+  let zeroF = null, zeroG = null, minMargin = Infinity, failLen = 0, fmax = 0;
+  const ang = (a, b) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+  for (let k = 0; k < n; k++) {
+    const p = smp[k], af = Math.hypot(...p.f), ag = Math.hypot(...p.g), ad = Math.hypot(p.f[0] - p.g[0], p.f[1] - p.g[1]);
+    if (!(af > 1e-12 * (1 + ag))) zeroF = zeroF || p; if (!(ag > 1e-12 * (1 + af))) zeroG = zeroG || p;
+    trad[k] = !(ad < af) ? 1 : 0; minMargin = Math.min(minMargin, af - ad);
+    fmax = Math.max(fmax, Number.isFinite(af) ? af : 0, Number.isFinite(ag) ? ag : 0, Number.isFinite(ad) ? ad : 0);
+    if (k && smp[k - 1].i === p.i) { cf[k] = cf[k - 1] + ang(smp[k - 1].f, p.f); cg[k] = cg[k - 1] + ang(smp[k - 1].g, p.g); if (trad[k] && trad[k - 1]) failLen += p.s - smp[k - 1].s; }
+    else if (k) { cf[k] = cf[k - 1]; cg[k] = cg[k - 1]; }
+  }
+  /* the symmetric inequality fails exactly where f/g is a negative real number (or f or g is 0): find where Im(f·ḡ) changes sign with Re(f·ḡ) < 0 */
+  const fg = p => [p.f[0] * p.g[0] + p.f[1] * p.g[1], p.f[1] * p.g[0] - p.f[0] * p.g[1]];
+  const mod = [];
+  for (let k = 1; k < n; k++) {
+    const a = smp[k - 1], b = smp[k]; if (a.i !== b.i) continue;
+    const ca = fg(a), cb = fg(b);
+    if (ca[1] * cb[1] > 0) continue;
+    if (ca[0] >= 0 && cb[0] >= 0) continue;
+    let lo = a, hi = b, cl = ca;
+    for (let it = 0; it < 40; it++) { const m = ev(a.i, (lo.t + hi.t) / 2), cm = fg(m); if (cm[1] * cl[1] <= 0) hi = m; else { lo = m; cl = cm; } }
+    const c = fg(hi);
+    if (c[0] < 0 && !mod.some(q => Math.abs(q.s - hi.s) < 1e-7)) mod.push(hi);
+  }
+  for (const p of [zeroF, zeroG]) if (p && !mod.some(q => Math.abs(q.s - p.s) < 1e-7)) mod.push(p);
+  mod.sort((a, b) => a.s - b.s);
+  const closed = isClosed(S.segs);
+  DATA = {G, lens, cum, L, smp, cf, cg, trad, mod, closed, zeroF, zeroG, minMargin, failFrac: failLen, fmax,
+    wf: cf[n - 1] / TAU, wg: cg[n - 1] / TAU};
+  findZeros();
+}
+/* zeros of f and g near Γ, with multiplicity and winding number */
+function findZeros() {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of DATA.smp) { x0 = Math.min(x0, p.z[0]); x1 = Math.max(x1, p.z[0]); y0 = Math.min(y0, p.z[1]); y1 = Math.max(y1, p.z[1]); }
+  const sz = Math.max(x1 - x0, y1 - y0, 0.5), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, h = 0.62 * sz;
+  const R = {x0: cx - h, x1: cx + h, y0: cy - h, y1: cy + h};
+  const tag = list => list.map(q => { const w = windPoint(S.segs, q.z); return {...q, n: w.dist < 1e-9 * (1 + sz) ? null : Math.round(w.n), on: w.dist < 1e-9 * (1 + sz)}; });
+  DATA.zf = tag(zerosOf(FF, R)); DATA.zg = tag(zerosOf(GG, R));
+  const sing = [];
+  for (const [nm, A] of [['f', FA], ['g', GA]]) for (const w of A.watch) { let h2; try { h2 = makeFast(w); } catch (e) { continue; } for (const q of zerosOf(h2, R)) { const wn = windPoint(S.segs, q.z); if (Math.abs(wn.n) > 0.5 || wn.dist < 1e-6) sing.push({nm, z: q.z}); } }
+  DATA.sing = sing;
+}
+/* the exact state at a fraction s of the way along Γ */
+function stateAt(s) {
+  const D = DATA, sL = Math.min(1, Math.max(0, s)) * D.L;
+  let i = 0; while (i < D.G.length - 1 && sL > D.cum[i] + D.lens[i]) i++;
+  const t = D.lens[i] > 0 ? Math.min(1, Math.max(0, (sL - D.cum[i]) / D.lens[i])) : 0, z = zAt(D.G[i], t), o = {re: 0, im: 0};
+  FF(z[0], z[1], o); const f = [o.re, o.im]; GG(z[0], z[1], o); const g = [o.re, o.im];
+  let lo = 0, hi = D.smp.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D.smp[m].s <= s && !(D.smp[m].i > i)) lo = m; else hi = m - 1; }
+  const k = lo, p = D.smp[k], ang = (a, b) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+  const same = p.i === i;
+  return {i, t, z, f, g, k, wf: (D.cf[k] + (same ? ang(p.f, f) : 0)) / TAU, wg: (D.cg[k] + (same ? ang(p.g, g) : 0)) / TAU};
+}
+
+/* ======== drawing ======== */
+const cz = $('cz'), gz = cz.getContext('2d'), cw = $('cw'), gw = cw.getContext('2d'), ctl = $('tline'), gt = ctl.getContext('2d');
+let Wz = 0, Ww = 0, Wt = 0, dpr = 1;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+const Pz = (x, y) => { const k = Wz / S.view.h; return [Wz / 2 + (x - S.view.cx) * k, Wz / 2 - (y - S.view.cy) * k]; };
+const Zz = (px, py) => { const k = Wz / S.view.h; return [S.view.cx + (px - Wz / 2) / k, S.view.cy - (py - Wz / 2) / k]; };
+let WV = {cx: 0, cy: 0, h: 4}, wAuto = true;
+const Pw = (x, y) => { const k = Ww / WV.h, X = Ww / 2 + (x - WV.cx) * k, Y = Ww / 2 - (y - WV.cy) * k; return [Math.max(-1e6, Math.min(1e6, X)), Math.max(-1e6, Math.min(1e6, Y))]; };
+function steps(h) { const raw = h / 6, e = Math.pow(10, Math.floor(Math.log10(raw))); let M = 10 * e, mant = 1; for (const m of [1, 2, 5]) if (m * e >= raw) { M = m * e; mant = m; break; } return {M, m: mant === 5 ? M / 5 : M / 4}; }
+function label(g, W, t, x, y, c, align = 'left', font = '12px "IBM Plex Sans", sans-serif') {
+  g.font = font; const w = g.measureText(t).width;
+  let left = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; left = Math.max(3, Math.min(W - 3 - w, left)); y = Math.max(9, Math.min(W - 9, y));
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = col.paper; g.strokeText(t, left, y); g.fillStyle = c; g.fillText(t, left, y);
+}
+function grid(g, W, P, view) {
+  const {M, m} = steps(view.h), x0 = view.cx - view.h / 2, x1 = view.cx + view.h / 2, y0 = view.cy - view.h / 2, y1 = view.cy + view.h / 2;
+  const lines = (st, c) => { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); for (let v = Math.ceil(x0 / st) * st; v <= x1; v += st) { const [x] = P(v, 0); g.moveTo(Math.round(x) + 0.5, 0); g.lineTo(Math.round(x) + 0.5, W); } for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) { const [, y] = P(0, v); g.moveTo(0, Math.round(y) + 0.5); g.lineTo(W, Math.round(y) + 0.5); } g.stroke(); };
+  lines(m, col.grid); lines(M, col.grid2);
+  const [ox, oy] = P(0, 0), axX = Math.min(Math.max(ox, 0), W), axY = Math.min(Math.max(oy, 0), W);
+  g.strokeStyle = col.mute; g.lineWidth = 1.2; g.beginPath(); if (oy >= 0 && oy <= W) { g.moveTo(0, oy); g.lineTo(W, oy); } if (ox >= 0 && ox <= W) { g.moveTo(ox, 0); g.lineTo(ox, W); } g.stroke();
+  for (let v = Math.ceil(x0 / M) * M; v <= x1; v += M) { if (Math.abs(v) < M * 1e-6) continue; const [x] = P(v, 0); label(g, W, nice(v), x, Math.min(Math.max(axY + 12, 12), W - 10), col.mute, 'center', '11px "IBM Plex Sans", sans-serif'); }
+  for (let v = Math.ceil(y0 / M) * M; v <= y1; v += M) { if (Math.abs(v) < M * 1e-6) continue; const [, y] = P(0, v); const t = Math.abs(v - 1) < 1e-9 ? 'i' : Math.abs(v + 1) < 1e-9 ? '−i' : nice(v) + 'i'; label(g, W, t, Math.min(Math.max(axX - 5, 30), W - 4), y, col.mute, 'right', '11px "IBM Plex Sans", sans-serif'); }
+}
+function pathOf(g, gm, P, k) {
+  if (gm.line) { g.moveTo(...P(...gm.p)); g.lineTo(...P(...gm.q)); return; }
+  const c = P(...gm.c), R = gm.r * k;
+  if (R > 1e5) { for (let j = 0; j <= 400; j++) { const z = P(...zAt(gm, j / 400)); j ? g.lineTo(...z) : g.moveTo(...z); } return; }
+  g.moveTo(...P(...zAt(gm, 0))); g.arc(c[0], c[1], R, -gm.a0, -(gm.a0 + gm.D), gm.D > 0);
+}
+function arrowAt(g, gm, t, c) {
+  const z = Pz(...zAt(gm, t)), d = dzAt(gm, t), L = Math.hypot(d[0], d[1]); if (!L) return;
+  const ux = d[0] / L, uy = -d[1] / L, s = 8;
+  g.fillStyle = c; g.beginPath(); g.moveTo(z[0] + ux * s, z[1] + uy * s); g.lineTo(z[0] - ux * s * 0.7 - uy * s * 0.6, z[1] - uy * s * 0.7 + ux * s * 0.6); g.lineTo(z[0] - ux * s * 0.7 + uy * s * 0.6, z[1] - uy * s * 0.7 - ux * s * 0.6); g.closePath(); g.fill();
+}
+const cross = (g, x, y, c, r = 6) => { g.strokeStyle = col.paper; g.lineWidth = 5; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.strokeStyle = c; g.lineWidth = 2.2; g.stroke(); };
+let hover = null, hlSeg = -1, POS = 0;
+const D = {active: false, start: null, end: null, stage: 0, m: null, cc: null};
+function handles() {
+  const L = [];
+  S.segs.forEach((s, i) => { if (s.k === 'circle') { L.push({type: 'cc', i, z: s.c}); L.push({type: 'cr', i, z: [s.c[0] + s.r, s.c[1]]}); } else { L.push({type: 'p', i, z: s.p}); L.push({type: 'q', i, z: s.q}); if (s.k === 'arc') L.push({type: 'm', i, z: s.m}); } });
+  return L;
+}
+function drawZ(st) {
+  if (!Wz) return;
+  const g = gz, W = Wz, k = Wz / S.view.h;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.paper; g.fillRect(0, 0, W, W);
+  grid(g, W, Pz, S.view);
+  S.segs.forEach((s, i) => {
+    const gm = geom(s), c = i === hlSeg ? col.hi : col.path;
+    g.strokeStyle = c; g.lineWidth = i === hlSeg ? 4 : 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pathOf(g, gm, Pz, k); g.stroke();
+    if (s.k === 'circle') { arrowAt(g, gm, 0.125, c); arrowAt(g, gm, 0.625, c); } else arrowAt(g, gm, 0.5, c);
+  });
+  if (DATA) {
+    /* where the traditional inequality fails */
+    const sm = DATA.smp; g.strokeStyle = col.bad; g.lineWidth = 6; g.globalAlpha = 0.55; g.lineCap = 'round'; g.beginPath();
+    for (let j = 1; j < sm.length; j++) if (DATA.trad[j] && DATA.trad[j - 1] && sm[j].i === sm[j - 1].i) { g.moveTo(...Pz(...sm[j - 1].z)); g.lineTo(...Pz(...sm[j].z)); }
+    g.stroke(); g.globalAlpha = 1;
+    /* the part already walked */
+    if (st) {
+      g.strokeStyle = col.acc; g.lineWidth = 4.5; g.beginPath(); let started = false, last = -1;
+      for (let j = 0; j <= st.k; j++) { const p = Pz(...sm[j].z); if (sm[j].i !== last) { g.moveTo(...p); last = sm[j].i; } else g.lineTo(...p); started = true; }
+      if (started && sm[st.k].i === st.i) g.lineTo(...Pz(...st.z)); g.stroke();
+    }
+    for (const q of DATA.mod) { const [x, y] = Pz(...q.z); cross(g, x, y, col.dc); }
+    /* zeros and singular points */
+    for (const q of DATA.zf) { const [x, y] = Pz(...q.z); g.lineWidth = 4.5; g.strokeStyle = col.paper; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke(); g.lineWidth = 2.2; g.strokeStyle = col.fc; g.stroke(); if (q.m > 1) label(g, W, String(q.m), x - 8, y - 11, col.fc, 'right', '600 12px "IBM Plex Sans", sans-serif'); }
+    for (const q of DATA.zg) { const [x, y] = Pz(...q.z); g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 8, y); g.lineTo(x, y + 8); g.lineTo(x - 8, y); g.closePath(); g.lineWidth = 4.5; g.strokeStyle = col.paper; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = col.gc; g.stroke(); if (q.m > 1) label(g, W, String(q.m), x + 9, y - 11, col.gc, 'left', '600 12px "IBM Plex Sans", sans-serif'); }
+    for (const q of DATA.sing) { const [x, y] = Pz(...q.z); g.fillStyle = col.paper; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = col.mute; g.fillRect(x - 4, y - 4, 8, 8); }
+    if (st) { const [x, y] = Pz(...st.z); g.fillStyle = col.paper; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill(); g.fillStyle = col.acc; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); label(g, W, 'z', x + 9, y - 10, col.acc, 'left', 'italic 600 16px "STIX Two Text", Georgia, serif'); }
+  }
+  if (S.tool === 'edit') for (const h of handles()) {
+    const [x, y] = Pz(...h.z); g.lineWidth = 2; g.strokeStyle = col.hi; g.fillStyle = col.bg;
+    g.beginPath(); if (h.type === 'm') { g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath(); } else if (h.type === 'cc') g.rect(x - 5, y - 5, 10, 10); else g.arc(x, y, 6, 0, TAU);
+    g.fill(); g.stroke();
+  }
+  g.save(); g.setLineDash([6, 5]); g.strokeStyle = col.hi; g.lineWidth = 2;
+  if (hover && S.tool !== 'edit') {
+    if ((S.tool === 'line' || (S.tool === 'arc' && D.stage === 0)) && D.active) { g.beginPath(); g.moveTo(...Pz(...D.end)); g.lineTo(...Pz(...hover)); g.stroke(); }
+    if (S.tool === 'arc' && D.active && D.stage === 1) { const ag = arcGeom(D.end, D.m, hover); g.beginPath(); pathOf(g, ag ? {line: false, ...ag} : {line: true, p: D.end, q: hover}, Pz, k); g.stroke(); }
+    if (S.tool === 'circle' && D.cc) { const r = Math.hypot(hover[0] - D.cc[0], hover[1] - D.cc[1]); if (r > 0) { g.beginPath(); pathOf(g, {line: false, c: D.cc, r, a0: 0, D: S.dir * TAU}, Pz, k); g.stroke(); } }
+  }
+  g.restore();
+  if (D.active) { const [x, y] = Pz(...D.start); g.strokeStyle = col.hi; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.stroke(); }
+  if (S.tool === 'arc' && D.active && D.stage === 1) { const [x, y] = Pz(...D.m); g.fillStyle = col.hi; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
+  if (S.tool === 'circle' && D.cc) { const [x, y] = Pz(...D.cc); g.fillStyle = col.hi; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
+  if (hover && S.tool !== 'edit') { const [x, y] = Pz(...hover); g.strokeStyle = col.hi; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.stroke(); }
+}
+function polyW(g, pts, upto, sel, color, lw, alpha, extra) {
+  g.strokeStyle = color; g.lineWidth = lw; g.globalAlpha = alpha; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+  let last = -1;
+  for (let j = 0; j <= upto; j++) { const w = sel(pts[j]); if (!Number.isFinite(w[0]) || !Number.isFinite(w[1])) { last = -1; continue; } const p = Pw(...w); if (pts[j].i !== last) { g.moveTo(...p); last = pts[j].i; } else g.lineTo(...p); }
+  if (extra) g.lineTo(...Pw(...extra));
+  g.stroke(); g.globalAlpha = 1;
+}
+/* simple drawings: a tree, a walker and a dog */
+function tree(g, x, y) {
+  g.fillStyle = col.trunk; g.fillRect(x - 2.5, y - 16, 5, 16);
+  g.fillStyle = col.leaf; for (const [dx, dy, r] of [[0, -26, 10], [-7, -20, 7], [7, -20, 7], [0, -34, 6]]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, TAU); g.fill(); }
+  g.fillStyle = col.trunk; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill();
+}
+function walker(g, x, y, c) {
+  g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 2.4; g.lineCap = 'round';
+  g.beginPath(); g.arc(x, y - 26, 4.5, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(x, y - 21); g.lineTo(x, y - 9); g.moveTo(x, y - 9); g.lineTo(x - 5, y); g.moveTo(x, y - 9); g.lineTo(x + 5, y); g.moveTo(x - 6, y - 16); g.lineTo(x + 6, y - 16); g.stroke();
+}
+function dog(g, x, y, c, facing) {
+  g.save(); g.translate(x, y); g.scale(facing, 1); g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.ellipse(0, -8, 9, 4.5, 0, 0, TAU); g.fill();
+  g.beginPath(); g.arc(10, -13, 4, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(12.5, -15); g.lineTo(15.5, -11); g.stroke();
+  g.beginPath(); g.moveTo(-6, -5); g.lineTo(-7, 0); g.moveTo(-2, -5); g.lineTo(-2, 0); g.moveTo(4, -5); g.lineTo(4, 0); g.moveTo(7, -5); g.lineTo(8, 0); g.moveTo(-8.5, -9); g.lineTo(-13, -14); g.stroke();
+  g.restore();
+}
+function drawW(st) {
+  if (!Ww) return;
+  const g = gw, W = Ww, k = Ww / WV.h;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.paper; g.fillRect(0, 0, W, W);
+  grid(g, W, Pw, WV);
+  if (!DATA || !st) { label(g, W, 'Enter f and g and draw a closed path Γ.', W / 2, W / 2, col.mute, 'center', '14px "IBM Plex Sans", sans-serif'); return; }
+  const sm = DATA.smp, n = sm.length - 1, d = p => [p.f[0] - p.g[0], p.f[1] - p.g[1]], F = p => p.f, Gf = p => p.g;
+  const fd = [st.f[0] - st.g[0], st.f[1] - st.g[1]], af = Math.hypot(...st.f), ag = Math.hypot(...st.g), ad = Math.hypot(...fd);
+  const extra = sm[st.k].i === st.i;
+  const [ox, oy] = Pw(0, 0);
+  if (S.mode === 'rouche') {
+    if (S.trail) { polyW(g, sm, n, d, col.dc, 1.5, 0.22); polyW(g, sm, n, Gf, col.gc, 1.5, 0.22); polyW(g, sm, n, F, col.fc, 1.5, 0.22); }
+    polyW(g, sm, st.k, d, col.dc, 2.4, 1, extra ? fd : null); polyW(g, sm, st.k, Gf, col.gc, 2.4, 1, extra ? st.g : null); polyW(g, sm, st.k, F, col.fc, 2.6, 1, extra ? st.f : null);
+    const circ = (r, c, lw, dash) => { if (!Number.isFinite(r) || r * k > 1e5) return; g.save(); g.setLineDash(dash || []); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(ox, oy, r * k, 0, TAU); g.stroke(); g.restore(); };
+    const tradBad = !(ad < af);
+    circ(af + ag, col.sc, 2, [7, 5]); circ(af, col.fc, 2); circ(ad, tradBad ? col.bad : col.dc, tradBad ? 3 : 2, [3, 3]);
+    for (const q of DATA.mod) if (q.s <= POS + 1e-9) { const a = Pw(...q.f), b = Pw(...q.g); cross(g, a[0], a[1], col.dc); cross(g, b[0], b[1], col.dc); }
+    g.fillStyle = col.ink; g.beginPath(); g.arc(ox, oy, 3.5, 0, TAU); g.fill();
+    const pt = (w, c, t, dy) => { const [x, y] = Pw(...w); g.strokeStyle = c; g.lineWidth = 1.5; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(ox, oy); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; g.fillStyle = col.paper; g.beginPath(); g.arc(x, y, 7.5, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); label(g, W, t, x + 9, y + dy, c, 'left', 'italic 600 15px "STIX Two Text", Georgia, serif'); };
+    pt(fd, col.dc, 'f − g', 12); pt(st.g, col.gc, 'g(z)', -11); pt(st.f, col.fc, 'f(z)', -11);
+    g.font = '12.5px "IBM Plex Sans", sans-serif';
+    const rows = [[col.dc, `|f − g| = ${nice(ad)}`, tradBad ? [3, 3] : [3, 3], tradBad], [col.fc, `|f| = ${nice(af)}`, []], [col.sc, `|f| + |g| = ${nice(af + ag)}`, [7, 5]]];
+    const bw = Math.max(...rows.map(r => g.measureText(r[1]).width)) + 40;
+    g.fillStyle = col.bg; g.globalAlpha = 0.9; g.fillRect(8, 8, bw, 70); g.globalAlpha = 1; g.strokeStyle = col.edge || col.mute; g.lineWidth = 1; g.strokeRect(8.5, 8.5, bw - 1, 69);
+    rows.forEach(([c, t, dash, bad], j) => { const y = 21 + j * 21; g.save(); g.setLineDash(dash); g.strokeStyle = bad ? col.bad : c; g.lineWidth = 2; g.beginPath(); g.moveTo(16, y); g.lineTo(34, y); g.stroke(); g.restore(); g.fillStyle = bad ? col.bad : col.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, 40, y); });
+  } else {
+    if (S.trail) { polyW(g, sm, n, Gf, col.gc, 1.5, 0.22); polyW(g, sm, n, F, col.fc, 1.5, 0.22); }
+    polyW(g, sm, st.k, Gf, col.gc, 2.2, 0.9, extra ? st.g : null); polyW(g, sm, st.k, F, col.fc, 2.2, 0.9, extra ? st.f : null);
+    const [px, py] = Pw(...st.f), [dx, dy] = Pw(...st.g), tradBad = !(ad < af);
+    g.save(); g.setLineDash([4, 4]); g.strokeStyle = col.mute; g.lineWidth = 1.3; g.beginPath(); g.moveTo(ox, oy); g.lineTo(px, py); g.stroke(); g.restore();
+    tree(g, ox, oy);
+    g.strokeStyle = tradBad ? col.bad : col.dc; g.lineWidth = 2.5; g.beginPath(); g.moveTo(px + 6, py - 16); g.lineTo(dx, dy - 9); g.stroke();
+    const prev = DATA.smp[Math.max(0, st.k - 1)].g, facing = st.g[0] - prev[0] >= 0 ? 1 : -1;
+    dog(g, dx, dy, col.gc, facing); walker(g, px, py, col.fc);
+    g.fillStyle = col.fc; g.beginPath(); g.arc(px, py, 3, 0, TAU); g.fill(); g.fillStyle = col.gc; g.beginPath(); g.arc(dx, dy, 3, 0, TAU); g.fill();
+    const off = (ax, ay, bx, by, awayX, awayY, d) => { const vx = bx - ax, vy = by - ay, L = Math.hypot(vx, vy) || 1; let nx = -vy / L, ny = vx / L; const mx = (ax + bx) / 2, my = (ay + by) / 2; if ((mx - awayX) * nx + (my - awayY) * ny < 0) { nx = -nx; ny = -ny; } return [mx + nx * d, my + ny * d]; };
+    const lm = off(px + 6, py - 16, dx, dy - 9, ox, oy, 16), tm = off(ox, oy, px, py, (px + dx) / 2, (py + dy) / 2, 14);
+    label(g, W, `leash ${nice(ad)}`, lm[0], lm[1], tradBad ? col.bad : col.dc, 'center', '600 13px "IBM Plex Sans", sans-serif');
+    label(g, W, `to the tree ${nice(af)}`, tm[0], tm[1], col.mute, 'center', '12px "IBM Plex Sans", sans-serif');
+    g.font = '13px "IBM Plex Sans", sans-serif';
+    const t1 = `Walker (f) has gone around the tree ${trim(st.wf, 2)} times`, t2 = `Dog (g) has gone around the tree ${trim(st.wg, 2)} times`;
+    const bw = Math.max(g.measureText(t1).width, g.measureText(t2).width) + 20;
+    g.fillStyle = col.bg; g.globalAlpha = 0.9; g.fillRect(8, 8, bw, 50); g.globalAlpha = 1; g.strokeStyle = col.mute; g.lineWidth = 1; g.strokeRect(8.5, 8.5, bw - 1, 49);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = col.fc; g.fillText(t1, 18, 22); g.fillStyle = col.gc; g.fillText(t2, 18, 44);
+    if (tradBad) label(g, W, 'The leash is long enough to reach the tree', W / 2, W - 16, col.bad, 'center', '600 13px "IBM Plex Sans", sans-serif');
+  }
+}
+function drawT() {
+  if (!Wt) return;
+  const g = gt, W = Wt, H = 34;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  g.fillStyle = col.track; g.fillRect(0, 3, W, 11); g.fillRect(0, 20, W, 11);
+  if (DATA) {
+    const sm = DATA.smp; g.fillStyle = col.bad;
+    for (let j = 1; j < sm.length; j++) if (DATA.trad[j] && DATA.trad[j - 1]) { const a = sm[j - 1].s * W, b = sm[j].s * W; g.fillRect(a, 3, Math.max(1, b - a), 11); }
+    g.fillStyle = col.dc; for (const q of DATA.mod) g.fillRect(q.s * W - 1.5, 18, 3, 15);
+  }
+  g.fillStyle = col.ink; g.fillRect(POS * W - 1, 0, 2, H);
+}
+function draw() { const st = DATA ? stateAt(POS) : null; drawZ(st); drawW(st); drawT(); live(st); }
+
+/* ======== the text around the pictures ======== */
+function live(st) {
+  const el = $('live');
+  if (!st) { el.innerHTML = '<div><dt>Nothing to show yet</dt><dd></dd></div>'; return; }
+  const fd = [st.f[0] - st.g[0], st.f[1] - st.g[1]], af = Math.hypot(...st.f), ag = Math.hypot(...st.g), ad = Math.hypot(...fd);
+  const ok1 = ad < af, ok2 = ad < af + ag * (1 - 1e-12);
+  el.innerHTML = [['<i>z</i>', ctrim(...st.z)], ['<i>f</i>(<i>z</i>)', ctrim(...st.f)], ['<i>g</i>(<i>z</i>)', ctrim(...st.g)], ['|<i>f</i> − <i>g</i>|', nice(ad)], ['|<i>f</i>|', nice(af)], ['|<i>f</i>| + |<i>g</i>|', nice(af + ag)],
+    ['|<i>f</i> − <i>g</i>| &lt; |<i>f</i>|', ok1 ? '<span class="ks">holds</span>' : '<span class="kb">fails</span>'], ['|<i>f</i> − <i>g</i>| &lt; |<i>f</i>| + |<i>g</i>|', ok2 ? '<span class="ks">holds</span>' : '<span class="kb">fails</span>']]
+    .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('cSoFar').innerHTML = `So far (${Math.round(POS * 100)}% of the way): <span class="kf">${trim(st.wf, 2)}</span> turns for <i>f</i>, <span class="kg">${trim(st.wg, 2)}</span> for <i>g</i>.`;
+}
+const zlist = (zs, nm) => {
+  const inside = zs.filter(q => q.n), count = inside.reduce((a, q) => a + q.m * q.n, 0), on = zs.filter(q => q.on);
+  const items = inside.map(q => `<i>z</i> ≈ ${ctrim(...q.z)}${q.m > 1 ? ` (multiplicity ${q.m})` : ''}${q.n !== 1 ? ` with <i>n</i>(Γ; <i>z</i>) = ${q.n}` : ''}`);
+  return {count, on, html: `<span class="${nm === 'f' ? 'kf' : 'kg'}"><i>${nm}</i></span>: ${inside.length ? `<b>${count}</b>, counted with multiplicity${inside.some(q => q.n !== 1) ? ' and winding number' : ''}: ${items.join('; ')}` : '<b>none</b> found'}${on.length ? `; <span class="kb">a zero lies on Γ</span>` : ''}.`};
+};
+function results() {
+  const ids = ['cTrad', 'cMod', 'cWind', 'cZf', 'cZg', 'cConc'];
+  const warn = [];
+  if (!DATA) { for (const id of ids) $(id).innerHTML = ''; $('cConc').textContent = !FF || !GG ? 'Enter both functions.' : 'Draw a closed path Γ, or choose a ready-made one.'; $('cWarn').hidden = true; return; }
+  const Dd = DATA, holds1 = Dd.trad.every(v => !v), holds2 = !Dd.mod.length;
+  $('cTrad').className = holds1 ? 'ok' : 'no';
+  $('cTrad').innerHTML = holds1 ? `|<i>f</i> − <i>g</i>| &lt; |<i>f</i>| <b>holds</b> all along Γ; the smallest value of |<i>f</i>| − |<i>f</i> − <i>g</i>| is ${nice(Dd.minMargin)}.` : `|<i>f</i> − <i>g</i>| &lt; |<i>f</i>| <b>fails</b> on about ${Math.max(1, Math.round(Dd.failFrac * 100))}% of Γ (red on Γ and in the timeline).`;
+  $('cMod').className = holds2 ? 'ok' : 'no';
+  $('cMod').innerHTML = holds2 ? `|<i>f</i> − <i>g</i>| &lt; |<i>f</i>| + |<i>g</i>| <b>holds</b> all along Γ: <i>f</i>/<i>g</i> is never a negative real number or 0.` : `|<i>f</i> − <i>g</i>| &lt; |<i>f</i>| + |<i>g</i>| <b>fails</b> at ${Dd.mod.length} point${Dd.mod.length === 1 ? '' : 's'} (× marks), where <i>f</i>(<i>z</i>) and <i>g</i>(<i>z</i>) point in opposite directions${Dd.zeroF || Dd.zeroG ? ' or one of them is 0' : ''}. Equality can only happen at such isolated points.`;
+  const intF = Math.abs(Dd.wf - Math.round(Dd.wf)) < 0.01, intG = Math.abs(Dd.wg - Math.round(Dd.wg)) < 0.01;
+  $('cWind').innerHTML = Dd.closed ? `<i>n</i>(<i>f</i> ∘ Γ; 0) = <span class="kf num">${intF ? Math.round(Dd.wf) : trim(Dd.wf, 2)}</span> and <i>n</i>(<i>g</i> ∘ Γ; 0) = <span class="kg num">${intG ? Math.round(Dd.wg) : trim(Dd.wg, 2)}</span>: the number of times <i>f</i>(Γ) and <i>g</i>(Γ) go around 0 (the walker and the dog around the tree).` : 'Γ is not closed, so these are not winding numbers; the counts below are the turns made along the path.';
+  const zf = zlist(Dd.zf, 'f'), zg = zlist(Dd.zg, 'g');
+  $('cZf').innerHTML = zf.html; $('cZg').innerHTML = zg.html;
+  if (!Dd.closed) warn.push('Γ is not closed: its endpoints do not all match up.');
+  if (Dd.zeroF || zf.on.length) warn.push('f vanishes on Γ, so the winding number of f(Γ) around 0 is not defined.');
+  if (Dd.zeroG || zg.on.length) warn.push('g vanishes on Γ, so the winding number of g(Γ) around 0 is not defined.');
+  if (Dd.sing.length) warn.push(`${Dd.sing[0].nm} is undefined at z ≈ ${ctrim(...Dd.sing[0].z)}, inside or on Γ. Rouché’s theorem needs f and g holomorphic on and inside Γ; with poles the winding numbers count zeros minus poles.`);
+  if (FA.flags.nonHolo || GA.flags.nonHolo) warn.push('f or g is not holomorphic (it uses conj, abs, re, im or arg), so the theorem does not apply.');
+  if (FA.flags.cut || GA.flags.cut) warn.push('f or g has branch cuts (log, sqrt or powers on the principal branch); the theorem needs them holomorphic inside Γ.');
+  if (Dd.closed && intF && Math.round(Dd.wf) !== zf.count && !Dd.sing.length) warn.push('The zeros found for f do not add up to the winding number; a zero may have been missed.');
+  if (Dd.closed && intG && Math.round(Dd.wg) !== zg.count && !Dd.sing.length) warn.push('The zeros found for g do not add up to the winding number; a zero may have been missed.');
+  $('cWarn').hidden = !warn.length; $('cWarn').textContent = warn.join(' ');
+  const c = $('cConc'), wf = Math.round(Dd.wf), wg = Math.round(Dd.wg);
+  if (!Dd.closed) c.innerHTML = 'Close Γ to use the theorem.';
+  else if (Dd.zeroF || Dd.zeroG) c.innerHTML = 'A zero of <i>f</i> or <i>g</i> lies on Γ, so neither inequality can hold there and the theorem does not apply.';
+  else if (holds1) c.innerHTML = `Since |<i>f</i> − <i>g</i>| &lt; |<i>f</i>| on all of Γ, Rouché’s theorem says <i>f</i> and <i>g</i> have the same number of zeros inside Γ: here <b>${wf}</b>. The leash is always shorter than the walker’s distance to the tree, so the dog has to go around the tree exactly as often as the walker.`;
+  else if (holds2) c.innerHTML = `The traditional inequality fails on part of Γ, but |<i>f</i> − <i>g</i>| &lt; |<i>f</i>| + |<i>g</i>| holds everywhere: <i>f</i>(<i>z</i>) and <i>g</i>(<i>z</i>) are never on opposite sides of 0. So the symmetric version of Rouché’s theorem still gives the same number of zeros: here <b>${wf}</b>. The dog may get around the tree, but never directly across it from the walker.`;
+  else c.innerHTML = `Both inequalities fail somewhere on Γ, so Rouché’s theorem says nothing. Here <i>f</i>(Γ) winds <b>${wf}</b> time${Math.abs(wf) === 1 ? '' : 's'} around 0 and <i>g</i>(Γ) winds <b>${wg}</b> time${Math.abs(wg) === 1 ? '' : 's'}${wf === wg ? ', which happens to agree' : ''}.`;
+}
+function segText(s) {
+  if (s.k === 'line') return `Segment from ${ctrim(...s.p)} to ${ctrim(...s.q)}`;
+  if (s.k === 'circle') {
+    const [a, b] = s.c.map(v => +v.toFixed(3)); let c;
+    if (a === 0 && b === 0) c = '|<i>z</i>|'; else if (b === 0) c = a > 0 ? `|<i>z</i> − ${trim(a)}|` : `|<i>z</i> + ${trim(-a)}|`; else if (a === 0) c = b > 0 ? `|<i>z</i> − ${ctrim(0, b)}|` : `|<i>z</i> + ${ctrim(0, -b)}|`; else c = `|<i>z</i> − (${ctrim(a, b)})|`;
+    return `Circle ${c} = ${trim(s.r)}, ${s.dir > 0 ? 'counterclockwise' : 'clockwise'}`;
+  }
+  const gm = geom(s); if (gm.line) return `Arc from ${ctrim(...s.p)} to ${ctrim(...s.q)} (a straight segment)`;
+  return `Arc from ${ctrim(...s.p)} through ${ctrim(...s.m)} to ${ctrim(...s.q)}: center ${ctrim(...gm.c)}, radius ${trim(gm.r)}, ${trim(Math.abs(gm.D) * 180 / Math.PI, 1)}° ${gm.D > 0 ? 'counterclockwise' : 'clockwise'}`;
+}
+function fitW() {
+  if (!DATA) return;
+  const vals = []; for (const p of DATA.smp) { const a = Math.hypot(...p.f), b = Math.hypot(...p.g), c = Math.hypot(p.f[0] - p.g[0], p.f[1] - p.g[1]); vals.push(Math.max(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0, Number.isFinite(c) ? c : 0)); }
+  vals.sort((a, b) => a - b); const R = vals[Math.min(vals.length - 1, Math.floor(0.995 * vals.length))] || 1;
+  WV = {cx: 0, cy: 0, h: 2.3 * Math.max(R, 1e-6)}; wAuto = true;
+}
+function update(keepFit) {
+  precompute();
+  if (wAuto && !keepFit) fitW();
+  results();
+  $('pnote').textContent = S.segs.length ? (isClosed(S.segs) ? 'Γ is closed. The walk goes through the pieces in this order.' : 'Γ is not closed.') : 'No path yet. Choose a tool and click in the z-plane, or pick a ready-made path.';
+  $('segs').innerHTML = S.segs.map((s, j) => `<li data-j="${j}"><span class="mk">${j + 1}</span><span class="tx">${segText(s)}</span><span class="ops"><button type="button" data-rev="${j}" aria-label="Reverse piece ${j + 1}" title="Reverse">⇄</button><button type="button" data-del="${j}" aria-label="Delete piece ${j + 1}" title="Delete">×</button></span></li>`).join('');
+  $('capw').innerHTML = S.mode === 'rouche' ? '<b>The <i>w</i>-plane.</b> <span class="kf"><i>f</i>(<i>z</i>)</span>, <span class="kg"><i>g</i>(<i>z</i>)</span> and <span class="kd"><i>f</i>(<i>z</i>) − <i>g</i>(<i>z</i>)</span> as <i>z</i> moves, with circles of radius <span class="kd">|<i>f</i> − <i>g</i>|</span>, <span class="kf">|<i>f</i>|</span>, <span class="ks">|<i>f</i>| + |<i>g</i>|</span>' : '<b>The dog walk.</b> The tree is at 0, the <span class="kf">walker at <i>f</i>(<i>z</i>)</span>, the <span class="kg">dog at <i>g</i>(<i>z</i>)</span>, and the <span class="kd">leash</span> has length |<i>f</i>(<i>z</i>) − <i>g</i>(<i>z</i>)|';
+  syncTools(); draw();
+}
+
+/* ======== animation ======== */
+let raf = 0, last = 0;
+const setPos = s => { POS = Math.min(1, Math.max(0, s)); const el = $('pos'); el.value = Math.round(POS * 1000); el.style.setProperty('--p', (POS * 100) + '%'); };
+function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; $('play').textContent = POS >= 1 ? 'Play again' : 'Play'; }
+function play() {
+  if (raf) { stop(); return; }
+  if (!DATA) return;
+  if (POS >= 1) setPos(0);
+  $('play').textContent = 'Pause'; last = performance.now();
+  const step = now => {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    setPos(POS + dt * S.speed / 12); draw();
+    if (POS < 1) raf = requestAnimationFrame(step); else { raf = 0; $('play').textContent = 'Play again'; }
+  };
+  raf = requestAnimationFrame(step);
+}
+$('play').addEventListener('click', play);
+$('restart').addEventListener('click', () => { stop(); setPos(0); draw(); });
+$('pos').addEventListener('input', e => { stop(); setPos(+e.target.value / 1000); draw(); });
+{
+  let down = false;
+  const seek = e => { const r = ctl.getBoundingClientRect(); stop(); setPos((e.clientX - r.left) / r.width); draw(); };
+  ctl.addEventListener('pointerdown', e => { down = true; ctl.setPointerCapture(e.pointerId); seek(e); });
+  ctl.addEventListener('pointermove', e => { if (down) seek(e); });
+  ctl.addEventListener('pointerup', () => { down = false; });
+}
+$('speed').addEventListener('change', e => { S.speed = +e.target.value; save(); });
+const setMode = m => { S.mode = m; $('mR').setAttribute('aria-pressed', String(m === 'rouche')); $('mD').setAttribute('aria-pressed', String(m === 'dog')); save(); update(true); };
+$('mR').addEventListener('click', () => setMode('rouche'));
+$('mD').addEventListener('click', () => setMode('dog'));
+$('trail').addEventListener('change', e => { S.trail = e.target.checked; save(); draw(); });
+
+/* ======== editing Γ ======== */
+let undoStack = [];
+const pushUndo = () => { undoStack.push(JSON.stringify(S.segs)); if (undoStack.length > 100) undoStack.shift(); };
+const changed = keep => { save(); update(keep); };
+function addSeg(s) { pushUndo(); S.segs.push(s); changed(); }
+function snapPt(px, py, exclude) {
+  let best = null, bd = 11;
+  const pts = []; S.segs.forEach((s, i) => { if (s.k === 'circle') return; if (!exclude || !exclude.has(i + 'p')) pts.push(s.p); if (!exclude || !exclude.has(i + 'q')) pts.push(s.q); });
+  if (D.active && D.start) pts.push(D.start);
+  for (const z of pts) { const [x, y] = Pz(...z); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = z; } }
+  if (best) return [best[0], best[1]];
+  const z = Zz(px, py); if (!S.snap) return z;
+  const st = steps(S.view.h).m, r = v => { const q = Math.round(v / st) * st; return Math.abs(q) < st * 1e-9 ? 0 : +q.toPrecision(12); };
+  return [r(z[0]), r(z[1])];
+}
+const HINT = {
+  line: () => D.active ? 'Click to add a corner. Click the starting point (circled) to close the piece; double-click, press Esc or use “Finish piece” to stop.' : 'Click in the z-plane to start a piece made of straight segments. You can switch to Arc in the middle of a piece.',
+  arc: () => !D.active ? 'Click to start. An arc then goes through the next click and ends at the click after that.' : D.stage === 0 ? 'Click a point the arc passes through.' : 'Click where the arc ends. Click the starting point to close the piece.',
+  circle: () => D.cc ? 'Click a point on the circle to set its radius.' : 'Click the center of a circle.',
+  edit: () => 'Drag endpoints (circles), middle points of arcs (diamonds), centers (squares) or radius handles. Drag empty space to move the view; scroll to zoom.'
+};
+function syncTools() {
+  for (const b of document.querySelectorAll('.tools button')) b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool));
+  $('hint').textContent = HINT[S.tool]();
+  $('finish').disabled = !(D.active || D.cc); $('undo').disabled = !undoStack.length; $('clear').disabled = !S.segs.length; $('reverse').disabled = !S.segs.length; $('play').disabled = !DATA;
+}
+const finishPiece = () => { D.active = false; D.stage = 0; D.m = null; D.cc = null; syncTools(); draw(); };
+for (const b of document.querySelectorAll('.tools button')) b.addEventListener('click', () => {
+  const t = b.dataset.tool; if (t === S.tool) return;
+  if (!((S.tool === 'line' && t === 'arc') || (S.tool === 'arc' && t === 'line'))) finishPiece(); else { D.stage = 0; D.m = null; }
+  S.tool = t; save(); syncTools(); draw();
+});
+$('finish').addEventListener('click', finishPiece);
+$('undo').addEventListener('click', () => { if (!undoStack.length) return; S.segs = JSON.parse(undoStack.pop()); finishPiece(); changed(); });
+$('clear').addEventListener('click', () => { if (!S.segs.length) return; pushUndo(); S.segs = []; finishPiece(); changed(); });
+const revSeg = s => s.k === 'line' ? {k: 'line', p: s.q, q: s.p} : s.k === 'arc' ? {k: 'arc', p: s.q, m: s.m, q: s.p} : {...s, dir: -s.dir};
+$('reverse').addEventListener('click', () => { if (!S.segs.length) return; pushUndo(); S.segs = S.segs.map(revSeg).reverse(); changed(); });
+$('segs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del !== undefined) { pushUndo(); S.segs.splice(+b.dataset.del, 1); hlSeg = -1; changed(); }
+  if (b.dataset.rev !== undefined) { pushUndo(); const j = +b.dataset.rev; S.segs[j] = revSeg(S.segs[j]); changed(); }
+});
+$('segs').addEventListener('pointerover', e => { const li = e.target.closest('li'); const j = li ? +li.dataset.j : -1; if (j !== hlSeg) { hlSeg = j; for (const x of $('segs').children) x.classList.toggle('hl', +x.dataset.j === j); draw(); } });
+$('segs').addEventListener('pointerleave', () => { hlSeg = -1; for (const x of $('segs').children) x.classList.remove('hl'); draw(); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'Escape') finishPiece();
+  if (e.key === ' ') { e.preventDefault(); play(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('undo').click(); }
+});
+
+/* ======== pointer handling ======== */
+{
+  let drag = null, rq = 0;
+  const pos = (cv, e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const hitHandle = (px, py) => { let best = null, bd = 12; for (const h of handles()) { const [x, y] = Pz(...h.z); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = h; } } return best; };
+  const later = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; update(true); }); };
+  cz.addEventListener('pointerdown', e => {
+    const [px, py] = pos(cz, e); cz.setPointerCapture(e.pointerId); e.preventDefault();
+    if (S.tool === 'edit') {
+      const h = hitHandle(px, py);
+      if (h) {
+        pushUndo();
+        if (h.type === 'p' || h.type === 'q') { const grp = []; S.segs.forEach((s, i) => { if (s.k === 'circle') return; if (same(s.p, h.z)) grp.push([i, 'p']); if (same(s.q, h.z)) grp.push([i, 'q']); }); drag = {kind: 'end', grp, ex: new Set(grp.map(([i, w]) => i + w))}; }
+        else drag = {kind: h.type, i: h.i};
+      } else drag = {kind: 'pan', px, py, cx: S.view.cx, cy: S.view.cy};
+      return;
+    }
+    const z = snapPt(px, py);
+    if (S.tool === 'circle') { if (!D.cc) D.cc = z; else { const r = Math.hypot(z[0] - D.cc[0], z[1] - D.cc[1]); if (r > 0) { const c = D.cc; D.cc = null; addSeg({k: 'circle', c, r, dir: S.dir}); } } syncTools(); draw(); return; }
+    if (!D.active) { D.active = true; D.start = z; D.end = z; D.stage = 0; syncTools(); draw(); return; }
+    if (S.tool === 'line') { if (same(z, D.end)) return; const p = D.end; if (same(z, D.start)) D.active = false; else D.end = z; addSeg({k: 'line', p, q: z}); }
+    else {
+      if (D.stage === 0) { if (same(z, D.end)) return; D.m = z; D.stage = 1; syncTools(); draw(); return; }
+      if (same(z, D.m) || same(z, D.end)) return;
+      const p = D.end, m = D.m; D.stage = 0; D.m = null; if (same(z, D.start)) D.active = false; else D.end = z;
+      addSeg({k: 'arc', p, m, q: z});
+    }
+  });
+  cz.addEventListener('pointermove', e => {
+    const [px, py] = pos(cz, e);
+    if (drag) {
+      if (drag.kind === 'pan') { const k = Wz / S.view.h; S.view.cx = drag.cx - (px - drag.px) / k; S.view.cy = drag.cy + (py - drag.py) / k; draw(); return; }
+      if (drag.kind === 'end') { const z = snapPt(px, py, drag.ex); for (const [i, w] of drag.grp) S.segs[i][w] = z.slice(); }
+      else { const s = S.segs[drag.i], z = snapPt(px, py); if (drag.kind === 'm') s.m = z; else if (drag.kind === 'cc') s.c = z; else if (drag.kind === 'cr') { const r = Math.hypot(z[0] - s.c[0], z[1] - s.c[1]); if (r > 0) s.r = r; } }
+      later(); return;
+    }
+    hover = S.tool === 'edit' ? null : snapPt(px, py);
+    cz.style.cursor = S.tool === 'edit' ? (hitHandle(px, py) ? 'grab' : 'move') : 'crosshair';
+    draw();
+  });
+  const end = () => { if (drag) { const was = drag.kind; drag = null; if (was === 'pan') save(); else changed(); } };
+  cz.addEventListener('pointerup', end); cz.addEventListener('pointercancel', end);
+  cz.addEventListener('pointerleave', () => { hover = null; draw(); });
+  cz.addEventListener('dblclick', () => { if (S.tool === 'line' || S.tool === 'arc') finishPiece(); });
+  cz.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = pos(cz, e); zoomZ(Math.exp(e.deltaY * 0.0012), px, py); }, {passive: false});
+  let wdrag = null;
+  cw.addEventListener('pointerdown', e => { const [px, py] = pos(cw, e); cw.setPointerCapture(e.pointerId); wdrag = {px, py, cx: WV.cx, cy: WV.cy}; });
+  cw.addEventListener('pointermove', e => { if (!wdrag) return; const [px, py] = pos(cw, e), k = Ww / WV.h; WV.cx = wdrag.cx - (px - wdrag.px) / k; WV.cy = wdrag.cy + (py - wdrag.py) / k; wAuto = false; draw(); });
+  cw.addEventListener('pointerup', () => { wdrag = null; }); cw.addEventListener('pointercancel', () => { wdrag = null; });
+  cw.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = pos(cw, e), k = Ww / WV.h, bx = WV.cx + (px - Ww / 2) / k, by = WV.cy - (py - Ww / 2) / k; WV.h = Math.min(1e9, Math.max(1e-9, WV.h * Math.exp(e.deltaY * 0.0012))); const k2 = Ww / WV.h; WV.cx = bx - (px - Ww / 2) / k2; WV.cy = by + (py - Ww / 2) / k2; wAuto = false; draw(); }, {passive: false});
+}
+function zoomZ(f, px, py) { const k = Wz / S.view.h, bx = S.view.cx + (px - Wz / 2) / k, by = S.view.cy - (py - Wz / 2) / k; S.view.h = Math.min(1e5, Math.max(1e-4, S.view.h * f)); const k2 = Wz / S.view.h; S.view.cx = bx - (px - Wz / 2) / k2; S.view.cy = by + (py - Wz / 2) / k2; draw(); save(); }
+$('zin').addEventListener('click', () => zoomZ(1 / 1.4, Wz / 2, Wz / 2));
+$('zout').addEventListener('click', () => zoomZ(1.4, Wz / 2, Wz / 2));
+$('zreset').addEventListener('click', () => { const b = S.segs.length ? S.segs.map(geom) : null; S.view = {...DEF.view}; if (DATA) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of DATA.smp) { x0 = Math.min(x0, p.z[0]); x1 = Math.max(x1, p.z[0]); y0 = Math.min(y0, p.z[1]); y1 = Math.max(y1, p.z[1]); } S.view = {cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: 1.5 * Math.max(x1 - x0, y1 - y0, 0.5)}; } draw(); save(); });
+$('wfit').addEventListener('click', () => { fitW(); draw(); });
+
+/* ======== examples, presets, inputs ======== */
+$('ex').innerHTML = '<option value="">Examples…</option>' + EX.map(([f, g, p, d], j) => `<option value="${j}">f = ${f}, g = ${g}: ${d}</option>`).join('');
+$('ex').addEventListener('change', e => {
+  const x = EX[e.target.value]; e.target.value = ''; if (!x) return; stop();
+  S.fsrc = x[0]; S.gsrc = x[1]; $('fin').value = x[0]; $('gin').value = x[1]; setFns();
+  pushUndo(); S.segs = JSON.parse(JSON.stringify(PRE[x[2]][1])); const r = x[2] === 1 ? 2 : 1; S.view = {cx: 0, cy: 0, h: 3.2 * r};
+  finishPiece(); setPos(0); changed();
+});
+$('pre').innerHTML = '<option value="">Ready-made paths…</option>' + PRE.map(([n], j) => `<option value="${j}">${n}</option>`).join('');
+$('pre').addEventListener('change', e => { const x = PRE[e.target.value]; e.target.value = ''; if (!x) return; pushUndo(); S.segs = JSON.parse(JSON.stringify(x[1])); finishPiece(); setPos(0); changed(); });
+const fnChange = () => { S.fsrc = $('fin').value; S.gsrc = $('gin').value; setFns(); setPos(POS); save(); update(); };
+for (const id of ['fin', 'gin']) { $(id).addEventListener('change', fnChange); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fnChange(); } }); }
+$('snap').addEventListener('change', e => { S.snap = e.target.checked; save(); });
+$('dir').addEventListener('change', e => { S.dir = +e.target.value; save(); draw(); });
+
+/* ======== sizing and theme ======== */
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  Wz = Math.round($('fz').getBoundingClientRect().width - 2); Ww = Math.round($('fw').getBoundingClientRect().width - 2); Wt = Math.round(ctl.getBoundingClientRect().width);
+  cz.width = cz.height = Math.round(Wz * dpr); cw.width = cw.height = Math.round(Ww * dpr); ctl.width = Math.round(Wt * dpr); ctl.height = Math.round(34 * dpr);
+  draw();
+};
+const ro = new ResizeObserver(resize); ro.observe($('fz')); ro.observe($('fw')); ro.observe(ctl);
+const retheme = () => { readColors(); draw(); };
+new MutationObserver(retheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+$('fin').value = S.fsrc; $('gin').value = S.gsrc; $('snap').checked = S.snap; $('trail').checked = S.trail; $('dir').value = String(S.dir); $('speed').value = String(S.speed);
+$('mR').setAttribute('aria-pressed', String(S.mode === 'rouche')); $('mD').setAttribute('aria-pressed', String(S.mode === 'dog'));
+Wz = Math.round($('fz').getBoundingClientRect().width - 2); Ww = Math.round($('fw').getBoundingClientRect().width - 2); Wt = Math.round(ctl.getBoundingClientRect().width); dpr = Math.min(2, window.devicePixelRatio || 1);
+setFns(); setPos(0); update(); stop();
+if (document.fonts) document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
