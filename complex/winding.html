@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winding Number and the Logarithm</title>
+<meta name="claude:search" content="An animated visualization of computing the winding number by following a branch of the logarithm along a closed path: the path in the plane, the graph of the real part log|z| as a funnel, and the graph of arg z as an infinite spiral, with the path lifted onto both. Start on a chosen branch, follow the path to the end, and see the argument change by 2π times the winding number. Paths include circles traversed once, twice, clockwise, and circles not around 0.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, tenth of the set: calm, exact, a working instrument
+   IDEA the book's Figure 4.1 set in motion: the path, the funnel of log|z| and the spiral of arg z, side by side
+   PICTURE three equal plates in a row, a point travelling the path and its two lifts at once
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; the travelled path in red-orange, start green, end blue
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: band, three pictures in a row, a strip of live values, then controls; phone: pictures stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#fbfcfe,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--grid:light-dark(#dbe4ef,#1e2b37);--path:light-dark(#d9480f,#ff8a57);--start:light-dark(#2b9a4a,#5fd08a);--end:light-dark(#1c64d6,#6ea8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;font-size:15px;color:#dbe4ff;max-width:90ch}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>The winding number by following the logarithm</h1>
+    <p>Write log <i>z</i> = log |<i>z</i>| + <i>i</i> arg <i>z</i>. The real part comes back to where it started after a closed path; the imaginary part, followed continuously from one branch, comes back on a different turn of the spiral. The difference is 2π<i>i</i> · <i>n</i>(Γ; 0) = ∫<sub>Γ</sub> <i>dz</i>/<i>z</i>.</p>
+  </div>
+</header>
+
+<style>
+.pics{display:grid;gap:clamp(10px,1.6vw,20px)}
+@media (min-width:640px){.pics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pic{margin:0}
+.pic figcaption{font-size:15px;margin:0 0 6px;color:var(--mute);line-height:1.3;min-height:2.6em}
+.pic figcaption b{color:var(--ink);font-weight:600}
+.fig{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig canvas.gl{cursor:grab;touch-action:none}
+.fig canvas.gl.drag{cursor:grabbing}
+.fig canvas.lab{pointer-events:none}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--mute);font-size:14px}
+.live{display:grid;gap:4px 18px;margin-top:14px;font-size:15px}
+@media (min-width:900px){.live{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.live div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--edge);padding:4px 0}
+.live span{color:var(--mute)}
+.live b{font:500 15px "IBM Plex Mono",monospace;white-space:nowrap}
+.result{margin:14px 0 0;padding:12px 16px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);font-size:17px;line-height:1.5}
+.result.done{border-color:var(--end);box-shadow:inset 4px 0 0 var(--end)}
+.result .n{font:500 16px "IBM Plex Mono",monospace}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0;max-width:90ch}
+[hidden]{display:none!important}
+</style>
+<main class="band wrap">
+  <div class="pics">
+    <figure class="pic"><figcaption><b>The path Γ</b> in the plane, and the angle swept around 0</figcaption><div class="fig" id="f0"><canvas id="plane"></canvas></div></figure>
+    <figure class="pic"><figcaption><b>Real part:</b> the graph of log |<i>z</i>|, with the path lifted onto it</figcaption><div class="fig" id="f1"><canvas class="gl" id="g1" role="img" aria-label="The funnel-shaped graph of log |z| with the path lifted onto it. Drag to rotate."></canvas><canvas class="lab" id="l1"></canvas><div class="nogl" hidden>This picture needs WebGL.</div></div></figure>
+    <figure class="pic"><figcaption><b>Imaginary part:</b> the graph of arg <i>z</i>, an infinite spiral (a few turns shown)</figcaption><div class="fig" id="f2"><canvas class="gl" id="g2" role="img" aria-label="The spiral graph of arg z with the path lifted onto it, starting on one branch. Drag to rotate."></canvas><canvas class="lab" id="l2"></canvas><div class="nogl" hidden>This picture needs WebGL.</div></div></figure>
+  </div>
+  <div class="live" aria-live="off">
+    <div><span>Time <i>t</i></span><b id="vt"></b></div>
+    <div><span><i>z</i>(<i>t</i>)</span><b id="vz"></b></div>
+    <div><span>log |<i>z</i>(<i>t</i>)|</span><b id="vl"></b></div>
+    <div><span>θ(<i>t</i>), arg followed along Γ</span><b id="vth"></b></div>
+    <div><span>Arg <i>z</i>(<i>t</i>), principal branch</span><b id="varg"></b></div>
+    <div><span>θ(<i>t</i>) − Arg <i>z</i>(<i>t</i>)</span><b id="vk"></b></div>
+  </div>
+  <p class="result" id="result" aria-live="polite"></p>
+  <p class="hint">Drag either 3D picture to turn both, and scroll to zoom. The dashed ray in the plane is the negative real axis, where the principal Arg jumps by 2π; the followed argument θ(<i>t</i>) never jumps.</p>
+
+<style>
+.panel{display:grid;gap:16px 28px;margin-top:16px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+@media (min-width:900px){.panel{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}}
+.grp{display:flex;flex-direction:column;gap:10px}
+.grp h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0}
+select,button,input[type=text]{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+input[type=text]{font:500 15px "IBM Plex Mono",monospace;width:100%}
+input.bad{border-color:#e5484d}
+select{width:100%}
+button{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;color:var(--acc);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.grid2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px}
+.small{font-size:14px;color:var(--mute);margin:0}
+.warn{font-size:14px;color:#c92a2a;margin:0}
+</style>
+  <section class="panel" aria-label="Controls">
+    <div class="grp">
+      <h2>Follow the path</h2>
+      <div class="btns"><button type="button" id="play" class="go">Play</button><button type="button" id="restart">Start over</button></div>
+      <div class="ctl"><label for="t">Position along the path <b id="tv"></b></label><input type="range" id="t" min="0" max="1000" value="0"></div>
+      <div class="grid2"><label for="speed">Speed</label><select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+    </div>
+    <div class="grp">
+      <h2><label for="preset">The path</label></h2>
+      <select id="preset"></select>
+      <div class="grid2"><label for="center">Center</label><input type="text" id="center" spellcheck="false" autocapitalize="off"></div>
+      <div class="ctl"><label for="radius">Radius <b id="radv"></b></label><input type="range" id="radius" min="10" max="300" value="100"></div>
+      <div class="ctl"><label for="turns">Turns <b id="turnsv"></b></label><input type="range" id="turns" min="-3" max="3" step="1" value="1"></div>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+    <div class="grp">
+      <h2>Where to start</h2>
+      <div class="ctl"><label for="phi0">Starting point on the circle <b id="phi0v"></b></label><input type="range" id="phi0" min="0" max="359" value="0"></div>
+      <div class="grid2"><label for="branch">Starting branch</label><select id="branch"><option value="-1">θ(0) = Arg z(0) − 2π</option><option value="0" selected>θ(0) = Arg z(0)</option><option value="1">θ(0) = Arg z(0) + 2π</option></select></div>
+      <p class="small">Whichever branch you start on, the change θ(1) − θ(0) is the same: that is why the winding number is well defined.</p>
+    </div>
+  </section>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="grid" style="color:var(--grid)"></span><span data-k="path" style="color:var(--path)"></span><span data-k="start" style="color:var(--start)"></span><span data-k="end" style="color:var(--end)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const num = (x, d = 4) => { if (!Number.isFinite(x)) return '∞'; let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const cstr = (re, im, d = 3) => {
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (I === 0) return num(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : num(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return num(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+const piStr = a => { const k = a / Math.PI; if (Math.abs(k - Math.round(k)) < 1e-9) { const n = Math.round(k); return n === 0 ? '0' : n === 1 ? 'π' : n === -1 ? '−π' : `${num(n, 0)}π`; } return `${num(k, 3)}π`; };
+const parseConst = src => { const a = parse(src); if (a.t !== 'num' || !Number.isFinite(a.re) || !Number.isFinite(a.im)) throw new Error('use a number'); return a; };
+
+/* ======== paths ======== */
+const PRESETS = [
+  {name: 'e^(it): once around 0, counterclockwise', c: [0, 0], r: 1, n: 1},
+  {name: 'e^(2it): twice around 0', c: [0, 0], r: 1, n: 2},
+  {name: 'e^(−it): once around 0, clockwise', c: [0, 0], r: 1, n: -1},
+  {name: 'e^(3it): three times around 0', c: [0, 0], r: 1, n: 3},
+  {name: '2 + e^(it): a circle not around 0', c: [2, 0], r: 1, n: 1},
+  {name: '0.6 + 0.4i + 1.4e^(it): off-center, around 0', c: [0.6, 0.4], r: 1.4, n: 1},
+  {name: '−1.5i + 0.8e^(−2it): not around 0, twice clockwise', c: [0, -1.5], r: 0.8, n: -2}
+];
+const S = {c: [0, 0], r: 1, n: 1, phi0: 0, k: 0, t: 0, speed: 1};
+const KEY = 'winding-number-log-v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (Array.isArray(s.c) && s.c.every(Number.isFinite)) S.c = s.c;
+    if (Number.isFinite(s.r) && s.r > 0) S.r = s.r;
+    if (Number.isInteger(s.n) && s.n !== 0 && Math.abs(s.n) <= 3) S.n = s.n;
+    if (Number.isFinite(s.phi0)) S.phi0 = s.phi0;
+    if ([-1, 0, 1].includes(s.k)) S.k = s.k;
+    if ([0.5, 1, 2].includes(s.speed)) S.speed = s.speed;
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({...S, t: 0})); } catch (e) {} };
+
+/* the path, its samples, and the argument followed continuously from the chosen branch */
+let G = null;
+function buildPath() {
+  const [cx, cy] = S.c, r = S.r, n = S.n, M = 360 * Math.abs(n) + 1, z = [], th = [];
+  for (let j = 0; j < M; j++) { const t = j / (M - 1), a = S.phi0 * Math.PI / 180 + 2 * Math.PI * n * t; z.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  let prev = Math.atan2(z[0][1], z[0][0]), cur = prev + 2 * Math.PI * S.k; th.push(cur);
+  for (let j = 1; j < M; j++) { const a = Math.atan2(z[j][1], z[j][0]); let d = a - prev; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); cur += d; th.push(cur); prev = a; }
+  const dmin = Math.min(...z.map(p => Math.hypot(p[0], p[1])));
+  const R = Math.max(Math.hypot(cx, cy) + r, 0.6) * 1.2;
+  G = {z, th, M, R, dmin, wind: Math.round((th[M - 1] - th[0]) / (2 * Math.PI)), thMin: Math.min(...th), thMax: Math.max(...th)};
+}
+function at(t) {
+  const u = Math.min(1, Math.max(0, t)) * (G.M - 1), j = Math.min(G.M - 2, Math.floor(u)), f = u - j;
+  const z0 = G.z[j], z1 = G.z[j + 1];
+  return {z: [z0[0] + (z1[0] - z0[0]) * f, z0[1] + (z1[1] - z0[1]) * f], th: G.th[j] + (G.th[j + 1] - G.th[j]) * f, j, f};
+}
+
+/* ======== 3D views (WebGL) ======== */
+const HF = 0.45, HA = 0.8 / (2 * Math.PI), RMIN = 0.06;
+const funnelH = rho => HF * Math.log(rho / G.R);
+const argH = a => a * HA;
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const hue = t => { t = ((t % 1) + 1) % 1; const h = t * 6, c = 1 - Math.abs(h % 2 - 1); return [[1, c, 0], [c, 1, 0], [0, 1, c], [0, c, 1], [c, 0, 1], [1, 0, c]][Math.floor(h) % 6]; };
+const cam = {az: -1.0, el: 0.5, zoom: 1}, FOV = 0.62;
+const col = {}, rgb = {};
+const readColors = () => { for (const el of $('swatch').children) { const c = getComputedStyle(el).color, m = c.match(/[\d.]+/g).map(Number); col[el.dataset.k] = c; rgb[el.dataset.k] = [m[0] / 255, m[1] / 255, m[2] / 255]; } };
+
+function makeView(canvas, overlay) {
+  const gl = canvas.getContext('webgl', {antialias: true});
+  const V = {canvas, overlay, gl, octx: overlay.getContext('2d'), W: 0, meshes: {}, lines: {}, ok: !!gl, box: [0, 1]};
+  if (!gl) { canvas.parentElement.querySelector('.nogl').hidden = false; return V; }
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const pr = (a, b) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, a)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p); return p; };
+  V.MP = pr(`attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;uniform mat4 uMVP;uniform vec3 uOff;uniform float uScale;varying vec3 vNor;varying vec3 vCol;varying vec3 vPos;
+    void main(){vec3 p=aPos*uScale+uOff;vNor=aNor;vCol=aCol;vPos=p;gl_Position=uMVP*vec4(p,1.0);}`,
+    `precision highp float;uniform vec3 uEye;uniform vec3 uL;uniform vec4 uTint;varying vec3 vNor;varying vec3 vCol;varying vec3 vPos;
+    void main(){vec3 n=normalize(vNor);if(!gl_FrontFacing)n=-n;vec3 base=uTint.w>0.5?uTint.rgb:vCol;float d=max(dot(n,uL),0.0);vec3 V=normalize(uEye-vPos);
+    float s=pow(max(dot(n,normalize(uL+V)),0.0),40.0);gl_FragColor=vec4(min(base*(0.42+0.62*d)+0.14*s,vec3(1.0)),1.0);}`);
+  V.LP = pr(`attribute vec3 aPos;uniform mat4 uMVP;void main(){gl_Position=uMVP*vec4(aPos,1.0);}`, `precision mediump float;uniform vec4 uColor;void main(){gl_FragColor=uColor;}`);
+  return V;
+}
+function setMesh(V, name, m) {
+  if (!V.ok) return; const gl = V.gl, o = V.meshes[name] || {pos: gl.createBuffer(), nor: gl.createBuffer(), col: gl.createBuffer(), idx: gl.createBuffer()};
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.nor); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.nor), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.col); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.idx), gl.STATIC_DRAW);
+  o.count = m.idx.length; o.perSeg = m.perSeg || 0; V.meshes[name] = o;
+}
+function setLines(V, name, pts) {
+  if (!V.ok) return; const gl = V.gl, o = V.lines[name] || {buf: gl.createBuffer()};
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW); o.count = pts.length / 3; V.lines[name] = o;
+}
+/* a surface over polar coordinates: rho in [RMIN·R, R], angle a in [a0, a1] */
+function polarSurface(nr, na, a0, a1, height, color) {
+  const pos = [], nor = [], colr = [], idx = [], R = G.R;
+  const P = (i, j) => { const rho = R * (RMIN + (1 - RMIN) * i / nr), a = a0 + (a1 - a0) * j / na; return [rho * Math.cos(a) / R, rho * Math.sin(a) / R, height(rho, a)]; };
+  for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) {
+    const p = P(i, j), pi = P(Math.min(nr, i + 1), j), pm = P(Math.max(0, i - 1), j), pj = P(i, Math.min(na, j + 1)), pk = P(i, Math.max(0, j - 1));
+    pos.push(...p); nor.push(...norm(cross(sub(pi, pm), sub(pj, pk)))); colr.push(...color(i / nr, a0 + (a1 - a0) * j / na));
+  }
+  for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  return {pos, nor, col: colr, idx};
+}
+function tube(pts, radius, color, sides = 8) {
+  const pos = [], nor = [], colr = [], idx = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const T = norm(sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])), up = Math.abs(T[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1];
+    const N0 = norm(cross(T, up)), B0 = cross(T, N0);
+    for (let s = 0; s < sides; s++) { const a = 2 * Math.PI * s / sides, d = add(mul(N0, Math.cos(a)), mul(B0, Math.sin(a))); pos.push(...add(pts[i], mul(d, radius))); nor.push(...d); colr.push(...color); }
+  }
+  for (let i = 0; i < n - 1; i++) for (let s = 0; s < sides; s++) { const a = i * sides + s, b = i * sides + (s + 1) % sides, c = a + sides, d = b + sides; idx.push(a, c, b, b, c, d); }
+  return {pos, nor, col: colr, idx, perSeg: sides * 6};
+}
+function ball() {
+  const pos = [], idx = [], L = 10, M = 16;
+  for (let i = 0; i <= L; i++) { const t = Math.PI * i / L; for (let j = 0; j <= M; j++) { const p = 2 * Math.PI * j / M; pos.push(Math.sin(t) * Math.cos(p), Math.sin(t) * Math.sin(p), Math.cos(t)); } }
+  for (let i = 0; i < L; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  return {pos, nor: pos.slice(), col: pos.map(() => 1), idx};
+}
+
+const v1 = makeView($('g1'), $('l1')), v2 = makeView($('g2'), $('l2'));
+function buildScenes() {
+  const R = G.R, liftF = G.z.map(([x, y]) => [x / R, y / R, funnelH(Math.hypot(x, y))]), liftA = G.z.map(([x, y], j) => [x / R, y / R, argH(G.th[j])]);
+  G.liftF = liftF; G.liftA = liftA;
+  /* funnel of log|z| */
+  const fb = funnelH(RMIN * R);
+  setMesh(v1, 'surf', polarSurface(40, 96, 0, 2 * Math.PI, rho => funnelH(rho), (u) => [0.62 + 0.2 * u, 0.72 + 0.16 * u, 0.86 + 0.08 * u]));
+  const fl = [];
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (let i = 0; i < 30; i++) { const r0 = R * (RMIN + (1 - RMIN) * i / 30), r1 = R * (RMIN + (1 - RMIN) * (i + 1) / 30); fl.push(r0 * Math.cos(a) / R, r0 * Math.sin(a) / R, funnelH(r0) + 0.004, r1 * Math.cos(a) / R, r1 * Math.sin(a) / R, funnelH(r1) + 0.004); } }
+  for (let L = Math.ceil(Math.log(RMIN * R)); L <= Math.floor(Math.log(R)); L++) { const rho = Math.exp(L); for (let j = 0; j < 96; j++) { const a = 2 * Math.PI * j / 96, b = 2 * Math.PI * (j + 1) / 96; fl.push(rho * Math.cos(a) / R, rho * Math.sin(a) / R, funnelH(rho) + 0.004, rho * Math.cos(b) / R, rho * Math.sin(b) / R, funnelH(rho) + 0.004); } }
+  setLines(v1, 'grid', fl);
+  setLines(v1, 'axis', [0, 0, fb - 0.15, 0, 0, 0.25]);
+  setMesh(v1, 'all', tube(liftF, 0.012, rgb.ink.map(v => v * 0.6 + 0.2)));
+  setMesh(v1, 'done', tube(liftF.map(p => [p[0], p[1], p[2] + 0.002]), 0.026, rgb.path));
+  setMesh(v1, 'ball', ball());
+  v1.box = [fb, 0.12];
+  /* spiral of arg z */
+  const lo = G.thMin - 0.6 * Math.PI, hi = G.thMax + 0.6 * Math.PI, na = Math.max(60, Math.round((hi - lo) / 0.05));
+  setMesh(v2, 'surf', polarSurface(18, na, lo, hi, (rho, a) => argH(a), (u, a) => { const h = hue(a / (2 * Math.PI)); return [0.5 + 0.42 * h[0], 0.5 + 0.42 * h[1], 0.5 + 0.42 * h[2]]; }));
+  const sl = [];
+  for (const rr of [RMIN, 1]) for (let j = 0; j < na; j++) { const a = lo + (hi - lo) * j / na, b = lo + (hi - lo) * (j + 1) / na; sl.push(rr * Math.cos(a), rr * Math.sin(a), argH(a), rr * Math.cos(b), rr * Math.sin(b), argH(b)); }
+  for (let a = Math.ceil(lo / (Math.PI / 4)) * Math.PI / 4; a <= hi; a += Math.PI / 4) sl.push(RMIN * Math.cos(a), RMIN * Math.sin(a), argH(a) + 0.003, Math.cos(a), Math.sin(a), argH(a) + 0.003);
+  setLines(v2, 'grid', sl);
+  const odd = [];
+  for (let k = Math.ceil((lo / Math.PI - 1) / 2); (2 * k + 1) * Math.PI <= hi; k++) { const a = (2 * k + 1) * Math.PI; if (a < lo) continue; odd.push(RMIN * Math.cos(a), RMIN * Math.sin(a), argH(a) + 0.004, Math.cos(a), Math.sin(a), argH(a) + 0.004); }
+  setLines(v2, 'odd', odd);
+  setLines(v2, 'axis', [0, 0, argH(lo) - 0.1, 0, 0, argH(hi) + 0.1]);
+  setMesh(v2, 'all', tube(liftA, 0.012, rgb.ink.map(v => v * 0.6 + 0.2)));
+  setMesh(v2, 'done', tube(liftA.map(p => [p[0], p[1], p[2] + 0.002]), 0.026, rgb.path));
+  setMesh(v2, 'ball', ball());
+  v2.box = [argH(lo), argH(hi)];
+  v2.range = [lo, hi];
+}
+
+function basis(V) {
+  const zc = (V.box[0] + V.box[1]) / 2, half = Math.max(1.05, (V.box[1] - V.box[0]) / 2 + 0.15), rad = Math.hypot(1.05, half), dist = rad / Math.sin(FOV / 2) * 1.02 / cam.zoom;
+  const tgt = [0, 0, zc], e = add(tgt, [dist * Math.cos(cam.el) * Math.cos(cam.az), dist * Math.cos(cam.el) * Math.sin(cam.az), dist * Math.sin(cam.el)]);
+  const z = norm(sub(e, tgt)), x = norm(cross([0, 0, 1], z)), y = cross(z, x);
+  const Vm = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+  const f = 1 / Math.tan(FOV / 2), n = 0.05, fa = 100, Pm = [f, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0];
+  const M = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + r] * Vm[c * 4 + k]; M[c * 4 + r] = s; }
+  return {e, x, y, z, M};
+}
+function project(V, B, p) {
+  const m = B.M, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+  return [(x / w + 1) / 2 * V.W, (1 - y / w) / 2 * V.W, w];
+}
+function drawView(V, done, cur, marks) {
+  if (!V.ok || !V.W || !V.meshes.surf) return null;
+  const gl = V.gl, B = basis(V), L = norm(add(add(mul(B.z, 0.7), mul(B.y, 0.6)), mul(B.x, -0.4)));
+  gl.viewport(0, 0, V.canvas.width, V.canvas.height);
+  gl.clearColor(...rgb.paper, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(V.MP);
+  const aP = gl.getAttribLocation(V.MP, 'aPos'), aN = gl.getAttribLocation(V.MP, 'aNor'), aC = gl.getAttribLocation(V.MP, 'aCol');
+  gl.uniformMatrix4fv(gl.getUniformLocation(V.MP, 'uMVP'), false, B.M); gl.uniform3f(gl.getUniformLocation(V.MP, 'uEye'), ...B.e); gl.uniform3f(gl.getUniformLocation(V.MP, 'uL'), ...L);
+  const uOff = gl.getUniformLocation(V.MP, 'uOff'), uScale = gl.getUniformLocation(V.MP, 'uScale'), uTint = gl.getUniformLocation(V.MP, 'uTint');
+  const mesh = (o, count, off = [0, 0, 0], sc = 1, tint = null) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.nor); gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.col); gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform3f(uOff, ...off); gl.uniform1f(uScale, sc); gl.uniform4f(uTint, ...(tint ? [...tint, 1] : [0, 0, 0, 0]));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.idx); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+  };
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+  mesh(V.meshes.surf, V.meshes.surf.count);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  mesh(V.meshes.all, V.meshes.all.count);
+  const dc = Math.min(V.meshes.done.count, Math.round(done) * V.meshes.done.perSeg);
+  if (dc > 0) mesh(V.meshes.done, dc);
+  for (const mk of marks) mesh(V.meshes.ball, V.meshes.ball.count, mk.p, mk.r, mk.c);
+  gl.disableVertexAttribArray(aN); gl.disableVertexAttribArray(aC);
+  gl.useProgram(V.LP); const aL = gl.getAttribLocation(V.LP, 'aPos'); gl.enableVertexAttribArray(aL);
+  gl.uniformMatrix4fv(gl.getUniformLocation(V.LP, 'uMVP'), false, B.M);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  for (const [name, c] of [['grid', [0, 0, 0, 0.22]], ['odd', [0, 0, 0, 0.6]], ['axis', [...rgb.ink, 0.8]]]) {
+    const o = V.lines[name]; if (!o || !o.count) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.vertexAttribPointer(aL, 3, gl.FLOAT, false, 0, 0); gl.uniform4f(gl.getUniformLocation(V.LP, 'uColor'), ...c); gl.drawArrays(gl.LINES, 0, o.count);
+  }
+  gl.disable(gl.BLEND);
+  const g = V.octx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, V.overlay.width, V.overlay.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return B;
+}
+const tag = (g, t, x, y, c, align = 'left', font = '600 13px "IBM Plex Sans", sans-serif') => { g.font = font;
+  const w = g.measureText(t).width, Wc = g.canvas.width / dpr;
+  if (align === 'left' && x + w > Wc - 4) { x = Math.max(4 + w, x - 20); align = 'right'; } else if (align === 'right' && x - w < 4) { x = Math.min(Wc - 4 - w, x + 20); align = 'left'; }
+  g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = col.paper; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+
+/* ======== the plane ======== */
+const plane = $('plane'), pctx = plane.getContext('2d');
+let PW = 0, dpr = 1;
+function niceStep(raw) { const e = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * e >= raw) return m * e; return 10 * e; }
+function drawPlane(st) {
+  if (!PW) return;
+  const g = pctx, R = G.R, k = PW / (2 * R), P = (x, y) => [PW / 2 + x * k, PW / 2 - y * k];
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.paper; g.fillRect(0, 0, PW, PW);
+  const L = niceStep(2 * R / 6);
+  g.strokeStyle = col.grid; g.lineWidth = 1; g.beginPath();
+  for (let v = Math.ceil(-R / L) * L; v <= R; v += L) { const [x] = P(v, 0), [, y] = P(0, v); g.moveTo(x, 0); g.lineTo(x, PW); g.moveTo(0, y); g.lineTo(PW, y); }
+  g.stroke();
+  g.strokeStyle = col.mute; g.lineWidth = 1.25; g.beginPath(); g.moveTo(0, PW / 2); g.lineTo(PW, PW / 2); g.moveTo(PW / 2, 0); g.lineTo(PW / 2, PW); g.stroke();
+  g.save(); g.strokeStyle = '#c92a2a'; g.setLineDash([6, 5]); g.lineWidth = 2; g.beginPath(); g.moveTo(PW / 2, PW / 2); g.lineTo(0, PW / 2); g.stroke(); g.restore();
+  tag(g, 'Arg jumps here', 8, PW / 2 - 12, '#c92a2a', 'left', '12px "IBM Plex Sans", sans-serif');
+  for (let v = Math.ceil(-R / L) * L; v <= R + 1e-9; v += L) { if (Math.abs(v) < 1e-9) continue; const [x, y] = P(v, 0); tag(g, String(+v.toFixed(3)).replace('-', '−'), x, y + 12, col.mute, 'center', '11px "IBM Plex Sans", sans-serif'); const [x2, y2] = P(0, v); tag(g, (String(+v.toFixed(3)).replace('-', '−') + 'i').replace(/^1i$/, 'i').replace(/^−1i$/, '−i'), x2 + 5, y2, col.mute, 'left', '11px "IBM Plex Sans", sans-serif'); }
+  /* the whole path, with arrows */
+  g.strokeStyle = col.mute; g.lineWidth = 1.5; g.beginPath(); G.z.forEach(([x, y], j) => { const [px, py] = P(x, y); j ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  for (let q = 0; q < 3; q++) {
+    const j = Math.round((q + 0.5) / 3 * (360 - 1)), a = G.z[j], b = G.z[j + 2], [ax, ay] = P(...a), [bx, by] = P(...b), d = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / d, uy = (by - ay) / d;
+    g.fillStyle = col.mute; g.beginPath(); g.moveTo(ax + ux * 7, ay + uy * 7); g.lineTo(ax - ux * 5 - uy * 5, ay - uy * 5 + ux * 5); g.lineTo(ax - ux * 5 + uy * 5, ay - uy * 5 - ux * 5); g.closePath(); g.fill();
+  }
+  /* travelled part */
+  g.strokeStyle = col.path; g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  for (let j = 0; j <= st.j; j++) { const [px, py] = P(...G.z[j]); j ? g.lineTo(px, py) : g.moveTo(px, py); }
+  { const [px, py] = P(...st.z); g.lineTo(px, py); } g.stroke();
+  /* angle swept around 0 */
+  const [ox, oy] = P(0, 0), a0 = G.th[0], a1 = st.th, steps = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.05));
+  g.strokeStyle = col.end; g.lineWidth = 2.5; g.beginPath();
+  for (let s = 0; s <= steps; s++) { const a = a0 + (a1 - a0) * s / steps, rr = 16 + 6 * Math.abs(a - a0) / (2 * Math.PI); const px = ox + rr * Math.cos(a), py = oy - rr * Math.sin(a); s ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.stroke();
+  if (Math.abs(a1 - a0) > 0.15) { const rr = 16 + 6 * Math.abs(a1 - a0) / (2 * Math.PI), ex = ox + rr * Math.cos(a1), ey = oy - rr * Math.sin(a1), sg = Math.sign(a1 - a0), tx = -Math.sin(a1) * sg, ty = -Math.cos(a1) * sg; g.fillStyle = col.end; g.beginPath(); g.moveTo(ex + tx * 6, ey + ty * 6); g.lineTo(ex - tx * 4 - ty * 4, ey - ty * 4 + tx * 4); g.lineTo(ex - tx * 4 + ty * 4, ey - ty * 4 - tx * 4); g.closePath(); g.fill(); }
+  /* ray from 0 to z(t), points */
+  const [zx, zy] = P(...st.z);
+  g.save(); g.setLineDash([4, 4]); g.strokeStyle = col.ink; g.lineWidth = 1.25; g.beginPath(); g.moveTo(ox, oy); g.lineTo(zx, zy); g.stroke(); g.restore();
+  g.fillStyle = col.ink; g.beginPath(); g.arc(ox, oy, 3.5, 0, 2 * Math.PI); g.fill(); tag(g, '0', ox - 8, oy + 12, col.ink, 'right');
+  const [sx, sy] = P(...G.z[0]); g.lineWidth = 3; g.strokeStyle = col.start; g.fillStyle = col.paper; g.beginPath(); g.arc(sx, sy, 7, 0, 2 * Math.PI); g.fill(); g.stroke();
+  g.fillStyle = col.path; g.beginPath(); g.arc(zx, zy, 6.5, 0, 2 * Math.PI); g.fill(); g.lineWidth = 2; g.strokeStyle = col.paper; g.stroke();
+  tag(g, `angle swept: ${num((a1 - a0) / (2 * Math.PI), 2)} × 2π`, 8, PW - 14, col.end, 'left', '600 13px "IBM Plex Sans", sans-serif');
+}
+
+/* ======== one frame of everything ======== */
+function frame() {
+  if (!G) return;
+  const st = at(S.t), done = S.t * (G.M - 1), R = G.R, finished = S.t >= 0.9999;
+  drawPlane(st);
+  const pF = [st.z[0] / R, st.z[1] / R, funnelH(Math.hypot(...st.z))], pA = [st.z[0] / R, st.z[1] / R, argH(st.th)];
+  const sF = G.liftF[0], sA = G.liftA[0], eA = G.liftA[G.M - 1];
+  const B1 = drawView(v1, done, st, [{p: sF, r: 0.045, c: rgb.start}, {p: pF, r: 0.05, c: rgb.path}]);
+  if (B1) {
+    const g = v1.octx, ax = 0;
+    for (let L = Math.ceil(Math.log(RMIN * R)); L <= Math.floor(Math.log(R)); L++) { const q = project(v1, B1, [ax, 0, funnelH(Math.exp(L))]); tag(g, `${num(L, 0)}`, q[0] + 8, q[1], col.mute, 'left', '12px "IBM Plex Sans", sans-serif'); }
+    const top = project(v1, B1, [0, 0, 0.27]); tag(g, 'log |z|', top[0], top[1] - 8, col.ink, 'center', 'italic 600 15px "STIX Two Text", Georgia, serif');
+    const s = project(v1, B1, sF); tag(g, finished ? 'start = end' : 'start', s[0] + 10, s[1] - 12, col.start);
+  }
+  const marks = [{p: sA, r: 0.045, c: rgb.start}, {p: pA, r: 0.05, c: rgb.path}];
+  if (finished) marks.push({p: eA, r: 0.05, c: rgb.end});
+  const B2 = drawView(v2, done, st, marks);
+  if (B2) {
+    const g = v2.octx, [lo, hi] = v2.range;
+    for (let k = Math.ceil(lo / Math.PI); k * Math.PI <= hi; k++) { const q = project(v2, B2, [0, 0, argH(k * Math.PI)]); tag(g, piStr(k * Math.PI), q[0] + 8, q[1], col.mute, 'left', '12px "IBM Plex Sans", sans-serif'); }
+    const top = project(v2, B2, [0, 0, argH(hi) + 0.14]); tag(g, 'arg z', top[0], top[1] - 6, col.ink, 'center', 'italic 600 15px "STIX Two Text", Georgia, serif');
+    const s = project(v2, B2, sA), e = project(v2, B2, eA), down = finished && G.wind !== 0 && e[1] > s[1];
+    tag(g, `start: θ(0) = ${piStr(G.th[0])}`, s[0] + 10, s[1] + (down ? -14 : 14), col.start);
+    if (finished) {
+      if (G.wind !== 0) {
+        g.save(); g.strokeStyle = col.end; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); g.restore();
+        tag(g, `end: θ(1) = ${piStr(G.th[G.M - 1])}`, e[0] + 10, e[1] + (down ? 14 : -14), col.end);
+        tag(g, `difference 2π · ${G.wind < 0 ? `(${num(G.wind, 0)})` : num(G.wind, 0)}`, (s[0] + e[0]) / 2 - 10, (s[1] + e[1]) / 2, col.end, 'right', '600 14px "IBM Plex Sans", sans-serif');
+      } else tag(g, 'end = start: difference 0', e[0] + 10, e[1] - 14, col.end);
+    }
+  }
+  /* live values */
+  const lz = Math.log(Math.hypot(...st.z)), Arg = Math.atan2(st.z[1], st.z[0]), kk = Math.round((st.th - Arg) / (2 * Math.PI));
+  $('vt').textContent = num(S.t, 3); $('vz').textContent = cstr(...st.z); $('vl').textContent = num(lz, 4);
+  $('vth').textContent = `${num(st.th, 4)} = ${piStr(st.th)}`; $('varg').textContent = `${num(Arg, 4)} = ${piStr(Arg)}`; $('vk').textContent = `2π · ${kk < 0 ? `(${num(kk, 0)})` : num(kk, 0)}`;
+  const dth = st.th - G.th[0], dl = lz - Math.log(Math.hypot(...G.z[0]));
+  const res = $('result');
+  if (G.dmin < 0.03 * G.R) { res.classList.remove('done'); res.innerHTML = 'This path passes through 0 (or very close to it), where log is not defined, so the winding number about 0 is not defined. Change the center or the radius.'; }
+  else if (finished) {
+    res.classList.add('done');
+    const P0 = G.th[0] < -1e-12 ? `(${piStr(G.th[0])})` : piStr(G.th[0]), Wn = G.wind < 0 ? `(${num(G.wind, 0)})` : num(G.wind, 0);
+    res.innerHTML = `At the end: log <i>z</i>(1) − log <i>z</i>(0) = (${num(dl, 4)}) + <i>i</i>(${piStr(G.th[G.M - 1])} − ${P0}) = <span class="n">2π<i>i</i> · ${Wn}</span>. The real part came back; the argument moved ${G.wind === 0 ? 'back to the same turn of the spiral' : `${Math.abs(G.wind)} turn${Math.abs(G.wind) === 1 ? '' : 's'} ${G.wind > 0 ? 'up' : 'down'} the spiral`}. So ∫<sub>Γ</sub> <i>dz</i>/<i>z</i> = 2π<i>i</i> · ${Wn} and <b><i>n</i>(Γ; 0) = ${num(G.wind, 0)}</b>.`;
+  } else {
+    res.classList.remove('done');
+    res.innerHTML = `So far: log <i>z</i>(<i>t</i>) − log <i>z</i>(0) = (${num(dl, 4)}) + <i>i</i>(${num(dth, 4)}), that is, the argument has changed by ${num(dth / (2 * Math.PI), 3)} × 2π. Follow the path to the end.`;
+  }
+  $('t').value = Math.round(S.t * 1000); $('tv').textContent = num(S.t, 3); fillR($('t'));
+}
+
+/* ======== controls ======== */
+const fillR = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+$('preset').innerHTML = '<option value="">Choose an example…</option>' + PRESETS.map((p, k) => `<option value="${k}">${p.name}</option>`).join('');
+function syncInputs() {
+  if (document.activeElement !== $('center')) { $('center').value = cstr(S.c[0], S.c[1], 3).replace(/−/g, '-'); $('center').classList.remove('bad'); }
+  $('radius').value = Math.round(S.r * 100); $('radv').textContent = num(S.r, 2);
+  $('turns').value = S.n; $('turnsv').textContent = `${S.n > 0 ? '' : '−'}${Math.abs(S.n)} (${S.n > 0 ? 'counterclockwise' : 'clockwise'})`;
+  $('phi0').value = Math.round(S.phi0); $('phi0v').textContent = `${Math.round(S.phi0)}°`;
+  $('branch').value = String(S.k); $('speed').value = String(S.speed);
+  for (const id of ['radius', 'turns', 'phi0']) fillR($(id));
+  const w = $('warn'); w.hidden = !(G && G.dmin < 0.03 * G.R); w.textContent = 'The path goes through 0 or very close to it.';
+}
+function rebuild(keepT = false) { stop(); buildPath(); buildScenes(); if (!keepT) S.t = 0; syncInputs(); frame(); save(); }
+let raf = 0, last = 0;
+function stop() { cancelAnimationFrame(raf); raf = 0; $('play').textContent = S.t >= 0.9999 ? 'Play again' : 'Play'; }
+function play() {
+  if (raf) { stop(); return; }
+  if (S.t >= 0.9999) S.t = 0;
+  $('play').textContent = 'Pause'; last = performance.now();
+  const step = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    S.t = Math.min(1, S.t + dt * S.speed / (4 * Math.abs(S.n)));
+    frame();
+    if (S.t < 1) raf = requestAnimationFrame(step); else { raf = 0; $('play').textContent = 'Play again'; }
+  };
+  raf = requestAnimationFrame(step);
+}
+$('play').addEventListener('click', play);
+$('restart').addEventListener('click', () => { stop(); S.t = 0; frame(); });
+$('t').addEventListener('input', e => { stop(); S.t = +e.target.value / 1000; frame(); });
+$('speed').addEventListener('change', e => { S.speed = +e.target.value; save(); });
+$('preset').addEventListener('change', e => { const k = e.target.value; if (k === '') return; const p = PRESETS[k]; S.c = p.c.slice(); S.r = p.r; S.n = p.n; S.phi0 = 0; e.target.value = ''; rebuild(); });
+$('center').addEventListener('change', () => { try { const c = parseConst($('center').value); S.c = [c.re, c.im]; rebuild(); } catch (err) { $('center').classList.add('bad'); } });
+$('radius').addEventListener('input', e => { S.r = +e.target.value / 100; rebuild(); });
+$('turns').addEventListener('input', e => { let n = +e.target.value; if (n === 0) n = S.n > 0 ? -1 : 1; S.n = n; rebuild(); });
+$('phi0').addEventListener('input', e => { S.phi0 = +e.target.value; rebuild(); });
+$('branch').addEventListener('change', e => { S.k = +e.target.value; rebuild(true); });
+
+/* rotate both 3D pictures together */
+for (const V of [v1, v2]) {
+  let drag = null;
+  V.canvas.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, az: cam.az, el: cam.el}; V.canvas.setPointerCapture(e.pointerId); V.canvas.classList.add('drag'); });
+  V.canvas.addEventListener('pointermove', e => { if (!drag) return; const k = 2.6 / (V.W || 300); cam.az = drag.az - (e.clientX - drag.x) * k; cam.el = Math.max(-1.45, Math.min(1.5, drag.el + (e.clientY - drag.y) * k)); frame(); });
+  const end = () => { drag = null; V.canvas.classList.remove('drag'); };
+  V.canvas.addEventListener('pointerup', end); V.canvas.addEventListener('pointercancel', end);
+  V.canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.min(3, Math.max(0.5, cam.zoom * Math.exp(-e.deltaY * 0.0012))); frame(); }, {passive: false});
+}
+
+/* sizing and theme */
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  PW = Math.round($('f0').getBoundingClientRect().width - 2); plane.width = plane.height = Math.round(PW * dpr);
+  for (const [V, f] of [[v1, 'f1'], [v2, 'f2']]) { V.W = Math.round($(f).getBoundingClientRect().width - 2); V.canvas.width = V.canvas.height = V.overlay.width = V.overlay.height = Math.round(V.W * dpr); }
+  frame();
+};
+const ro = new ResizeObserver(resize); for (const f of ['f0', 'f1', 'f2']) ro.observe($(f));
+const retheme = () => { readColors(); if (G) buildScenes(); frame(); };
+const mo = new MutationObserver(retheme); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors(); buildPath(); buildScenes(); syncInputs(); stop();
+if (document.fonts) document.fonts.ready.then(frame);
+}
+</script>
+</body>
+</html>
