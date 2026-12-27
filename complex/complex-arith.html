@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Complex Arithmetic, Drawn</title>
-<meta name="claude:search" content="An interactive picture of complex number arithmetic on the complex plane. Click or drag points z and w to see addition as arrows placed head to tail, multiplication in polar form with angles adding and moduli multiplying, integer powers including negative powers along a spiral, and the conversion from Cartesian to polar form with modulus and argument. Tabs switch between the four views and a panel shows each calculation.">
+<meta name="claude:search" content="An interactive picture of complex number arithmetic on the complex plane. Click or drag points z and w to see addition as arrows placed head to tail, multiplication in polar form with angles adding and moduli multiplying, integer powers including negative powers along a spiral, the conversion from Cartesian to polar form with modulus and argument, the conjugate with z times its conjugate giving the squared modulus, and the real and imaginary parts recovered from z plus and minus its conjugate. Tabs switch between the six views and a panel shows each calculation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
@@ -42,10 +42,12 @@ i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
   <div class="wrap">
     <h1>Complex arithmetic on the plane</h1>
     <div class="tabs" role="radiogroup" aria-label="What to show">
-      <input type="radio" name="mode" id="m-polar" value="polar"><label for="m-polar">Polar form</label>
+      <input type="radio" name="mode" id="m-polar" value="polar" checked><label for="m-polar">Polar form</label>
       <input type="radio" name="mode" id="m-add" value="add"><label for="m-add">Addition</label>
-      <input type="radio" name="mode" id="m-mul" value="mul" checked><label for="m-mul">Multiplication</label>
+      <input type="radio" name="mode" id="m-mul" value="mul"><label for="m-mul">Multiplication</label>
       <input type="radio" name="mode" id="m-pow" value="pow"><label for="m-pow">Powers</label>
+      <input type="radio" name="mode" id="m-conj" value="conj"><label for="m-conj">Conjugate and modulus</label>
+      <input type="radio" name="mode" id="m-reim" value="reim"><label for="m-reim">Real and imaginary parts</label>
     </div>
   </div>
 </header>
@@ -90,6 +92,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;
 .calc .k{font-size:13px;color:var(--mute)}
 .calc .v{font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .calc .v b{font-weight:600}
+.bar{text-decoration:overline;text-decoration-thickness:1px}
 .cz{color:var(--cz)}.cw{color:var(--cw)}.cr{color:var(--cr)}
 [hidden]{display:none!important}
 </style>
@@ -141,6 +144,8 @@ const polar = (r, t) => C(r * Math.cos(t), r * Math.sin(t));
 const cexp = a => polar(Math.exp(a.re), a.im);
 const clog = a => C(Math.log(cabs(a)), carg(a));
 const powi = (a, n) => { let r = C(1), b = a, k = Math.abs(n); while (k) { if (k & 1) r = mul(r, b); b = mul(b, b); k = Math.floor(k / 2); } return n < 0 ? div(C(1), r) : r; };
+const conj = a => C(a.re, -a.im);
+const neg = a => C(-a.re, -a.im);
 const princ = t => Math.atan2(Math.sin(t), Math.cos(t));
 
 /* ---------- a small parser for typed numbers such as 1 + 2i, 2exp(i pi/3), sqrt(3)/2 + i/2 ---------- */
@@ -149,7 +154,7 @@ const FN = {
   cos: a => C(Math.cos(a.re) * Math.cosh(a.im), -Math.sin(a.re) * Math.sinh(a.im)),
   exp: cexp, log: clog, ln: clog,
   sqrt: a => { const r = cabs(a), s = Math.sqrt(Math.max(0, (r - a.re) / 2)); return C(Math.sqrt(Math.max(0, (r + a.re) / 2)), a.im < 0 ? -s : s); },
-  cis: a => cexp(C(-a.im, a.re)), conj: a => C(a.re, -a.im), abs: a => C(cabs(a))
+  cis: a => cexp(C(-a.im, a.re)), conj, abs: a => C(cabs(a))
 };
 const CONST = {i: C(0, 1), e: C(Math.E), pi: C(Math.PI)};
 const NAMES = [...Object.keys(FN), ...Object.keys(CONST)].sort((a, b) => b.length - a.length);
@@ -224,13 +229,13 @@ const equiv = t => Math.abs(t) > Math.PI + 1e-9 ? ` ≡ ${deg(princ(t))}` : '';
 const I = s => `<i>${s}</i>`;
 
 /* ---------- state ---------- */
-const S = {mode: 'mul', z: C(1, 1), w: C(0.6, 1.2), n: 3, R: 2.5, snap: true, para: true, comp: false, tri: false, spiral: true};
+const S = {mode: 'polar', z: C(1, 1), w: C(0.6, 1.2), n: 3, R: 2.5, snap: true, para: true, comp: false, tri: false, spiral: true};
 const KEY = 'complex-arithmetic-drawn-v1';
 let next = 'z', drag = null, T = 1, anim = null;
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (s) {
-    if (['polar', 'add', 'mul', 'pow'].includes(s.mode)) S.mode = s.mode;
+    if (['polar', 'add', 'mul', 'pow', 'conj', 'reim'].includes(s.mode)) S.mode = s.mode;
     for (const k of ['z', 'w']) if (s[k] && Number.isFinite(s[k].re) && Number.isFinite(s[k].im)) S[k] = C(s[k].re, s[k].im);
     if (Number.isInteger(s.n) && s.n >= -8 && s.n <= 8) S.n = s.n;
     if ([1.5, 2, 2.5, 3, 4, 6, 10, 20].includes(s.R)) S.R = s.R;
@@ -351,7 +356,7 @@ function path(fn, s0, s1, c, n = 160, alpha = 0.6) {
 }
 const rhoFor = (...zs) => { const k = W / (2 * S.R); const m = Math.min(...zs.map(z => cabs(z) * k).filter(v => v > 1)); return Math.max(22, Math.min(54, (Number.isFinite(m) ? m : 60) * 0.42)); };
 
-/* ---------- the four constructions; t runs 0 → 1 during an animation ---------- */
+/* ---------- the constructions; t runs 0 → 1 during an animation ---------- */
 function drawPolar(t) {
   const z = S.z, r = cabs(z), th = carg(z), k = W / (2 * S.R);
   if (r < 1e-12) { dot(z, col.cz, 6, true); tag(z, 'z = 0', 'no argument', col.cz); return; }
@@ -398,7 +403,7 @@ function drawAdd(t) {
 }
 function drawMul(t) {
   const z = S.z, w = S.w, p = mul(z, w), r1 = cabs(z), r2 = cabs(w), t1 = carg(z), t2 = carg(w);
-  dot(C(1), col.mute, 3.5); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; { const [x, y] = P(C(1)); txt('1', x + 8, y - 4, col.mute, '600 13px "IBM Plex Sans", sans-serif'); }
+  one();
   if (S.tri && t >= 1) {
     for (const [pts, c] of [[[C(0), C(1), w], col.cw], [[C(0), z, p], col.cr]]) {
       ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = c; ctx.globalAlpha = 0.13; ctx.beginPath();
@@ -446,17 +451,81 @@ function drawPow(t) {
   if (t >= 1 && n !== 1) { const q = zs(n); dot(q, col.cr, 4.5, true); tag(q, n === 0 ? 'z⁰ = 1' : null, `modulus ${num(Math.pow(r, n))}`, col.cr, n); }
   dot(z, col.cz, 6, true); tag(z, 'z', `|z| = ${num(r)}`, col.cz);
 }
+const ZB = 'z\u0304';
+/* a label beside a point on an axis: side is below, above, left or right */
+function axTag(q, name, sub, c, side) {
+  if (W < 480) sub = '';
+  const [x, y] = P(q), F1 = 'italic 600 17px "STIX Two Text", Georgia, serif', F2 = '13px "IBM Plex Sans", sans-serif';
+  if (side === 'below') { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; txt(name, x, y + 10, c, F1); if (sub) txt(sub, x, y + 29, c, F2); }
+  else if (side === 'above') { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; txt(name, x, sub ? y - 25 : y - 10, c, F1); if (sub) txt(sub, x, y - 10, c, F2); }
+  else { const xx = x + (side === 'left' ? -12 : 12); ctx.textAlign = side === 'left' ? 'right' : 'left'; ctx.textBaseline = 'middle'; txt(name, xx, sub ? y - 9 : y, c, F1); if (sub) txt(sub, xx, y + 10, c, F2); }
+}
+function one() { dot(C(1), col.mute, 3.5); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; const [x, y] = P(C(1)); txt('1', x + 8, y - 4, col.mute, '600 13px "IBM Plex Sans", sans-serif'); }
+function drawConj(t) {
+  const z = S.z, zb = conj(z), r = cabs(z), th = carg(z), k = W / (2 * S.R), p = C(r * r), m = C(r);
+  one();
+  if (r < 1e-12) { dot(z, col.cz, 6, true); tag(z, `z = ${ZB} = 0`, '|z| = 0', col.cz); return; }
+  ctx.save(); ctx.setLineDash([2, 5]); ctx.globalAlpha = 0.5; ctx.strokeStyle = col.cz; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, r * k, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+  seg(z, zb, col.mute, 1.5);
+  path(s => mul(z, polar(Math.pow(r, s), -th * s)), 0, 1, col.cr);
+  const rho = rhoFor(z, p);
+  arc(rho, 0, th, col.cz, 2.25, 0.14);
+  arc(rho, 0, -th, col.cw, 2.25, 0.1);
+  arc(rho + 6, th, th * (1 - t), col.cw, 1.75, 0, true);
+  if (Math.abs(th) > 1e-9) { angLabel(rho, th / 2, `θ = ${deg(th)}`, col.cz); angLabel(rho, -th / 2, `−θ = ${deg(-th)}`, col.cw); }
+  arrow(C(0), z, col.cz, 2.75); arrow(C(0), zb, col.cw, 2.75);
+  const [mx, my] = P(C(z.re / 2, z.im / 2)), nx = -Math.sin(th), ny = -Math.cos(th);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  txt(`r = ${num(r)}`, mx + nx * 16, my + ny * 16, col.cz, '600 13px "IBM Plex Sans", sans-serif');
+  arrow(C(0), mul(z, polar(Math.pow(r, t), -th * t)), col.cr, 3.25);
+  if (t >= 1) {
+    dot(m, col.ink, 4.5, true); axTag(m, '|z| = √(z' + ZB + ')', num(r), col.ink, z.im >= 0 ? 'below' : 'above');
+    dot(p, col.cr, 4.5, true); axTag(p, 'z' + ZB + ' = |z|²', num(r * r), col.cr, z.im >= 0 ? 'above' : 'below');
+  }
+  dot(z, col.cz, 6, true); dot(zb, col.cw, 6, true);
+  tag(z, 'z', cstr(z), col.cz); tag(zb, ZB, cstr(zb), col.cw);
+}
+function drawReim(t) {
+  const z = S.z, zb = conj(z), nzb = neg(zb), s = C(2 * z.re), d = C(0, 2 * z.im), x = C(z.re), yi = C(0, z.im);
+  const hasX = Math.abs(z.re) > 1e-9, hasY = Math.abs(z.im) > 1e-9, D = [7, 5];
+  if (t >= 1) {
+    ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = col.cr;
+    for (const pg of [[C(0), z, s, zb], [C(0), z, d, nzb]]) { ctx.beginPath(); for (const q of pg) { const [px, py] = P(q); ctx.lineTo(px, py); } ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    if (hasY) seg(z, x, col.mute, 1.5);
+    if (hasX) seg(z, yi, col.mute, 1.5);
+  }
+  arrow(C(0), nzb, col.cw, 2, D, 0.5);
+  arrow(C(0), z, col.cz, 2.75); arrow(C(0), zb, col.cw, 2.75);
+  const base = C(z.re * t, z.im * t);
+  arrow(base, add(base, zb), col.cw, 2.75, null, t < 1 ? 1 : 0.9);
+  arrow(base, add(base, nzb), col.cw, 2.75, D, t < 1 ? 1 : 0.9);
+  if (t >= 1) {
+    if (hasX) {
+      arrow(C(0), s, col.cr, 3.25); dot(s, col.cr, 4.5, true); tag(s, `z + ${ZB} = 2x`, cstr(s), col.cr);
+      dot(x, col.ink, 4.5, true); axTag(x, 'x', num(z.re), col.ink, z.im >= 0 ? 'below' : 'above');
+    }
+    if (hasY) {
+      arrow(C(0), d, col.cr, 3.25); dot(d, col.cr, 4.5, true); tag(d, `z − ${ZB} = 2yi`, cstr(d), col.cr);
+      dot(yi, col.ink, 4.5, true); axTag(yi, 'yi', cstr(yi), col.ink, z.re >= 0 ? 'left' : 'right');
+    }
+    if (hasX && Math.hypot(nzb.re - zb.re, nzb.im - zb.im) > 1e-9) { const [px, py] = P(nzb); ctx.textAlign = nzb.re < 0 ? 'right' : 'left'; ctx.textBaseline = 'middle'; txt('−' + ZB, px + (nzb.re < 0 ? -8 : 8), py, col.cw, 'italic 600 15px "STIX Two Text", Georgia, serif'); }
+  }
+  dot(z, col.cz, 6, true); dot(zb, col.cw, 6, true);
+  tag(z, 'z = x + yi', cstr(z), col.cz); if (hasY) tag(zb, `${ZB} = x − yi`, cstr(zb), col.cw);
+}
 function draw() {
   if (!W) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawGrid();
-  ({polar: drawPolar, add: drawAdd, mul: drawMul, pow: drawPow})[S.mode](T);
+  ({polar: drawPolar, add: drawAdd, mul: drawMul, pow: drawPow, conj: drawConj, reim: drawReim})[S.mode](T);
 }
 
 /* ---------- the calculation panel ---------- */
 function calc() {
   const z = S.z, w = S.w, rows = [];
-  const Z = `<b class="cz">${I('z')}</b>`, Wn = `<b class="cw">${I('w')}</b>`;
+  const Z = `<b class="cz">${I('z')}</b>`, ZBh = `<b class="cw"><i class="bar">z</i></b>`, Wn = `<b class="cw">${I('w')}</b>`;
   if (S.mode === 'polar') {
     const r = cabs(z), th = carg(z);
     rows.push(['Cartesian form', `${Z} = ${I('x')} + ${I('y')}${I('i')} = ${cstr(z)}`]);
@@ -483,6 +552,26 @@ function calc() {
     }
     rows.push(['Check in Cartesian form', `(${I('ac')} − ${I('bd')}) + (${I('ad')} + ${I('bc')})${I('i')} = (${num(z.re)}·${par(w.re)} − ${num(z.im)}·${par(w.im)}) + (${num(z.re)}·${par(w.im)} + ${num(z.im)}·${par(w.re)})${I('i')} = ${cstr(p)}`]);
     if (S.tri) rows.push(['Similar triangles', `Multiplying by ${Z} turns the triangle 0, 1, ${Wn} into the triangle 0, ${Z}, ${Z}${Wn}: same shape, rotated by arg ${Z} and scaled by |${Z}|.`]);
+  } else if (S.mode === 'conj') {
+    const zb = conj(z), r = cabs(z), th = carg(z), r2 = z.re * z.re + z.im * z.im;
+    rows.push(['The number and its conjugate', `${Z} = ${I('x')} + ${I('y')}${I('i')} = ${cstr(z)}<br>${ZBh} = ${I('x')} − ${I('y')}${I('i')} = ${cstr(zb)}: the reflection of ${Z} in the real axis`]);
+    if (r < 1e-12) rows.push(['Product', `${Z} = 0, so ${Z}${ZBh} = 0 and |${Z}| = 0.`]);
+    else {
+      rows.push(['In polar form', `${Z} = ${I('r')}${I('e')}<sup>${I('i')}θ</sup>: ${I('r')} = ${num(r)}, θ = ${deg(th)}<br>${ZBh} = ${I('r')}${I('e')}<sup>−${I('i')}θ</sup>: same modulus ${num(r)}, angle −θ = ${deg(-th)}`]);
+      rows.push(['Moduli multiply', `|${Z}${ZBh}| = |${Z}| · |${ZBh}| = ${I('r')}² = ${num(r)}² = ${num(r2)}`]);
+      rows.push(['Angles cancel', `arg(${Z}${ZBh}) = θ + (−θ) = 0, so ${Z}${ZBh} is a positive real number.`]);
+      rows.push(['Product', `${Z}${ZBh} = (${I('x')} + ${I('y')}${I('i')})(${I('x')} − ${I('y')}${I('i')}) = ${I('x')}² + ${I('y')}² = ${par(z.re)}² + ${par(z.im)}² = <b class="cr">${num(r2)}</b>`]);
+      rows.push(['Modulus', `|${Z}| = √(${Z}${ZBh}) = √(${I('x')}² + ${I('y')}²) = √${num(r2)} = <b>${num(r)}</b>`]);
+      rows.push(['Reciprocal', `1/${Z} = ${ZBh} / (${Z}${ZBh}) = (${cstr(zb)}) / ${num(r2)} = ${cstr(div(C(1), z))}`]);
+    }
+  } else if (S.mode === 'reim') {
+    const zb = conj(z);
+    rows.push(['The number and its conjugate', `${Z} = ${I('x')} + ${I('y')}${I('i')} = ${cstr(z)}<br>${ZBh} = ${I('x')} − ${I('y')}${I('i')} = ${cstr(zb)}`]);
+    rows.push(['Sum', `${Z} + ${ZBh} = (${I('x')} + ${I('x')}) + (${I('y')} − ${I('y')})${I('i')} = 2${I('x')} = <b class="cr">${cstr(C(2 * z.re))}</b>`]);
+    rows.push(['Difference', `${Z} − ${ZBh} = (${I('x')} − ${I('x')}) + (${I('y')} + ${I('y')})${I('i')} = 2${I('y')}${I('i')} = <b class="cr">${cstr(C(0, 2 * z.im))}</b>`]);
+    rows.push(['Real part', `Re ${Z} = ${I('x')} = (${Z} + ${ZBh}) / 2 = ${num(z.re)}`]);
+    rows.push(['Imaginary part', `Im ${Z} = ${I('y')} = (${Z} − ${ZBh}) / (2${I('i')}) = ${num(z.im)}`]);
+    rows.push(['As arrows', `Adding ${ZBh} at the tip of ${Z} cancels the vertical part and lands on the real axis; adding −${ZBh} (dashed) cancels the horizontal part and lands on the imaginary axis. Halfway along are ${I('x')} and ${I('y')}${I('i')}, the feet of the dashed lines from ${Z}.`]);
   } else {
     const n = S.n, N = num(n), r = cabs(z), th = carg(z), zn = polar(Math.pow(r, n), n * th), Zn = `${Z}<sup>${N}</sup>`;
     rows.push(['In polar form', `${Z} = ${cstr(z)}: ${I('r')} = |${Z}| = ${num(r)}, θ = arg ${Z} = ${r ? deg(th) : 'undefined'}`]);
@@ -512,6 +601,8 @@ function hint() {
     polar: 'Click or drag to place <b>z</b>. The dashed lines give <i>x</i> and <i>y</i>; the arrow’s length is the modulus <i>r</i> and the shaded angle is the argument θ.',
     add: `Click to place <b>z</b>, then <b>w</b>, or drag either point. <b>w</b>’s arrow is moved to the tip of <b>z</b>’s, and the teal arrow is the sum. Next click places <b>${next}</b>.`,
     mul: `Click to place <b>z</b>, then <b>w</b>, or drag either point. The angles stack (arg <i>z</i> + arg <i>w</i>) and the lengths multiply; the dotted spiral shows <b>z</b> being turned and stretched by <b>w</b>. Next click places <b>${next}</b>.`,
+    conj: 'Click or drag to place <b>z</b>. Its conjugate is the reflection in the real axis: same modulus, opposite angle. Multiplying <b>z</b> by its conjugate turns it back by θ onto the positive real axis, landing at |<i>z</i>|², whose square root is the modulus.',
+    reim: 'Click or drag to place <b>z</b> = <i>x</i> + <i>yi</i>. Adding the conjugate cancels the imaginary part, giving 2<i>x</i>; subtracting it cancels the real part, giving 2<i>yi</i>.',
     pow: 'Click or drag to place <b>z</b> and pick the exponent <i>n</i>. Each power turns by another θ and scales by another factor of <i>r</i>; negative powers turn the other way.'
   };
   $('hint').innerHTML = H[S.mode];
@@ -555,6 +646,8 @@ $('fit').addEventListener('click', () => {
   const pts = [S.z];
   if (S.mode === 'add') pts.push(S.w, add(S.z, S.w));
   if (S.mode === 'mul') pts.push(S.w, mul(S.z, S.w), C(1));
+  if (S.mode === 'conj') { const r = cabs(S.z); pts.push(conj(S.z), C(r * r), C(1)); }
+  if (S.mode === 'reim') pts.push(conj(S.z), C(2 * S.z.re), C(0, 2 * S.z.im));
   if (S.mode === 'pow') { const r = cabs(S.z); if (r > 1e-12) for (let k = Math.min(0, S.n); k <= Math.max(1, S.n); k++) pts.push(powi(S.z, k)); }
   const need = Math.max(1, ...pts.filter(q => Number.isFinite(q.re) && Number.isFinite(q.im)).map(q => Math.max(Math.abs(q.re), Math.abs(q.im)))) * 1.18;
   const opts = [1.5, 2, 2.5, 3, 4, 6, 10, 20];
