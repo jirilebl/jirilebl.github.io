@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Path Integrals in the Plane</title>
+<meta name="claude:search" content="Draw a path in the complex plane from straight segments, circular arcs and circles, possibly closed and possibly in several pieces, and compute the path integral of a function f(z) dz numerically with adaptive Gauss–Kronrod quadrature, with an error estimate and a warning when the accuracy is not reached. The page finds and classifies isolated singularities (removable, poles with their order, essential) with their residues, and for closed paths compares the integral with the residue theorem using winding numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, one of a set: calm, exact, a working instrument
+   IDEA draw a path, read the integral; the singularities are marked first so you know where to draw
+   PICTURE a plane with a light grid, the singular points marked by type, and an oriented path drawn on top
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; the path red-orange, poles red, essential singularities violet
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: plane on the left, a control column on the right, lists of singularities and path pieces under the plane; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#fbfcfe,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--grid:light-dark(#e6ecf3,#18232d);--grid2:light-dark(#cfd9e5,#243241);--path:light-dark(#d9480f,#ff8a57);--hi:light-dark(#1c64d6,#6ea8ff);--pole:light-dark(#c92a2a,#ff8787);--ess:light-dark(#7048e8,#b197fc);--branch:light-dark(#495057,#ced4da);--ok:light-dark(#2b8a3e,#69db7c);--warn:light-dark(#c92a2a,#ff8787)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;font-size:15px;color:#dbe4ff;max-width:92ch}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Path integrals in the plane</h1>
+    <p>Enter <i>f</i>(<i>z</i>), draw a path Γ out of straight segments, circular arcs and circles, and read off ∫<sub>Γ</sub> <i>f</i>(<i>z</i>) <i>dz</i>. The singularities of <i>f</i> are found and marked first, so you can see where to draw. Every number on this page is a numerical approximation.</p>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;gap:clamp(14px,1.8vw,22px);grid-template-areas:"cv" "panel" "lists"}
+@media (min-width:1100px){.stage{grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"cv panel" "lists panel";align-items:start}}
+.cvwrap{grid-area:cv;position:relative;width:100%;aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+@media (min-width:700px){.cvwrap{aspect-ratio:4/3}}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#cv.edit{cursor:default}
+.zoom{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
+.zoom button{width:36px;height:36px;border-radius:6px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);font:600 18px "IBM Plex Sans",sans-serif;cursor:pointer;opacity:.92}
+.zoom button.wide{width:auto;padding:0 10px;font-size:13px}
+.zoom button:hover{border-color:var(--acc);color:var(--acc)}
+.zoom button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<main class="band wrap">
+<div class="stage">
+  <div class="cvwrap" id="cvwrap">
+    <canvas id="cv" role="img" aria-label="The complex plane with a grid, the singularities of f marked, and the path drawn so far. Click to draw with the chosen tool."></canvas>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" class="wide" id="zreset">Reset view</button></div>
+  </div>
+
+<style>
+.panel{grid-area:panel;display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0}
+.grp{display:flex;flex-direction:column;gap:8px}
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.frow label{font:italic 19px "STIX Two Text",Georgia,serif;white-space:nowrap}
+select,.btn,input[type=text]{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+input[type=text]{font:500 16px "IBM Plex Mono",monospace;width:100%}
+input.bad{border-color:var(--warn)}
+select{width:100%}
+.btn{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+select:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ferr{font-size:14px;color:var(--warn);margin:0}
+.fnote{font-size:14px;color:var(--mute);margin:0}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border:1px solid var(--edge);border-radius:8px;background:var(--bg)}
+.tools button{height:40px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.tools button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin:0;min-height:3em}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.res{background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.res .big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.res .big span{font-size:17px}
+.res .big b{font:500 20px "IBM Plex Mono",monospace;letter-spacing:-.01em}
+.res .sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px;color:var(--mute)}
+.res .sub b{font:500 15px "IBM Plex Mono",monospace;color:var(--ink)}
+.res p{margin:0;font-size:14px;line-height:1.45}
+.res .stat{color:var(--mute)}
+.res .warn{color:var(--warn);border-left:3px solid var(--warn);padding-left:8px}
+.res .check{border-left:3px solid var(--edge);padding-left:8px}
+.res .check.ok{border-color:var(--ok)}
+.res .approx{color:var(--mute);font-size:13px;border-top:1px solid var(--edge);padding-top:6px}
+</style>
+  <section class="panel" aria-label="Function, result and drawing tools">
+    <div class="grp">
+      <div class="frow"><label for="fin">f(z) =</label><input type="text" id="fin" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+      <select id="fex" aria-label="Example functions"></select>
+      <p class="ferr" id="ferr" hidden></p>
+    </div>
+    <div class="res" aria-live="polite">
+      <div class="big"><span>∫<sub>Γ</sub> <i>f</i>(<i>z</i>) <i>dz</i> ≈</span><b id="rv">—</b></div>
+      <div class="sub"><span>Divided by 2π<i>i</i>:</span><b id="r2">—</b></div>
+      <p class="stat" id="rstat"></p>
+      <p class="warn" id="rwarn" hidden></p>
+      <p class="check" id="rcheck" hidden></p>
+      <p class="approx">Approximate: computed with adaptive 7–15 point Gauss–Kronrod quadrature, aiming for an error below 10<sup>−6</sup> and giving up after 2000 subdivisions.</p>
+    </div>
+    <div class="grp">
+      <h2>Draw the path</h2>
+      <div class="tools" role="group" aria-label="Drawing tool">
+        <button type="button" data-tool="line" aria-pressed="true">Line</button>
+        <button type="button" data-tool="arc" aria-pressed="false">Arc</button>
+        <button type="button" data-tool="circle" aria-pressed="false">Circle</button>
+        <button type="button" data-tool="edit" aria-pressed="false">Edit</button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="btns"><button type="button" class="btn" id="finish">Finish piece</button><button type="button" class="btn" id="undo">Undo</button><button type="button" class="btn" id="clear">Clear</button></div>
+      <div class="btns"><button type="button" class="btn" id="reverse">Reverse the path</button></div>
+      <select id="pre" aria-label="Ready-made paths"></select>
+    </div>
+    <div class="opts">
+      <span></span><label class="chk"><input type="checkbox" id="snap"> Snap to the grid</label>
+      <label for="dir">New circles</label><select id="dir"><option value="1">counterclockwise</option><option value="-1">clockwise</option></select>
+    </div>
+  </section>
+
+<style>
+.lists{grid-area:lists;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.card{border:1px solid var(--edge);border-radius:8px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card h3{font:600 15px/1.25 "IBM Plex Sans",sans-serif;margin:0}
+.card ul,.card ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.card li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--edge);padding:6px 0;font-size:14px;line-height:1.45}
+.card li:last-child{border-bottom:0}
+.card li .mk{flex:none;width:16px;text-align:center;font-weight:600}
+.card li .tx{flex:1 1 auto}
+.card li .val{font:500 13.5px "IBM Plex Mono",monospace}
+.card li .ops{flex:none;display:flex;gap:4px}
+.card li .ops button{width:30px;height:30px;border-radius:5px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px;line-height:1}
+.card li .ops button:hover{border-color:var(--acc);color:var(--acc)}
+.card li.hl{background:color-mix(in srgb,var(--hi) 10%,transparent)}
+.empty{font-size:14px;color:var(--mute);margin:0}
+.k-pole{color:var(--pole)}.k-ess{color:var(--ess)}.k-rem{color:var(--ink)}.k-br{color:var(--branch)}
+</style>
+  <section class="lists" aria-label="Singularities and path pieces">
+    <div class="card"><h3>Singularities found</h3><p class="empty" id="snote"></p><ul id="sing"></ul></div>
+    <div class="card"><h3>The pieces of Γ</h3><p class="empty" id="pnote"></p><ol id="segs"></ol></div>
+  </section>
+</div>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="grid" style="color:var(--grid)"></span><span data-k="grid2" style="color:var(--grid2)"></span><span data-k="path" style="color:var(--path)"></span><span data-k="hi" style="color:var(--hi)"></span><span data-k="pole" style="color:var(--pole)"></span><span data-k="ess" style="color:var(--ess)"></span><span data-k="branch" style="color:var(--branch)"></span><span data-k="acc" style="color:var(--acc)"></span><span data-k="bg" style="color:var(--bg)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const TAU = 2 * Math.PI;
+const trim = (x, d = 4) => { if (!Number.isFinite(x)) return x !== x ? 'undefined' : x > 0 ? '∞' : '−∞'; let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const ctrim = (re, im, d = 4) => {
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return 'undefined';
+  if (I === 0) return trim(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : trim(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return trim(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+const fx4 = x => { if (Math.abs(x) >= 1e6) return x.toPrecision(8).replace('-', '−'); let s = x.toFixed(4); if (/^-0\.0+$/.test(s)) s = s.slice(1); return s.replace('-', '−'); };
+const cfix = (re, im) => { if (!Number.isFinite(re) || !Number.isFinite(im)) return 'undefined'; const a = fx4(re), b = fx4(Math.abs(im)); return `${a} ${im < 0 && b !== '0.0000' ? '−' : '+'} ${b}i`; };
+const sci = x => { if (!Number.isFinite(x)) return '∞'; if (x === 0) return '0'; let e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e); if (m >= 9.95) { m /= 10; e++; } return `${m.toFixed(1)}×10${String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`; };
+
+/* ======== state ======== */
+const DEF = {fsrc: '1/(z^2+1)', segs: [{k: 'circle', c: [0, 1], r: 1, dir: 1}], view: {cx: 0, cy: 0.5, h: 6.5}, snap: true, dir: 1, tool: 'line'};
+const S = JSON.parse(JSON.stringify(DEF));
+const KEY = 'path-integrals-v1';
+const fin2 = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const validSeg = s => s && ((s.k === 'line' && fin2(s.p) && fin2(s.q)) || (s.k === 'arc' && fin2(s.p) && fin2(s.m) && fin2(s.q)) || (s.k === 'circle' && fin2(s.c) && Number.isFinite(s.r) && s.r > 0 && (s.dir === 1 || s.dir === -1)));
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.fsrc === 'string' && s.fsrc.length < 300) S.fsrc = s.fsrc;
+    if (Array.isArray(s.segs) && s.segs.length <= 200 && s.segs.every(validSeg)) S.segs = s.segs;
+    if (s.view && [s.view.cx, s.view.cy, s.view.h].every(Number.isFinite) && s.view.h > 1e-6 && s.view.h < 1e6) S.view = s.view;
+    if (typeof s.snap === 'boolean') S.snap = s.snap;
+    if (s.dir === 1 || s.dir === -1) S.dir = s.dir;
+    if (['line', 'arc', 'circle', 'edit'].includes(s.tool)) S.tool = s.tool;
+  }
+} catch (e) {}
+let saveT = 0;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 200); };
+
+/* ======== geometry of the pieces ======== */
+function arcGeom(p, m, q) {
+  const [ax, ay] = p, [bx, by] = m, [cx, cy] = q, span = Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), Math.hypot(cx - bx, cy - by));
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (!(span > 0) || Math.abs(d) < 1e-9 * span * span) return null;
+  const A = ax * ax + ay * ay, B = bx * bx + by * by, C = cx * cx + cy * cy;
+  const ux = (A * (by - cy) + B * (cy - ay) + C * (ay - by)) / d, uy = (A * (cx - bx) + B * (ax - cx) + C * (bx - ax)) / d;
+  const r = Math.hypot(ax - ux, ay - uy), a0 = Math.atan2(ay - uy, ax - ux), a1 = Math.atan2(cy - uy, cx - ux);
+  const ccw = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0;
+  let D = a1 - a0;
+  if (ccw) { while (D <= 0) D += TAU; while (D > TAU) D -= TAU; } else { while (D >= 0) D -= TAU; while (D < -TAU) D += TAU; }
+  return {c: [ux, uy], r, a0, D};
+}
+/* a uniform description: either a straight piece or a piece of a circle */
+function geom(s) {
+  if (s.k === 'line') return {line: true, p: s.p, q: s.q};
+  if (s.k === 'circle') return {line: false, c: s.c, r: s.r, a0: 0, D: s.dir * TAU};
+  const g = arcGeom(s.p, s.m, s.q);
+  return g ? {line: false, ...g} : {line: true, p: s.p, q: s.q};
+}
+const zAt = (g, t) => g.line ? [g.p[0] + t * (g.q[0] - g.p[0]), g.p[1] + t * (g.q[1] - g.p[1])] : [g.c[0] + g.r * Math.cos(g.a0 + g.D * t), g.c[1] + g.r * Math.sin(g.a0 + g.D * t)];
+const dzAt = (g, t) => g.line ? [g.q[0] - g.p[0], g.q[1] - g.p[1]] : [-g.r * g.D * Math.sin(g.a0 + g.D * t), g.r * g.D * Math.cos(g.a0 + g.D * t)];
+const startOf = s => s.k === 'circle' ? [s.c[0] + s.r, s.c[1]] : s.p;
+const endOf = s => s.k === 'circle' ? [s.c[0] + s.r, s.c[1]] : s.q;
+const same = (a, b) => Math.abs(a[0] - b[0]) <= 1e-9 * (1 + Math.abs(a[0])) && Math.abs(a[1] - b[1]) <= 1e-9 * (1 + Math.abs(a[1]));
+function bbox(segs) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const add = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  for (const s of segs) { const g = geom(s); if (g.line) { add(...g.p); add(...g.q); } else for (let t = 0; t <= 1; t += 1 / 64) add(...zAt(g, t)); }
+  return x0 <= x1 ? {x0, x1, y0, y1} : null;
+}
+/* is every endpoint matched by a starting point? */
+function isClosed(segs) {
+  if (!segs.length) return false;
+  const starts = segs.map(startOf), used = new Array(starts.length).fill(false);
+  for (const s of segs) { const e = endOf(s); const j = starts.findIndex((p, k) => !used[k] && same(p, e)); if (j < 0) return false; used[j] = true; }
+  return true;
+}
+function winding(segs, w) {
+  let tot = 0;
+  const step = (a, b) => { const ux = a[0] - w[0], uy = a[1] - w[1], vx = b[0] - w[0], vy = b[1] - w[1]; return Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy); };
+  for (const s of segs) {
+    const g = geom(s);
+    if (g.line) tot += step(g.p, g.q);
+    else { const n = Math.max(64, Math.ceil(Math.abs(g.D) / TAU * 720)); let prev = zAt(g, 0); for (let j = 1; j <= n; j++) { const cur = zAt(g, j / n); tot += step(prev, cur); prev = cur; } }
+  }
+  return tot / TAU;
+}
+function distToPath(segs, w) {
+  let best = Infinity;
+  for (const s of segs) {
+    const g = geom(s);
+    if (g.line) { const dx = g.q[0] - g.p[0], dy = g.q[1] - g.p[1], L = dx * dx + dy * dy; let t = L ? ((w[0] - g.p[0]) * dx + (w[1] - g.p[1]) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); best = Math.min(best, Math.hypot(g.p[0] + t * dx - w[0], g.p[1] + t * dy - w[1])); }
+    else {
+      const ang = Math.atan2(w[1] - g.c[1], w[0] - g.c[0]); let t = (ang - g.a0) / g.D; t -= Math.floor(t);
+      const cand = [0, 1]; for (let k = -2; k <= 2; k++) { const tt = (ang - g.a0 + k * TAU) / g.D; if (tt >= 0 && tt <= 1) cand.push(tt); }
+      for (const tt of cand) { const z = zAt(g, tt); best = Math.min(best, Math.hypot(z[0] - w[0], z[1] - w[1])); }
+    }
+  }
+  return best;
+}
+
+/* ======== adaptive Gauss–Kronrod (7–15) ======== */
+const XGK = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0];
+const WGK = [0.022935322010529224963732008058970, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.169004726639267902826583426598550, 0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714];
+const WG = [0.129484966168869693270611432679082, 0.279705391489276667901467771423780, 0.381830050505118944950369775488975, 0.417959183673469387755102040816327];
+const TOL_ABS = 1e-6, TOL_REL = 1e-10, MAXSPLIT = 2000;
+function integrate(fc, segs) {
+  const O = {re: 0, im: 0}, G = segs.map(geom);
+  let nEval = 0, badZ = null;
+  const raw = (g, t) => {
+    let zr, zi, dr, di;
+    if (g.line) { zr = g.p[0] + t * (g.q[0] - g.p[0]); zi = g.p[1] + t * (g.q[1] - g.p[1]); dr = g.q[0] - g.p[0]; di = g.q[1] - g.p[1]; }
+    else { const a = g.a0 + g.D * t, c = Math.cos(a), s = Math.sin(a); zr = g.c[0] + g.r * c; zi = g.c[1] + g.r * s; dr = -g.r * g.D * s; di = g.r * g.D * c; }
+    fc(zr, zi, O);
+    return [O.re * dr - O.im * di, O.re * di + O.im * dr, zr, zi];
+  };
+  const val = (g, t) => {
+    nEval++;
+    let v = raw(g, t);
+    if (!Number.isFinite(v[0]) || !Number.isFinite(v[1])) {
+      const a = raw(g, t + 1e-9), b = raw(g, t - 1e-9); nEval += 2;
+      const w = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (!Number.isFinite(w[0]) || !Number.isFinite(w[1])) { if (!badZ) badZ = [v[2], v[3]]; } else v = w;
+    }
+    return [v[0], v[1]];
+  };
+  const gk = (si, a, b) => {
+    const g = G[si], c = (a + b) / 2, h = (b - a) / 2;
+    const v0 = val(g, c);
+    let kr = WGK[7] * v0[0], ki = WGK[7] * v0[1], gr = WG[3] * v0[0], gi = WG[3] * v0[1], ab = WGK[7] * Math.hypot(...v0);
+    for (let j = 0; j < 7; j++) {
+      const x = h * XGK[j], u = val(g, c - x), w = val(g, c + x);
+      kr += WGK[j] * (u[0] + w[0]); ki += WGK[j] * (u[1] + w[1]); ab += WGK[j] * (Math.hypot(...u) + Math.hypot(...w));
+      if (j & 1) { gr += WG[(j - 1) >> 1] * (u[0] + w[0]); gi += WG[(j - 1) >> 1] * (u[1] + w[1]); }
+    }
+    kr *= h; ki *= h; gr *= h; gi *= h; ab *= Math.abs(h);
+    let err = Math.hypot(kr - gr, ki - gi); if (!Number.isFinite(err) || !Number.isFinite(kr) || !Number.isFinite(ki)) err = Infinity;
+    return {si, a, b, re: kr, im: ki, err, ab, frozen: false};
+  };
+  const iv = [];
+  G.forEach((g, si) => { const n0 = g.line ? 1 : Math.max(1, Math.ceil(Math.abs(g.D) / (Math.PI / 2) - 1e-9)); for (let j = 0; j < n0; j++) iv.push(gk(si, j / n0, (j + 1) / n0)); });
+  let splits = 0, status = 'ok', E = 0, A = 0;
+  for (;;) {
+    E = 0; A = 0; let worst = -1, wErr = -1, frozenBad = false;
+    for (let i = 0; i < iv.length; i++) { const v = iv[i]; E += v.err; A += v.ab; if (v.frozen) { if (v.err === Infinity) frozenBad = true; continue; } if (v.err > wErr) { wErr = v.err; worst = i; } }
+    const tol = Math.max(TOL_ABS, TOL_REL * (Number.isFinite(A) ? A : 0));
+    if (E <= tol) break;
+    if (frozenBad) { status = 'undefined'; break; }
+    if (splits >= MAXSPLIT || worst < 0) { status = E === Infinity ? 'undefined' : 'limit'; break; }
+    const v = iv[worst];
+    if (v.b - v.a < 1e-13) { v.frozen = true; continue; }
+    const m = (v.a + v.b) / 2; iv[worst] = gk(v.si, v.a, m); iv.push(gk(v.si, m, v.b)); splits++;
+  }
+  const per = segs.map(() => [0, 0]); let re = 0, im = 0;
+  for (const v of iv) { per[v.si][0] += v.re; per[v.si][1] += v.im; re += v.re; im += v.im; }
+  return {re, im, err: E, per, splits, nEval, status, badZ, pieces: iv.length};
+}
+
+/* ======== finding and classifying singularities ======== */
+const NH = new Set(['conj', 'abs', 're', 'im', 'arg']);
+const hasNH = n => (n.t === 'fn' && NH.has(n.name)) || (n.a && hasNH(n.a)) || (n.b && hasNH(n.b));
+function analyze(ast) {
+  const watch = [], flags = {nonHolo: false, cut: false};
+  const isNum = n => n.t === 'num';
+  const walk = n => {
+    if (n.t === 'fn') {
+      if (NH.has(n.name)) flags.nonHolo = true;
+      if (n.name === 'tan') watch.push({ast: {t: 'fn', name: 'cos', a: n.a}, kind: 'den'});
+      if (n.name === 'tanh') watch.push({ast: {t: 'fn', name: 'cosh', a: n.a}, kind: 'den'});
+      if (n.name === 'log' || n.name === 'ln' || n.name === 'sqrt') { flags.cut = true; if (!isNum(n.a)) watch.push({ast: n.a, kind: 'branch'}); }
+      walk(n.a);
+    } else if (n.t === 'neg') walk(n.a);
+    else if (n.t === 'bin') {
+      if (n.op === '/' && !isNum(n.b)) watch.push({ast: n.b, kind: 'den'});
+      if (n.op === '^' && !isNum(n.a)) {
+        const e = n.b;
+        if (e.t === 'num' && e.im === 0 && Number.isInteger(e.re)) { if (e.re < 0) watch.push({ast: n.a, kind: 'den'}); }
+        else { flags.cut = true; watch.push({ast: n.a, kind: 'branch'}); }
+      }
+      walk(n.a); walk(n.b);
+    }
+  };
+  walk(ast);
+  return {watch: watch.filter(w => !hasNH(w.ast)), flags};
+}
+function newton(h, x, y, cell, scale) {
+  const o = {re: 0, im: 0}, o1 = {re: 0, im: 0}, o2 = {re: 0, im: 0};
+  for (let it = 0; it < 100; it++) {
+    h(x, y, o); if (!Number.isFinite(o.re) || !Number.isFinite(o.im)) return null;
+    if (o.re === 0 && o.im === 0) return [x, y];
+    const d = 1e-7 * (1 + Math.hypot(x, y)); h(x + d, y, o1); h(x - d, y, o2);
+    const pr = (o1.re - o2.re) / (2 * d), pi = (o1.im - o2.im) / (2 * d), q = pr * pr + pi * pi;
+    if (!(q > 0) || !Number.isFinite(q)) return null;
+    let sr = (o.re * pr + o.im * pi) / q, si = (o.im * pr - o.re * pi) / q;
+    const L = Math.hypot(sr, si); if (L > 2 * cell) { sr *= 2 * cell / L; si *= 2 * cell / L; }
+    x -= sr; y -= si;
+    if (L < 1e-15 * (1 + Math.hypot(x, y))) break;
+  }
+  h(x, y, o);
+  return Number.isFinite(o.re) && Math.hypot(o.re, o.im) <= 1e-8 * scale ? [x, y] : null;
+}
+/* move z onto a (possibly multiple) zero of h: on a small circle, log h = m log(w − δ) + analytic, and the coefficient of 1/w is −mδ */
+function recenter(h, z, rho) {
+  const N = 128, o = {re: 0, im: 0}, L = [];
+  let prev = 0, cum = 0, first = 0;
+  for (let j = 0; j < N; j++) {
+    const t = TAU * (j + 0.5) / N; h(z[0] + rho * Math.cos(t), z[1] + rho * Math.sin(t), o);
+    if (!Number.isFinite(o.re) || !Number.isFinite(o.im) || (o.re === 0 && o.im === 0)) return z;
+    const a = Math.atan2(o.im, o.re);
+    if (j === 0) { cum = a; first = a; } else { let d = a - prev; d -= TAU * Math.round(d / TAU); cum += d; }
+    prev = a; L.push([Math.log(Math.hypot(o.re, o.im)), cum, t]);
+  }
+  let d = first - prev; d -= TAU * Math.round(d / TAU);
+  const m = Math.round((cum + d - first) / TAU); if (m < 1) return z;
+  let cr = 0, ci = 0;
+  for (const [lr, li, t] of L) { const im = li - m * t, c = Math.cos(t), s = Math.sin(t); cr += lr * c - im * s; ci += lr * s + im * c; }
+  const dr = -rho * cr / N / m, di = -rho * ci / N / m;
+  return Math.hypot(dr, di) < rho ? [z[0] + dr, z[1] + di] : z;
+}
+function zerosOf(h, R) {
+  const W = R.x1 - R.x0, H = R.y1 - R.y0, nx = Math.max(40, Math.round(180 * Math.sqrt(W / H))), ny = Math.max(40, Math.round(180 * Math.sqrt(H / W)));
+  const o = {re: 0, im: 0}, A = new Float64Array((nx + 1) * (ny + 1)), dx = W / nx, dy = H / ny;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { h(R.x0 + i * dx, R.y0 + j * dy, o); const v = Math.hypot(o.re, o.im); A[j * (nx + 1) + i] = Number.isFinite(v) ? v : Infinity; }
+  const out = [];
+  for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
+    const v = A[j * (nx + 1) + i]; if (!Number.isFinite(v)) continue;
+    let mn = true, mx = 0;
+    for (let b = -1; b <= 1 && mn; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const w = A[(j + b) * (nx + 1) + i + a]; if (w < v) { mn = false; break; } if (Number.isFinite(w)) mx = Math.max(mx, w); }
+    if (!mn || !(v < 0.7 * mx || v === 0)) continue;
+    let z = newton(h, R.x0 + i * dx, R.y0 + j * dy, Math.max(dx, dy), Math.max(mx, 1e-300));
+    if (z) { const rho = 0.05 * Math.max(dx, dy); z = recenter(h, z, rho); z = recenter(h, z, rho / 10); }
+    if (z && z[0] >= R.x0 - dx && z[0] <= R.x1 + dx && z[1] >= R.y0 - dy && z[1] <= R.y1 + dy) out.push(z);
+    if (out.length > 400) return out;
+  }
+  return out;
+}
+function classify(fc, z0, dnn, flags, kinds) {
+  const o = {re: 0, im: 0};
+  const ring = (r, N) => { const v = []; for (let j = 0; j < N; j++) { const t = TAU * (j + 0.5) / N; fc(z0[0] + r * Math.cos(t), z0[1] + r * Math.sin(t), o); v.push([o.re, o.im]); } return v; };
+  const finite = v => v.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const big = v => v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0);
+  const jumpy = v => {
+    const N = v.length, d = v.map((p, j) => Math.hypot(v[(j + 1) % N][0] - p[0], v[(j + 1) % N][1] - p[1])), M = big(v);
+    for (let j = 0; j < N; j++) { const L = d[(j - 1 + N) % N], Rr = d[(j + 1) % N]; if (d[j] > 8 * Math.max(L, Rr) && d[j] > 1e-9 * M) return true; }
+    return false;
+  };
+  if (!(dnn > 1e-7)) return {type: 'unknown'};
+  let r = Math.min(0.35 * dnn, 0.2);
+  if (flags.cut) {
+    let ok = false;
+    for (let t = 0; t < 5; t++, r /= 3) { const v = ring(r, 256); if (finite(v) && !jumpy(v)) { ok = true; break; } }
+    if (!ok) return {type: 'branch'};
+  }
+  /* highest k with a nonzero coefficient of (z − z0)^(−k), read off the Fourier coefficients on a circle */
+  const KMAX = 48;
+  const order = rad => {
+    const N = 128, v = ring(rad, N); if (!finite(v)) return null;
+    const M = big(v); if (M === 0) return {m: 0, a0: [0, 0]};
+    let m = 0;
+    for (let k = 1; k <= KMAX; k++) {
+      let sr = 0, si = 0;
+      for (let j = 0; j < N; j++) { const t = k * TAU * (j + 0.5) / N, c = Math.cos(t), s = Math.sin(t); sr += v[j][0] * c - v[j][1] * s; si += v[j][0] * s + v[j][1] * c; }
+      if (Math.hypot(sr, si) / N > 1e-5 * M) m = k;
+    }
+    const a0 = v.reduce((s, p) => [s[0] + p[0] / N, s[1] + p[1] / N], [0, 0]);
+    return {m, a0};
+  };
+  /* how many times f winds around 0 on a small circle: −m for a pole of order m with no zeros inside */
+  const windF = rad => {
+    const v = ring(rad, 256); if (!finite(v)) return null;
+    let tot = 0;
+    for (let j = 0; j < v.length; j++) { const a = v[j], b = v[(j + 1) % v.length]; tot += Math.atan2(b[1] * a[0] - b[0] * a[1], b[0] * a[0] + b[1] * a[1]); }
+    return Math.round(tot / TAU);
+  };
+  const A = order(r), B = order(r / 2), C = order(r / 4);
+  if (!A || !B || !C) return {type: 'unknown'};
+  let type, m = 0;
+  if (A.m === 0 && B.m === 0 && C.m === 0) type = 'removable';
+  else if (A.m === B.m && B.m === C.m && A.m <= 20 && [r / 4, r / 16, r / 64].some(q => windF(q) === -A.m)) { type = 'pole'; m = A.m; }
+  else type = 'essential';
+  if (type === 'removable') {
+    fc(z0[0], z0[1], o);
+    const reg = Number.isFinite(o.re) && Number.isFinite(o.im) && Math.hypot(o.re - C.a0[0], o.im - C.a0[1]) <= 1e-6 * (1 + Math.hypot(...C.a0));
+    if (reg && !kinds.has('den')) return {type: 'regular'};
+    return {type, value: C.a0};
+  }
+  const rr = flags.cut ? r : Math.min(0.4 * dnn, 0.5), N = 256, v = ring(rr, N);
+  if (!finite(v)) return {type, m, res: null};
+  let sr = 0, si = 0;
+  for (let j = 0; j < N; j++) { const t = TAU * (j + 0.5) / N, wr = rr * Math.cos(t), wi = rr * Math.sin(t); sr += v[j][0] * wr - v[j][1] * wi; si += v[j][0] * wi + v[j][1] * wr; }
+  return {type, m, res: [sr / N, si / N]};
+}
+let SING = [], SEARCH = {note: ''};
+function searchRegion() {
+  const k = H / S.view.h, w = W / k, x0 = S.view.cx - w / 2, x1 = S.view.cx + w / 2, y0 = S.view.cy - S.view.h / 2, y1 = S.view.cy + S.view.h / 2;
+  const R = {x0, x1, y0, y1}, b = bbox(S.segs);
+  if (b) { R.x0 = Math.min(R.x0, b.x0); R.x1 = Math.max(R.x1, b.x1); R.y0 = Math.min(R.y0, b.y0); R.y1 = Math.max(R.y1, b.y1); }
+  const mx = 0.06 * (R.x1 - R.x0), my = 0.06 * (R.y1 - R.y0); R.x0 -= mx; R.x1 += mx; R.y0 -= my; R.y1 += my;
+  return R;
+}
+function runSearch() {
+  SING = []; SEARCH = {note: ''};
+  if (!AST || !W) return;
+  const R = searchRegion(), tolD = 1e-7 * Math.max(R.x1 - R.x0, R.y1 - R.y0);
+  const cands = [];
+  for (const w of ANA.watch) {
+    let h; try { h = makeFast(w.ast); } catch (e) { continue; }
+    for (const z of zerosOf(h, R)) {
+      const c = cands.find(c => Math.hypot(c.z[0] - z[0], c.z[1] - z[1]) <= Math.max(tolD, 1e-7 * (1 + Math.hypot(...z))));
+      if (c) c.kinds.add(w.kind); else cands.push({z, kinds: new Set([w.kind])});
+    }
+  }
+  if (cands.length > 60) { const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2; cands.sort((a, b) => Math.hypot(a.z[0] - cx, a.z[1] - cy) - Math.hypot(b.z[0] - cx, b.z[1] - cy)); cands.length = 60; SEARCH.note = 'There are many singular points; only the 60 nearest the middle are shown.'; }
+  for (const c of cands) {
+    const dnn = cands.reduce((m, d) => d === c ? m : Math.min(m, Math.hypot(d.z[0] - c.z[0], d.z[1] - c.z[1])), Infinity);
+    const info = ANA.flags.nonHolo ? {type: 'undef'} : classify(FC, c.z, dnn, ANA.flags, c.kinds);
+    if (info.type !== 'regular') SING.push({z: c.z, ...info});
+  }
+  SING.sort((a, b) => a.z[0] - b.z[0] || a.z[1] - b.z[1]);
+}
+
+/* ======== the function ======== */
+let AST = null, FC = null, ANA = null;
+function setF(src) {
+  S.fsrc = src;
+  try { AST = parse(src); FC = makeFast(AST); ANA = analyze(AST); $('ferr').hidden = true; $('fin').classList.remove('bad'); }
+  catch (e) { AST = FC = ANA = null; $('ferr').hidden = false; $('ferr').textContent = e.message; $('fin').classList.add('bad'); }
+  runSearch(); compute(); save();
+}
+
+/* ======== results ======== */
+let RES = null, CLOSED = false;
+function compute() {
+  CLOSED = isClosed(S.segs);
+  RES = FC && S.segs.length ? integrate(FC, S.segs) : null;
+  for (const s of SING) s.n = CLOSED ? winding(S.segs, s.z) : null;
+  showResult(); showLists(); draw();
+}
+function showResult() {
+  const warn = [], rv = $('rv'), r2 = $('r2'), st = $('rstat'), ck = $('rcheck');
+  ck.hidden = true; ck.className = 'check';
+  if (!FC) { rv.textContent = '—'; r2.textContent = '—'; st.textContent = 'Enter a function first.'; $('rwarn').hidden = true; return; }
+  if (!RES) { rv.textContent = '—'; r2.textContent = '—'; st.textContent = 'Draw a path to integrate along.'; $('rwarn').hidden = true; return; }
+  const {re, im} = RES;
+  rv.textContent = RES.status === 'undefined' ? 'undefined' : cfix(re, im);
+  r2.textContent = RES.status === 'undefined' ? '—' : cfix(im / TAU, -re / TAU);
+  st.textContent = RES.status === 'undefined' ? '' : `Estimated error ≤ ${sci(RES.err)} · ${RES.pieces} subinterval${RES.pieces === 1 ? '' : 's'}, ${RES.nEval} values of f.`;
+  const through = SING.filter(s => s.type !== 'removable' && distToPath(S.segs, s.z) < 1e-9 * (1 + Math.hypot(...s.z)));
+  if (through.length) { const s = through[0]; warn.push(s.type === 'pole' ? `The path passes through the pole at z ≈ ${ctrim(...s.z)}, so the integral does not exist as an ordinary integral and the number above means nothing.` : `The path passes through the singular point z ≈ ${ctrim(...s.z)}. The integral exists only if f is integrable there, so treat the value with care.`); }
+  if (RES.status === 'undefined') warn.push(`f is undefined at a point of the path${RES.badZ ? ` (near z ≈ ${ctrim(...RES.badZ)})` : ''}, so the integral could not be computed.`);
+  else if (RES.status === 'limit') warn.push(`The requested accuracy was not reached after ${MAXSPLIT} subdivisions; the estimated error is about ${sci(RES.err)}, so the value above may be inaccurate. This usually means the path passes through or very close to a singularity.`);
+  else if (!through.length) { const near = SING.filter(s => s.type !== 'removable' && distToPath(S.segs, s.z) < 0.01 * S.view.h / 6.5); if (near.length) warn.push(`The path passes very close to z ≈ ${ctrim(...near[0].z)}; the value is still within the estimated error, but small changes to the path can change it a lot.`); }
+  $('rwarn').hidden = !warn.length; $('rwarn').textContent = warn.join(' ');
+  if (!CLOSED) { ck.hidden = false; ck.textContent = 'Γ is not closed: its endpoints do not all match up, so the residue theorem does not apply.'; return; }
+  ck.hidden = false;
+  if (ANA.flags.nonHolo) { ck.textContent = 'Γ is closed, but f is not holomorphic (it uses conj, abs, re, im or arg), so Cauchy’s theorem and the residue theorem do not apply.'; return; }
+  if (ANA.flags.cut) { ck.textContent = 'Γ is closed, but f has branch cuts (log, sqrt and powers use the principal branch). The residue theorem applies only if f is holomorphic on and inside Γ apart from isolated singularities, so no prediction is made.'; return; }
+  if (through.length || RES.status !== 'ok') { ck.textContent = 'Γ is closed.'; return; }
+  const inside = SING.filter(s => s.n !== null && Math.abs(s.n - Math.round(s.n)) < 0.02 && Math.round(s.n) !== 0);
+  if (inside.some(s => s.type === 'unknown' || (s.type !== 'removable' && !s.res))) { ck.textContent = 'Γ is closed, but a singularity inside it could not be classified, so no prediction is made.'; return; }
+  let pr = 0, pi = 0; const terms = [];
+  for (const s of inside) { if (s.type === 'removable') continue; const n = Math.round(s.n); pr += n * s.res[0]; pi += n * s.res[1]; terms.push(`${n === 1 ? '' : n === -1 ? '−' : trim(n, 0) + '·'}Res(${ctrim(...s.z)})`); }
+  const Pr = -TAU * pi, Pi = TAU * pr, diff = Math.hypot(Pr - re, Pi - im);
+  ck.innerHTML = `Γ is closed. ${inside.length ? 'Residue theorem' : 'Cauchy’s theorem (no singularities inside)'}: 2π<i>i</i> Σ <i>n</i>(Γ; <i>z<sub>k</sub></i>) Res(<i>f</i>; <i>z<sub>k</sub></i>) ≈ <b>${cfix(Pr, Pi)}</b>${terms.length ? ` from 2π<i>i</i>(${terms.join(' + ').replace(/\+ −/g, '− ')})` : ''}. ${diff < 1e-4 * (1 + Math.hypot(re, im)) ? 'This agrees with the integral.' : `This differs from the integral by ${sci(diff)}; a singularity may have been missed.`}`;
+  if (diff < 1e-4 * (1 + Math.hypot(re, im))) ck.classList.add('ok');
+}
+const KIND = {pole: ['×', 'k-pole'], essential: ['✱', 'k-ess'], removable: ['○', 'k-rem'], branch: ['■', 'k-br'], unknown: ['?', 'k-br'], undef: ['?', 'k-br']};
+function singText(s) {
+  const z = ctrim(...s.z);
+  if (s.type === 'pole') return `<i>z</i> ≈ ${z}: pole of order ${s.m}${s.res ? `, Res ≈ <span class="val">${ctrim(...s.res)}</span>` : ''}`;
+  if (s.type === 'essential') return `<i>z</i> ≈ ${z}: essential singularity${s.res ? `, Res ≈ <span class="val">${ctrim(...s.res)}</span>` : ''}`;
+  if (s.type === 'removable') return `<i>z</i> ≈ ${z}: removable singularity, the limit is <span class="val">${ctrim(...s.value)}</span>`;
+  if (s.type === 'branch') return `<i>z</i> ≈ ${z}: not an isolated singularity (a branch point, or a point on a branch cut)`;
+  if (s.type === 'undef') return `<i>z</i> ≈ ${z}: f is undefined here`;
+  return `<i>z</i> ≈ ${z}: could not be classified`;
+}
+function segText(s) {
+  if (s.k === 'line') return `Segment from ${ctrim(...s.p, 3)} to ${ctrim(...s.q, 3)}`;
+  if (s.k === 'circle') {
+    const [a, b] = s.c.map(v => +v.toFixed(3)); let c;
+    if (a === 0 && b === 0) c = '|<i>z</i>|';
+    else if (b === 0) c = a > 0 ? `|<i>z</i> − ${trim(a, 3)}|` : `|<i>z</i> + ${trim(-a, 3)}|`;
+    else if (a === 0) c = b > 0 ? `|<i>z</i> − ${ctrim(0, b, 3)}|` : `|<i>z</i> + ${ctrim(0, -b, 3)}|`;
+    else c = `|<i>z</i> − (${ctrim(a, b, 3)})|`;
+    return `Circle ${c} = ${trim(s.r, 3)}, ${s.dir > 0 ? 'counterclockwise' : 'clockwise'}`;
+  }
+  const g = geom(s);
+  if (g.line) return `Arc from ${ctrim(...s.p, 3)} to ${ctrim(...s.q, 3)} (a straight segment)`;
+  return `Arc from ${ctrim(...s.p, 3)} through ${ctrim(...s.m, 3)} to ${ctrim(...s.q, 3)}: center ${ctrim(...g.c, 3)}, radius ${trim(g.r, 3)}, ${trim(Math.abs(g.D) * 180 / Math.PI, 1)}° ${g.D > 0 ? 'counterclockwise' : 'clockwise'}`;
+}
+function showLists() {
+  const notes = [];
+  if (!FC) notes.push('Enter a function to find its singularities.');
+  else {
+    if (ANA.flags.nonHolo) notes.push('f is not holomorphic (it uses conj, abs, re, im or arg), so points are listed where f is undefined, without classification.');
+    if (ANA.flags.cut) notes.push('log, sqrt and non-integer powers use the principal branch, with a cut where their argument is a negative real number.');
+    notes.push(SING.length ? 'Searched the visible region and the path.' : 'No singularities in the visible region or near the path. Zoom out to search further.');
+    if (SEARCH.note) notes.push(SEARCH.note);
+  }
+  $('snote').textContent = notes.join(' ');
+  $('sing').innerHTML = SING.map((s, j) => `<li data-j="${j}"><span class="mk ${KIND[s.type][1]}">${KIND[s.type][0]}</span><span class="tx">${singText(s)}${s.n !== null && s.n !== undefined && Math.abs(s.n - Math.round(s.n)) < 0.02 ? `; <i>n</i>(Γ; <i>z</i>) = ${trim(Math.round(s.n), 0)}` : ''}</span></li>`).join('');
+  $('pnote').textContent = S.segs.length ? `${CLOSED ? 'Γ is closed.' : 'Γ is not closed.'} Each line gives the integral over that piece.` : 'No path yet. Choose a tool and click in the plane, or pick a ready-made path.';
+  $('segs').innerHTML = S.segs.map((s, j) => `<li data-j="${j}"><span class="mk">${j + 1}</span><span class="tx">${segText(s)}${RES && RES.status !== 'undefined' ? `<br><span class="val">≈ ${cfix(...RES.per[j])}</span>` : ''}</span><span class="ops"><button type="button" data-rev="${j}" aria-label="Reverse piece ${j + 1}" title="Reverse">⇄</button><button type="button" data-del="${j}" aria-label="Delete piece ${j + 1}" title="Delete">×</button></span></li>`).join('');
+}
+
+/* ======== drawing the plane ======== */
+const cv = $('cv'), g = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+const kpx = () => H / S.view.h;
+const P = (x, y) => { const k = kpx(); return [W / 2 + (x - S.view.cx) * k, H / 2 - (y - S.view.cy) * k]; };
+const Zp = (px, py) => { const k = kpx(); return [S.view.cx + (px - W / 2) / k, S.view.cy - (py - H / 2) / k]; };
+function gridSteps() { const raw = S.view.h / 6, e = Math.pow(10, Math.floor(Math.log10(raw))); let M = 10 * e, mant = 1; for (const m of [1, 2, 5]) if (m * e >= raw) { M = m * e; mant = m; break; } return {M, m: mant === 5 ? M / 5 : M / 4}; }
+const label = (t, x, y, c, align = 'left', font = '12px "IBM Plex Sans", sans-serif') => { g.font = font; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = col.paper; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+let hover = null, hoverPx = null, hoverSing = -1, hlSeg = -1;
+const D = {active: false, start: null, end: null, stage: 0, m: null, cc: null};
+function pathOf(gm) {
+  if (gm.line) { const a = P(...gm.p), b = P(...gm.q); g.moveTo(...a); g.lineTo(...b); return; }
+  const c = P(...gm.c), R = gm.r * kpx();
+  if (R > 1e5) { for (let j = 0; j <= 400; j++) { const z = P(...zAt(gm, j / 400)); j ? g.lineTo(...z) : g.moveTo(...z); } return; }
+  const s = P(...zAt(gm, 0)); g.moveTo(...s); g.arc(c[0], c[1], R, -gm.a0, -(gm.a0 + gm.D), gm.D > 0);
+}
+function arrowAt(gm, t, c) {
+  const z = P(...zAt(gm, t)), d = dzAt(gm, t), L = Math.hypot(d[0], d[1]); if (!L) return;
+  const ux = d[0] / L, uy = -d[1] / L, s = 9;
+  g.fillStyle = c; g.beginPath(); g.moveTo(z[0] + ux * s, z[1] + uy * s); g.lineTo(z[0] - ux * s * 0.7 - uy * s * 0.6, z[1] - uy * s * 0.7 + ux * s * 0.6); g.lineTo(z[0] - ux * s * 0.7 + uy * s * 0.6, z[1] - uy * s * 0.7 - ux * s * 0.6); g.closePath(); g.fill();
+}
+function marker(s) {
+  const [x, y] = P(...s.z), c = s.type === 'pole' ? col.pole : s.type === 'essential' ? col.ess : s.type === 'removable' ? col.ink : col.branch;
+  g.lineCap = 'round';
+  const halo = (f) => { g.save(); g.strokeStyle = col.paper; g.lineWidth = 6; f(); g.stroke(); g.restore(); g.strokeStyle = c; g.lineWidth = 2.5; f(); g.stroke(); };
+  if (s.type === 'pole') { halo(() => { g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); }); if (s.m > 1) label(String(s.m), x + 9, y - 10, c, 'left', '600 12px "IBM Plex Sans", sans-serif'); }
+  else if (s.type === 'essential') { halo(() => { g.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.moveTo(x - 7 * Math.cos(a), y - 7 * Math.sin(a)); g.lineTo(x + 7 * Math.cos(a), y + 7 * Math.sin(a)); } }); }
+  else if (s.type === 'removable') { g.lineWidth = 4.5; g.strokeStyle = col.paper; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.stroke(); g.lineWidth = 2; g.strokeStyle = c; g.stroke(); }
+  else { g.fillStyle = col.paper; g.fillRect(x - 7, y - 7, 14, 14); g.fillStyle = c; g.fillRect(x - 5, y - 5, 10, 10); }
+  if (CLOSED && s.n !== null && Math.abs(s.n - Math.round(s.n)) < 0.02) label(`n = ${trim(Math.round(s.n), 0)}`, x + 9, y + 12, col.acc, 'left', '600 12px "IBM Plex Sans", sans-serif');
+}
+function handles() {
+  const L = [];
+  S.segs.forEach((s, i) => {
+    if (s.k === 'circle') { L.push({type: 'cc', i, z: s.c}); L.push({type: 'cr', i, z: [s.c[0] + s.r, s.c[1]]}); }
+    else { L.push({type: 'p', i, z: s.p}); L.push({type: 'q', i, z: s.q}); if (s.k === 'arc') L.push({type: 'm', i, z: s.m}); }
+  });
+  return L;
+}
+function draw() {
+  if (!W) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.paper; g.fillRect(0, 0, W, H);
+  const {M, m} = gridSteps(), [x0, y1] = Zp(0, 0), [x1, y0] = Zp(W, H);
+  const lines = (step, color, lw) => { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); for (let v = Math.ceil(x0 / step) * step; v <= x1; v += step) { const [x] = P(v, 0); g.moveTo(Math.round(x) + 0.5, 0); g.lineTo(Math.round(x) + 0.5, H); } for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) { const [, y] = P(0, v); g.moveTo(0, Math.round(y) + 0.5); g.lineTo(W, Math.round(y) + 0.5); } g.stroke(); };
+  lines(m, col.grid, 1); lines(M, col.grid2, 1);
+  const [ox, oy] = P(0, 0), axX = Math.min(Math.max(ox, 0), W), axY = Math.min(Math.max(oy, 0), H);
+  g.strokeStyle = col.mute; g.lineWidth = 1.25; g.beginPath(); if (oy >= 0 && oy <= H) { g.moveTo(0, oy); g.lineTo(W, oy); } if (ox >= 0 && ox <= W) { g.moveTo(ox, 0); g.lineTo(ox, H); } g.stroke();
+  const fmt = v => trim(v, 4);
+  for (let v = Math.ceil(x0 / M) * M; v <= x1; v += M) { if (Math.abs(v) < M * 1e-6) continue; const [x] = P(v, 0); label(fmt(v), x, Math.min(Math.max(axY + 12, 12), H - 10), col.mute, 'center'); }
+  for (let v = Math.ceil(y0 / M) * M; v <= y1; v += M) { if (Math.abs(v) < M * 1e-6) continue; const [, y] = P(0, v); const t = Math.abs(v - 1) < 1e-9 ? 'i' : Math.abs(v + 1) < 1e-9 ? '−i' : fmt(v) + 'i'; label(t, Math.min(Math.max(axX - 6, 30), W - 4), y, col.mute, 'right'); }
+  if (ox >= 0 && ox <= W && oy >= 0 && oy <= H) label('0', ox - 6, oy + 12, col.mute, 'right');
+  /* the path */
+  S.segs.forEach((s, i) => {
+    const gm = geom(s), c = i === hlSeg ? col.hi : col.path;
+    g.strokeStyle = c; g.lineWidth = i === hlSeg ? 4.5 : 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pathOf(gm); g.stroke();
+    if (s.k === 'circle') { arrowAt(gm, 0.125, c); arrowAt(gm, 0.625, c); } else arrowAt(gm, 0.5, c);
+  });
+  const ends = []; S.segs.forEach(s => { if (s.k !== 'circle') { ends.push(s.p, s.q); } });
+  g.fillStyle = col.path; for (const z of ends) { const [x, y] = P(...z); g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill(); }
+  /* singularities */
+  for (const s of SING) marker(s);
+  /* handles in edit mode */
+  if (S.tool === 'edit') for (const h of handles()) {
+    const [x, y] = P(...h.z); g.lineWidth = 2; g.strokeStyle = col.hi; g.fillStyle = col.bg;
+    g.beginPath(); if (h.type === 'm') { g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath(); } else if (h.type === 'cc') { g.rect(x - 5, y - 5, 10, 10); } else g.arc(x, y, 6, 0, TAU);
+    g.fill(); g.stroke();
+  }
+  /* what is being drawn */
+  g.save(); g.setLineDash([6, 5]); g.strokeStyle = col.hi; g.lineWidth = 2;
+  if (hover && S.tool !== 'edit') {
+    if ((S.tool === 'line' || (S.tool === 'arc' && D.stage === 0)) && D.active) { g.beginPath(); g.moveTo(...P(...D.end)); g.lineTo(...P(...hover)); g.stroke(); }
+    if (S.tool === 'arc' && D.active && D.stage === 1) { const ag = arcGeom(D.end, D.m, hover); g.beginPath(); pathOf(ag ? {line: false, ...ag} : {line: true, p: D.end, q: hover}); g.stroke(); }
+    if (S.tool === 'circle' && D.cc) { const r = Math.hypot(hover[0] - D.cc[0], hover[1] - D.cc[1]); if (r > 0) { g.beginPath(); pathOf({line: false, c: D.cc, r, a0: 0, D: S.dir * TAU}); g.stroke(); } }
+  }
+  g.restore();
+  if (D.active) { const [x, y] = P(...D.start); g.strokeStyle = col.hi; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.stroke(); }
+  if (S.tool === 'arc' && D.active && D.stage === 1) { const [x, y] = P(...D.m); g.fillStyle = col.hi; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
+  if (S.tool === 'circle' && D.cc) { const [x, y] = P(...D.cc); g.fillStyle = col.hi; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
+  if (hover && S.tool !== 'edit') { const [x, y] = P(...hover); g.strokeStyle = col.hi; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.stroke(); }
+  /* tooltip for a singularity */
+  if (hoverSing >= 0 && SING[hoverSing]) {
+    const s = SING[hoverSing], [x, y] = P(...s.z), tmp = document.createElement('div'); tmp.innerHTML = singText(s); const t = tmp.textContent;
+    g.font = '13px "IBM Plex Sans", sans-serif'; const w = Math.min(g.measureText(t).width + 16, W - 8), bx = Math.max(4, Math.min(W - w - 4, x + 12)), by = Math.max(4, Math.min(H - 30, y - 34));
+    g.fillStyle = col.bg; g.strokeStyle = col.mute; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(bx, by, w, 26, 5) : g.rect(bx, by, w, 26); g.fill(); g.stroke();
+    g.fillStyle = col.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, bx + 8, by + 13, w - 16);
+  }
+}
+
+/* ======== editing the path ======== */
+let undoStack = [];
+const pushUndo = () => { undoStack.push(JSON.stringify(S.segs)); if (undoStack.length > 100) undoStack.shift(); };
+const changed = () => { save(); compute(); syncTools(); };
+function addSeg(s) { pushUndo(); S.segs.push(s); changed(); }
+function snapPt(px, py, exclude) {
+  let best = null, bd = 11;
+  const pts = []; S.segs.forEach((s, i) => { if (s.k === 'circle') return; if (!exclude || !exclude.has(i + 'p')) pts.push(s.p); if (!exclude || !exclude.has(i + 'q')) pts.push(s.q); });
+  if (D.active && D.start) pts.push(D.start);
+  for (const z of pts) { const [x, y] = P(...z); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = z; } }
+  if (best) return [best[0], best[1]];
+  const z = Zp(px, py);
+  if (!S.snap) return z;
+  const st = gridSteps().m, r = v => { const q = Math.round(v / st) * st; return Math.abs(q) < st * 1e-9 ? 0 : +q.toPrecision(12); };
+  return [r(z[0]), r(z[1])];
+}
+const HINT = {
+  line: () => D.active ? 'Click to add a corner. Click the starting point (circled) to close the piece; double-click, press Esc or use “Finish piece” to stop.' : 'Click to start a piece made of straight segments. You can switch to Arc in the middle of a piece.',
+  arc: () => !D.active ? 'Click to start. An arc then goes through the next click and ends at the click after that.' : D.stage === 0 ? 'Click a point the arc passes through.' : 'Click where the arc ends. Click the starting point to close the piece.',
+  circle: () => D.cc ? 'Click a point on the circle to set its radius.' : 'Click the center of a circle.',
+  edit: () => 'Drag the endpoints (circles), the middle points of arcs (diamonds), the centers (squares) or the radius handles of circles. Drag empty space to move the view; scroll to zoom.'
+};
+function syncTools() {
+  for (const b of document.querySelectorAll('.tools button')) b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool));
+  $('hint').textContent = HINT[S.tool]();
+  $('finish').disabled = !(D.active || D.cc); $('undo').disabled = !undoStack.length; $('clear').disabled = !S.segs.length; $('reverse').disabled = !S.segs.length;
+  cv.classList.toggle('edit', S.tool === 'edit');
+}
+const finishPiece = () => { D.active = false; D.stage = 0; D.m = null; D.cc = null; syncTools(); draw(); };
+for (const b of document.querySelectorAll('.tools button')) b.addEventListener('click', () => {
+  const t = b.dataset.tool; if (t === S.tool) return;
+  if (!((S.tool === 'line' && t === 'arc') || (S.tool === 'arc' && t === 'line'))) finishPiece(); else { D.stage = 0; D.m = null; }
+  S.tool = t; save(); syncTools(); draw();
+});
+$('finish').addEventListener('click', finishPiece);
+$('undo').addEventListener('click', () => { if (!undoStack.length) return; S.segs = JSON.parse(undoStack.pop()); finishPiece(); changed(); });
+$('clear').addEventListener('click', () => { if (!S.segs.length) return; pushUndo(); S.segs = []; finishPiece(); changed(); });
+const revSeg = s => s.k === 'line' ? {k: 'line', p: s.q, q: s.p} : s.k === 'arc' ? {k: 'arc', p: s.q, m: s.m, q: s.p} : {...s, dir: -s.dir};
+$('reverse').addEventListener('click', () => { if (!S.segs.length) return; pushUndo(); S.segs = S.segs.map(revSeg).reverse(); changed(); });
+$('segs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del !== undefined) { pushUndo(); S.segs.splice(+b.dataset.del, 1); hlSeg = -1; changed(); }
+  if (b.dataset.rev !== undefined) { pushUndo(); const j = +b.dataset.rev; S.segs[j] = revSeg(S.segs[j]); changed(); }
+});
+$('segs').addEventListener('pointerover', e => { const li = e.target.closest('li'); const j = li ? +li.dataset.j : -1; if (j !== hlSeg) { hlSeg = j; for (const x of $('segs').children) x.classList.toggle('hl', +x.dataset.j === j); draw(); } });
+$('segs').addEventListener('pointerleave', () => { hlSeg = -1; for (const x of $('segs').children) x.classList.remove('hl'); draw(); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'Escape') finishPiece();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('undo').click(); }
+});
+
+/* ======== pointer handling on the plane ======== */
+{
+  let drag = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const nearSing = (px, py) => { let j = -1, bd = 10; SING.forEach((s, k) => { const [x, y] = P(...s.z); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; j = k; } }); return j; };
+  const hitHandle = (px, py) => { let best = null, bd = 12; for (const h of handles()) { const [x, y] = P(...h.z); const d = Math.hypot(x - px, y - py) - (h.type === 'p' || h.type === 'q' ? 1 : 0); if (d < bd) { bd = d; best = h; } } return best; };
+  cv.addEventListener('pointerdown', e => {
+    const [px, py] = pos(e); cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (S.tool === 'edit') {
+      const h = hitHandle(px, py);
+      if (h) {
+        pushUndo();
+        if (h.type === 'p' || h.type === 'q') { const grp = []; S.segs.forEach((s, i) => { if (s.k === 'circle') return; if (same(s.p, h.z)) grp.push([i, 'p']); if (same(s.q, h.z)) grp.push([i, 'q']); }); drag = {kind: 'pt', grp, ex: new Set(grp.map(([i, w]) => i + w))}; }
+        else drag = {kind: h.type, i: h.i};
+      } else drag = {kind: 'pan', px, py, cx: S.view.cx, cy: S.view.cy};
+      return;
+    }
+    const z = snapPt(px, py);
+    if (S.tool === 'circle') { if (!D.cc) D.cc = z; else { const r = Math.hypot(z[0] - D.cc[0], z[1] - D.cc[1]); if (r > 0) { const c = D.cc; D.cc = null; addSeg({k: 'circle', c, r, dir: S.dir}); } } syncTools(); draw(); return; }
+    if (!D.active) { D.active = true; D.start = z; D.end = z; D.stage = 0; syncTools(); draw(); return; }
+    if (S.tool === 'line') {
+      if (same(z, D.end)) return;
+      const p = D.end; if (same(z, D.start)) { D.active = false; } else D.end = z;
+      addSeg({k: 'line', p, q: z});
+    } else {
+      if (D.stage === 0) { if (same(z, D.end)) return; D.m = z; D.stage = 1; syncTools(); draw(); return; }
+      if (same(z, D.m) || same(z, D.end)) return;
+      const p = D.end, m = D.m; D.stage = 0; D.m = null; if (same(z, D.start)) D.active = false; else D.end = z;
+      addSeg({k: 'arc', p, m, q: z});
+    }
+  });
+  let raf = 0;
+  const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; compute(); }); };
+  cv.addEventListener('pointermove', e => {
+    const [px, py] = pos(e); hoverPx = [px, py];
+    if (drag) {
+      if (drag.kind === 'pan') { const k = kpx(); S.view.cx = drag.cx - (px - drag.px) / k; S.view.cy = drag.cy + (py - drag.py) / k; draw(); scheduleSearch(); return; }
+      if (drag.kind === 'pt') { const z = snapPt(px, py, drag.ex); for (const [i, w] of drag.grp) S.segs[i][w] = z.slice(); }
+      else { const s = S.segs[drag.i], z = snapPt(px, py); if (drag.kind === 'm') s.m = z; else if (drag.kind === 'cc') s.c = z; else if (drag.kind === 'cr') { const r = Math.hypot(z[0] - s.c[0], z[1] - s.c[1]); if (r > 0) s.r = r; } }
+      later(); return;
+    }
+    hover = S.tool === 'edit' ? null : snapPt(px, py);
+    hoverSing = nearSing(px, py);
+    if (S.tool === 'edit') cv.style.cursor = hitHandle(px, py) ? 'grab' : 'move'; else cv.style.cursor = 'crosshair';
+    draw();
+  });
+  const end = () => { if (drag) { const was = drag.kind; drag = null; if (was !== 'pan') { changed(); scheduleSearch(); } else save(); } };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { hover = null; hoverSing = -1; draw(); });
+  cv.addEventListener('dblclick', () => { if (S.tool === 'line' || S.tool === 'arc') finishPiece(); });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = pos(e); zoomAt(Math.exp(e.deltaY * 0.0012), px, py); }, {passive: false});
+}
+function zoomAt(f, px, py) {
+  const before = Zp(px, py); S.view.h = Math.min(1e5, Math.max(1e-4, S.view.h * f)); const after = Zp(px, py);
+  S.view.cx += before[0] - after[0]; S.view.cy += before[1] - after[1]; draw(); scheduleSearch(); save();
+}
+$('zin').addEventListener('click', () => zoomAt(1 / 1.4, W / 2, H / 2));
+$('zout').addEventListener('click', () => zoomAt(1.4, W / 2, H / 2));
+$('zreset').addEventListener('click', () => { S.view = {...DEF.view}; draw(); scheduleSearch(); save(); });
+let searchT = 0;
+const scheduleSearch = () => { clearTimeout(searchT); searchT = setTimeout(() => { runSearch(); compute(); }, 250); };
+
+/* ======== examples ======== */
+const FEX = [
+  ['1/(z^2+1)', 'simple poles at ±i'], ['1/z', 'a simple pole at 0'], ['1/z^2', 'a double pole, residue 0'], ['exp(z)/z^3', 'pole of order 3'],
+  ['1/(z*(z-1)^2)', 'poles of order 1 and 2'], ['sin(z)/z', 'removable singularity'], ['exp(1/z)', 'essential singularity'], ['z^2*sin(1/z)', 'essential singularity'],
+  ['tan(z)', 'poles at π/2 + kπ'], ['z/(exp(z)-1)', 'removable at 0, poles at 2πik'], ['conj(z)', 'not holomorphic'], ['log(z)', 'branch point, cut along the negative axis'], ['z^2', 'entire']
+];
+$('fex').innerHTML = '<option value="">Example functions…</option>' + FEX.map(([f, d], j) => `<option value="${j}">${f}: ${d}</option>`).join('');
+$('fex').addEventListener('change', e => { const x = FEX[e.target.value]; e.target.value = ''; if (!x) return; $('fin').value = x[0]; setF(x[0]); });
+const PRE = [
+  ['Circle |z − i| = 1, counterclockwise', [{k: 'circle', c: [0, 1], r: 1, dir: 1}]],
+  ['Unit circle, counterclockwise', [{k: 'circle', c: [0, 0], r: 1, dir: 1}]],
+  ['Circle |z| = 2, counterclockwise', [{k: 'circle', c: [0, 0], r: 2, dir: 1}]],
+  ['Square with corners ±1.5 ± 1.5i', [{k: 'line', p: [1.5, -1.5], q: [1.5, 1.5]}, {k: 'line', p: [1.5, 1.5], q: [-1.5, 1.5]}, {k: 'line', p: [-1.5, 1.5], q: [-1.5, -1.5]}, {k: 'line', p: [-1.5, -1.5], q: [1.5, -1.5]}]],
+  ['Upper half-disc of radius 2', [{k: 'line', p: [-2, 0], q: [2, 0]}, {k: 'arc', p: [2, 0], m: [0, 2], q: [-2, 0]}]],
+  ['Annulus 0.5 < |z| < 2 (outer counterclockwise, inner clockwise)', [{k: 'circle', c: [0, 0], r: 2, dir: 1}, {k: 'circle', c: [0, 0], r: 0.5, dir: -1}]],
+  ['Two small circles around i and −i', [{k: 'circle', c: [0, 1], r: 0.5, dir: 1}, {k: 'circle', c: [0, -1], r: 0.5, dir: 1}]],
+  ['Circle |z| = 1 traversed twice', [{k: 'circle', c: [0, 0], r: 1, dir: 1}, {k: 'circle', c: [0, 0], r: 1, dir: 1}]],
+  ['Segment from 0 to 1 + i (not closed)', [{k: 'line', p: [0, 0], q: [1, 1]}]],
+  ['Quarter circle from 2 to 2i (not closed)', [{k: 'arc', p: [2, 0], m: [Math.SQRT2, Math.SQRT2], q: [0, 2]}]]
+];
+$('pre').innerHTML = '<option value="">Ready-made paths…</option>' + PRE.map(([n], j) => `<option value="${j}">${n}</option>`).join('');
+$('pre').addEventListener('change', e => { const x = PRE[e.target.value]; e.target.value = ''; if (!x) return; pushUndo(); S.segs = JSON.parse(JSON.stringify(x[1])); finishPiece(); changed(); scheduleSearch(); });
+$('fin').addEventListener('change', () => setF($('fin').value));
+$('fin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setF($('fin').value); } });
+$('snap').addEventListener('change', e => { S.snap = e.target.checked; save(); });
+$('dir').addEventListener('change', e => { S.dir = +e.target.value; save(); draw(); });
+
+/* ======== sizing and theme ======== */
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1); const r = $('cvwrap').getBoundingClientRect();
+  W = Math.round(r.width - 2); H = Math.round(r.height - 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  draw(); scheduleSearch();
+};
+new ResizeObserver(resize).observe($('cvwrap'));
+const retheme = () => { readColors(); draw(); };
+new MutationObserver(retheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+$('fin').value = S.fsrc; $('snap').checked = S.snap; $('dir').value = String(S.dir);
+{ const r = $('cvwrap').getBoundingClientRect(); W = Math.round(r.width - 2); H = Math.round(r.height - 2); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+syncTools(); setF(S.fsrc);
+if (document.fonts) document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
