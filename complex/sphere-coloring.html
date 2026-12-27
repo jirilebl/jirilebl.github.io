@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riemann Sphere Coloring</title>
+<meta name="claude:search" content="An interactive domain coloring of complex functions on the Riemann sphere: type f(z) and the sphere, with 0 at the south pole and infinity at the north pole, is colored by f(z) using standard schemes such as phase portraits, classic hue-and-lightness coloring, enhanced phase portraits, conformal tiles, checkerboards and level curves. Drag to rotate the sphere, hover to read values, and show the images of the unit circle and axes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, eighth of the set: calm, exact, a working instrument
+   IDEA a painted globe of a function, the way old observatories kept celestial globes, with its colour key beside it
+   PICTURE the Riemann sphere itself, large and turning under the pointer, 0 at the south pole and ∞ at the north
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; the sphere carries the function's colours
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: band with f(z), sphere left, scheme, options, key, view and readout right; phone: band, sphere, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#f6f8fb,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--inbg:light-dark(#ffffff,#0b1220);--inink:light-dark(#0f1b2a,#e4ebf1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.fz{font:italic 400 27px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+#expr{flex:1 1 300px;height:48px;padding:0 14px;font:500 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--inink);background:var(--inbg);border:2px solid transparent;border-radius:8px}
+#expr:focus-visible,#ex:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+#expr.bad{border-color:#ff8f80}
+#ex{flex:0 1 320px;height:48px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--inink);background:var(--inbg);border:0;border-radius:8px}
+.msg{margin:10px 0 0;font-size:14px;color:#dbe4ff;min-height:1.55em}
+.msg.bad{color:#ffd2ca}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Domain coloring on the Riemann sphere</h1>
+    <form class="fbar" id="fform" autocomplete="off">
+      <label for="expr" class="fz">f(z) =</label>
+      <input id="expr" type="text" spellcheck="false" autocapitalize="off" value="(z^2 - 1)(z - 2 - i)^2/(z^2 + 2 + 2i)" aria-describedby="msg">
+      <select id="ex" aria-label="Example functions"><option value="">Examples…</option></select>
+    </form>
+    <p id="msg" class="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:800px){.work{grid-template-columns:minmax(0,1fr) minmax(300px,380px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 130px)));aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#gl{cursor:grab;touch-action:none}
+#gl.drag{cursor:grabbing}
+#lab{pointer-events:none}
+.coord{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font:13px/1.4 "IBM Plex Mono",monospace;color:var(--ink);background:color-mix(in srgb,var(--paper) 90%,transparent);border:1px solid var(--edge);padding:2px 8px;border-radius:4px;pointer-events:none}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.panel{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0 0 6px}
+select,button{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+#scheme{width:100%;font-weight:500}
+button{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--acc);color:var(--acc)}
+select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.desc{font-size:14px;margin:8px 0 0;line-height:1.5}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.opt select{min-width:0;flex:0 1 190px}
+.chks{display:flex;flex-wrap:wrap;gap:0 18px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.note{font-size:13px;color:var(--mute);margin:-2px 0 0}
+.keyrow{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:14px;align-items:start}
+.key{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+.key canvas{position:absolute;inset:0;width:100%;height:100%}
+.read{font:13px/1.6 "IBM Plex Mono",monospace;margin:0;overflow-wrap:anywhere}
+.read b{font:600 13px "IBM Plex Sans",sans-serif;color:var(--mute)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.small{font-size:14px;color:var(--mute);margin:0}
+[hidden]{display:none!important}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig">
+      <canvas id="gl" role="img" aria-label="The Riemann sphere colored by f. Drag to rotate, scroll to zoom."></canvas>
+      <canvas id="lab"></canvas>
+      <output id="coord" class="coord" hidden></output>
+      <div class="nogl" id="nogl" hidden>This page needs WebGL to draw the sphere, and this browser did not provide it.</div>
+    </div>
+    <p class="hint">Each point of the plane is carried to the sphere by stereographic projection: 0 is the south pole, ∞ the north pole, and the unit circle |<i>z</i>| = 1 is the equator. The point is painted with the color of <i>f</i>(<i>z</i>). Drag to rotate, scroll to zoom, and hover to read values.</p>
+  </section>
+  <aside class="panel" aria-label="Scheme and options">
+    <div>
+      <h2><label for="scheme">Color scheme</label></h2>
+      <select id="scheme"></select>
+      <p class="desc" id="desc"></p>
+    </div>
+    <div class="opts">
+      <div class="opt" data-opt="wheel"><label for="wheel">Color wheel</label><select id="wheel"><option value="hsv">Classic HSV</option><option value="ok">Perceptually even (OKLCH)</option></select></div>
+      <div class="opt" data-opt="sectors"><label for="sectors">Phase sectors</label><select id="sectors"><option>4</option><option>6</option><option>8</option><option selected>12</option><option>16</option><option>24</option><option>36</option></select></div>
+      <label class="chk" data-opt="square"><input type="checkbox" id="square" checked> Square tiles (ring ratio e<sup>2π/n</sup>)</label>
+      <div class="opt" data-opt="base"><label for="base">Ring ratio |<i>f</i>| ×</label><select id="base"><option value="1.5">1.5</option><option value="2" selected>2</option><option value="2.718281828459045">e ≈ 2.718</option><option value="10">10</option></select></div>
+      <p class="note" data-opt="basenote" id="basenote"></p>
+      <div class="opt" data-opt="spacing"><label for="spacing">Grid spacing in <i>w</i></label><select id="spacing"><option value="0.1">0.1</option><option value="0.25">0.25</option><option value="0.5" selected>0.5</option><option value="1">1</option><option value="2">2</option></select></div>
+    </div>
+    <div>
+      <h2>Color key</h2>
+      <div class="keyrow">
+        <div class="key"><canvas id="kc" role="img" aria-label="The current scheme applied to w itself, for |w| up to 2."></canvas><canvas id="ko"></canvas></div>
+        <p class="read" id="read"></p>
+      </div>
+    </div>
+    <div>
+      <h2>View</h2>
+      <div class="btns"><button type="button" id="v0">Show 0</button><button type="button" id="vinf">Show ∞</button><button type="button" id="veq">Equator</button></div>
+      <div class="btns" style="margin-top:8px"><button type="button" id="zin">Zoom in</button><button type="button" id="zout">Zoom out</button></div>
+      <div class="chks">
+        <label class="chk"><input type="checkbox" id="grid" checked> Unit circle and axes</label>
+        <label class="chk"><input type="checkbox" id="light" checked> Lighting</label>
+        <label class="chk"><input type="checkbox" id="spin"> Spin slowly</label>
+      </div>
+      <div class="opt"><label for="detail">Detail</label><select id="detail"><option value="512" selected>Normal</option><option value="1024">High (slower)</option></select></div>
+      <p class="small" id="stat" aria-live="polite" style="margin-top:6px"></p>
+    </div>
+  </aside>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const num = (x, d = 4) => { if (!Number.isFinite(x)) return x !== x ? 'undefined' : '∞'; if (Math.abs(x) >= 1e6 || (x !== 0 && Math.abs(x) < 1e-4)) return x.toExponential(3).replace(/-/g, '−'); let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const cstr = (re, im, d = 4) => {
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return re !== re || im !== im ? 'undefined' : '∞';
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (Math.abs(re) >= 1e6 || Math.abs(im) >= 1e6) return `${num(re)} ${im < 0 ? '−' : '+'} ${num(Math.abs(im))}i`;
+  if (I === 0) return num(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : num(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return num(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+
+/* ======== schemes (same as the flat domain coloring page) ======== */
+const SCHEMES = [
+  {id: 'phase', name: 'Phase portrait (hue = argument)', opts: ['wheel'],
+   desc: 'Only the argument of f(z) is shown: red for positive real values, then yellow, green, cyan, blue and magenta as the angle turns counterclockwise. Zeros and poles are where every color meets. Around a zero the colors run counterclockwise, around a pole clockwise, and the number of cycles is the order.'},
+  {id: 'classic', name: 'Classic domain coloring (hue + lightness)', opts: ['wheel'],
+   desc: 'Hue shows the argument and lightness the modulus: zeros are black, poles are white, and |f| = 1 is at full color. Lightness is (2/π)·arctan |f|.'},
+  {id: 'rings', name: 'Enhanced phase portrait: modulus rings', opts: ['wheel', 'base'],
+   desc: 'Phase colors with bands that brighten as |f| grows; each sharp edge is a level curve |f| = rᵏ for the chosen ratio r. Rings shrink around zeros and poles.'},
+  {id: 'rays', name: 'Enhanced phase portrait: phase rays', opts: ['wheel', 'sectors'],
+   desc: 'Phase colors shaded in sectors; each sharp edge is an isochromatic line where arg f is a multiple of 2π/n. A zero or pole of order k sends out k times as many rays.'},
+  {id: 'tiles', name: 'Conformal tiles (rings and rays)', opts: ['wheel', 'sectors', 'square', 'base', 'basenote'],
+   desc: 'Modulus rings and phase rays together. With the ring ratio e^(2π/n) the tiles are nearly square wherever f′ ≠ 0, because an analytic map is conformal: it keeps angles and the shape of small squares.'},
+  {id: 'cart', name: 'Cartesian checkerboard (Re f, Im f)', opts: ['wheel', 'spacing'],
+   desc: 'A checkerboard of Re f and Im f with the chosen spacing: the squares of the w-plane pulled back to z. Away from zeros of f′ they stay square, only turned and scaled.'},
+  {id: 'polar', name: 'Polar checkerboard (log |f|, arg f)', opts: ['wheel', 'sectors', 'square', 'base', 'basenote'],
+   desc: 'A checkerboard in log |f| and arg f: rings and sectors alternate in shade. Zeros and poles show as dartboards.'},
+  {id: 'level', name: 'Level curves of Re f and Im f', opts: ['wheel', 'spacing'],
+   desc: 'Curves where Re f is constant (orange) and Im f is constant (blue), over a faint phase tint; Re f = 0 and Im f = 0 are drawn thicker. The two families cross at right angles wherever f′ ≠ 0.'},
+  {id: 'modulus', name: 'Modulus only (grayscale)', opts: ['base'],
+   desc: 'Brightness alone shows |f|: black at zeros, white at poles, mid-gray where |f| = 1, with faint rings at |f| = rᵏ. The argument is not shown.'}
+];
+const EX = [
+  ['(z^2 - 1)(z - 2 - i)^2/(z^2 + 2 + 2i)', 'Rational example: at ∞ it behaves like z², a double pole'],
+  ['z', 'f(z) = z: zero at the south pole, pole at the north'],
+  ['1/z', '1/z: the poles swap'],
+  ['z^2', 'z²: double zero at 0, double pole at ∞'],
+  ['(z - 1)/(z + 1)', 'Möbius map: zero at 1, pole at −1, f(∞) = 1'],
+  ['(z^2 - 1)/(z^2 + 1)', 'Zeros at ±1, poles at ±i, f(∞) = 1'],
+  ['z^3 - 1', 'z³ − 1: zeros on the equator, triple pole at ∞'],
+  ['z + 1/z', 'Joukowski map: poles at 0 and ∞'],
+  ['(z^4 + 1)/(z^4 - 1)', 'Eight points on the equator'],
+  ['z^5 - z + 0.4', 'Quintic: five zeros, pole of order 5 at ∞'],
+  ['exp(z)', 'exp z: essential singularity at ∞'],
+  ['exp(1/z)', 'exp(1/z): essential singularity at 0'],
+  ['sin(z)', 'sin z: zeros pile up toward ∞'],
+  ['tan(z)', 'tan z: zeros and poles pile up toward ∞']
+];
+const S = {expr: EX[0][0], scheme: 'tiles', wheel: 'hsv', sectors: 12, square: true, base: 2, spacing: 0.5, grid: true, light: true, detail: 512};
+const CAM0 = {az: -1.05, el: 0.32, dist: 3.7}, cam = {...CAM0};
+const KEY = 'riemann-sphere-coloring-v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (typeof s.expr === 'string' && s.expr.trim()) S.expr = s.expr;
+    if (SCHEMES.some(x => x.id === s.scheme)) S.scheme = s.scheme;
+    if (s.wheel === 'hsv' || s.wheel === 'ok') S.wheel = s.wheel;
+    if ([4, 6, 8, 12, 16, 24, 36].includes(s.sectors)) S.sectors = s.sectors;
+    if ([1.5, 2, Math.E, 10].includes(s.base)) S.base = s.base;
+    if ([0.1, 0.25, 0.5, 1, 2].includes(s.spacing)) S.spacing = s.spacing;
+    if ([512, 1024].includes(s.detail)) S.detail = s.detail;
+    for (const k of ['square', 'grid', 'light']) if (typeof s[k] === 'boolean') S[k] = s[k];
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ======== color wheels as lookup tables (t = arg / 2π, red at t = 0) ======== */
+const NL = 1024, LUT = {hsv: new Float32Array(NL * 3), ok: new Float32Array(NL * 3)};
+for (let k = 0; k < NL; k++) {
+  const h = k / NL * 6, c = 1 - Math.abs(h % 2 - 1), sx = Math.floor(h) % 6;
+  const rgb = [[1, c, 0], [c, 1, 0], [0, 1, c], [0, c, 1], [c, 0, 1], [1, 0, c]][sx];
+  LUT.hsv.set(rgb, k * 3);
+  const hue = (29 + 360 * k / NL) * Math.PI / 180, L = 0.73, C = 0.135, A = C * Math.cos(hue), B = C * Math.sin(hue);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  LUT.ok.set(lin.map(v => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }), k * 3);
+}
+/* ======== painting a block of computed values ======== */
+const frac = x => x - Math.floor(x);
+/* anti-aliased level line: distance to the nearest multiple of sp, in pixels, from the local gradient */
+function lineAlpha(val, arr, ql, qr, qu, qd, dx, dy, sp) {
+  const gx = (arr[qr] - arr[ql]) / dx, gy = (arr[qd] - arr[qu]) / dy, gm = Math.hypot(gx, gy);
+  if (!(gm > 0) || !Number.isFinite(gm)) return 0;
+  const k = val / sp, kr = Math.round(k), gap = sp / gm, dist = Math.abs(k - kr) * gap, w = kr === 0 ? 1.9 : 1.15;
+  const fade = Math.min(1, Math.max(0, (gap - 2.5) / 3));
+  return Math.min(1, Math.max(0, w + 0.5 - dist)) * fade;
+}
+/* how many pixels one grid cell of size sp spans here (for fading out cells too small to see) */
+function cellPx(arr, ql, qr, qu, qd, dx, dy, sp) {
+  const gx = (arr[qr] - arr[ql]) / dx, gy = (arr[qd] - arr[qu]) / dy, gm = Math.hypot(gx, gy);
+  return gm > 0 && Number.isFinite(gm) ? sp / gm : (gm === 0 ? Infinity : 0);
+}
+function paint(J, y0, y1) {
+  const {N, re, im, img} = J, d = img.data, code = SCHEMES.findIndex(s => s.id === S.scheme), L = LUT[S.wheel];
+  const n = S.sectors, lnb = (code === 4 || code === 6) && S.square ? 2 * Math.PI / n : Math.log(S.base), ib = 1 / lnb, sp = S.spacing, TAU = 2 * Math.PI, ready = J.row;
+  for (let y = y0; y < y1; y++) for (let x = 0; x < N; x++) {
+    const q = y * N + x, o = q * 4, u = re[q], v = im[q];
+    if (u !== u || v !== v) { d[o] = d[o + 1] = d[o + 2] = 128; d[o + 3] = 255; continue; }
+    const m = Math.hypot(u, v);
+    if (m === Infinity) { d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255; continue; }
+    let t = Math.atan2(v, u) / TAU; if (t < 0) t += 1;
+    const li = Math.min(NL - 1, (t * NL) | 0) * 3;
+    let r = L[li], g = L[li + 1], b = L[li + 2], f = 1;
+    switch (code) {
+      case 1: { const l = 2 / Math.PI * Math.atan(m); if (l < 0.5) f = 2 * l; else { const k = 2 * l - 1; r += (1 - r) * k; g += (1 - g) * k; b += (1 - b) * k; } break; }
+      case 2: f = 0.56 + 0.44 * frac(Math.log(m) * ib); break;
+      case 3: f = 0.56 + 0.44 * frac(n * t); break;
+      case 4: f = (0.6 + 0.4 * frac(Math.log(m) * ib)) * (0.6 + 0.4 * frac(n * t)); break;
+      case 5: {
+        if ((Math.floor(u / sp) + Math.floor(v / sp)) & 1) {
+          const ql = x > 0 ? q - 1 : q, qr = x < N - 1 ? q + 1 : q, qu = y > 0 ? q - N : q, qd = y < N - 1 && y + 1 < ready ? q + N : q;
+          const px = cellPx(re, ql, qr, qu, qd, (qr - ql) || 1, ((qd - qu) / N) || 1, sp);
+          f = 1 - 0.4 * Math.min(1, Math.max(0, (px - 1.5) / 2.5));
+        }
+        break;
+      }
+      case 6: f = ((Math.floor(Math.log(m) * ib) + Math.floor(n * t)) & 1) ? 0.6 : 1; break;
+      case 7: {
+        r = 0.84 + 0.16 * r; g = 0.84 + 0.16 * g; b = 0.84 + 0.16 * b;
+        const ql = x > 0 ? q - 1 : q, qr = x < N - 1 ? q + 1 : q, qu = y > 0 ? q - N : q, qd = y < N - 1 && y + 1 < ready ? q + N : q;
+        const dx = (qr - ql) || 1, dy = ((qd - qu) / N) || 1;
+        let a = lineAlpha(u, re, ql, qr, qu, qd, dx, dy, sp);
+        if (a > 0) { r += (0.91 - r) * a; g += (0.35 - g) * a; b += (0.05 - b) * a; }
+        a = lineAlpha(v, im, ql, qr, qu, qd, dx, dy, sp);
+        if (a > 0) { r += (0.11 - r) * a; g += (0.49 - g) * a; b += (0.84 - b) * a; }
+        break;
+      }
+      case 8: { const gr = 2 / Math.PI * Math.atan(m) * (0.8 + 0.2 * frac(Math.log(m) * ib)); r = g = b = gr; break; }
+    }
+    d[o] = r * f * 255; d[o + 1] = g * f * 255; d[o + 2] = b * f * 255; d[o + 3] = 255;
+  }
+}
+
+/* ======== the sphere as a cube map: each face texel is a direction, hence a point of the sphere, hence a z ======== */
+const FACES = [(s, t) => [1, -t, -s], (s, t) => [-1, -t, s], (s, t) => [s, 1, t], (s, t) => [s, -1, -t], (s, t) => [s, -t, 1], (s, t) => [-s, -t, -1]];
+const toPlane = (X, Y, Z) => { const d = Math.max(1e-12, 1 - Z); return [X / d, Y / d]; };
+const tmp = {re: 0, im: 0};
+let fast = null;
+function faceRows(J, y0, y1) {
+  const {N, re, im, face} = J, F = FACES[face];
+  for (let y = y0; y < y1; y++) {
+    const t = 2 * (y + 0.5) / N - 1;
+    for (let x = 0, q = y * N; x < N; x++, q++) {
+      const d = F(2 * (x + 0.5) / N - 1, t), l = Math.hypot(d[0], d[1], d[2]), [zr, zi] = toPlane(d[0] / l, d[1] / l, d[2] / l);
+      J.f(zr, zi, tmp); re[q] = tmp.re; im[q] = tmp.im;
+    }
+  }
+}
+const newFace = (face, N) => ({face, N, f: fast, re: new Float32Array(N * N), im: new Float32Array(N * N), img: new ImageData(N, N), row: 0});
+
+/* ======== WebGL ======== */
+const cv = $('gl'), lab = $('lab'), lctx = lab.getContext('2d'), fig = $('fig');
+const gl = cv.getContext('webgl', {antialias: true});
+let W = 0, dpr = 1, SP, LP, buf = {}, nSph = 0, nGrid = 0, shown = null, build = null, raf = 0;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) { const c = getComputedStyle(el).color, m = c.match(/[\d.]+/g).map(Number); col[el.dataset.k] = [m[0] / 255, m[1] / 255, m[2] / 255]; col[el.dataset.k + 'Css'] = c; } };
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+if (gl) {
+  SP = program(`attribute vec3 aPos;uniform mat4 uMVP;varying vec3 vPos;void main(){vPos=aPos;gl_Position=uMVP*vec4(aPos,1.0);}`,
+    `precision highp float;uniform samplerCube uTex;uniform vec3 uEye;uniform vec3 uL;uniform float uLight;varying vec3 vPos;
+    void main(){vec3 n=normalize(vPos);vec3 c=textureCube(uTex,n).rgb;vec3 V=normalize(uEye-vPos);float d=max(dot(n,uL),0.0);
+    float s=pow(max(dot(n,normalize(uL+V)),0.0),60.0);vec3 lit=c*(0.58+0.5*d)+0.1*s;gl_FragColor=vec4(mix(c,min(lit,vec3(1.0)),uLight),1.0);}`);
+  LP = program(`attribute vec3 aPos;uniform mat4 uMVP;void main(){gl_Position=uMVP*vec4(aPos,1.0);}`,
+    `precision mediump float;uniform vec4 uColor;void main(){gl_FragColor=uColor;}`);
+  for (const k of ['sph', 'sphi', 'grid', 'gridB']) buf[k] = gl.createBuffer();
+  const LAT = 72, LON = 144, P = [], I = [];
+  for (let i = 0; i <= LAT; i++) { const th = Math.PI * i / LAT; for (let j = 0; j <= LON; j++) { const ph = 2 * Math.PI * j / LON; P.push(Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)); } }
+  for (let i = 0; i < LAT; i++) for (let j = 0; j < LON; j++) { const a = i * (LON + 1) + j, b = a + LON + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.sph); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.sphi); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); nSph = I.length;
+  /* images on the sphere of |z| = 1/2, 1, 2 (light) and of the real and imaginary axes (strong); the equator is strong too */
+  const light = [], strong = [], R = 1.004, circle = (zs, out) => { const rho = Math.sqrt(1 - zs * zs); for (let k = 0; k < 180; k++) { const a = 2 * Math.PI * k / 180, b = 2 * Math.PI * (k + 1) / 180; out.push(R * rho * Math.cos(a), R * rho * Math.sin(a), R * zs, R * rho * Math.cos(b), R * rho * Math.sin(b), R * zs); } };
+  circle(0.6, light); circle(-0.6, light); circle(0, strong);
+  for (const ph of [0, Math.PI / 2]) for (let k = 0; k < 180; k++) { const a = 2 * Math.PI * k / 180, b = 2 * Math.PI * (k + 1) / 180; strong.push(R * Math.sin(a) * Math.cos(ph), R * Math.sin(a) * Math.sin(ph), R * Math.cos(a), R * Math.sin(b) * Math.cos(ph), R * Math.sin(b) * Math.sin(ph), R * Math.cos(b)); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.grid); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(light), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.gridB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(strong), gl.STATIC_DRAW);
+  nGrid = [light.length / 3, strong.length / 3];
+} else $('nogl').hidden = false;
+function makeCube() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function putFace(t, J) { gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + J.face, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, J.img); }
+function finish(t) { gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+function show(set) { if (shown && shown.tex !== set.tex) gl.deleteTexture(shown.tex); shown = set; draw(); }
+
+function rebuild() {
+  if (!gl || !fast) return;
+  cancelAnimationFrame(raf); if (build && build.tex && (!shown || build.tex !== shown.tex)) gl.deleteTexture(build.tex); build = null;
+  const Nd = 128, d = {N: Nd, tex: makeCube(), faces: []};
+  for (let f = 0; f < 6; f++) { const J = newFace(f, Nd); faceRows(J, 0, Nd); J.row = Nd; paint(J, 0, Nd); putFace(d.tex, J); d.faces.push(J); }
+  finish(d.tex); show(d);
+  const N = S.detail, B = {N, tex: makeCube(), faces: [], cur: newFace(0, N), t0: performance.now()}; build = B;
+  $('stat').textContent = 'Coloring the sphere in full detail…';
+  const step = () => {
+    if (build !== B) return;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 14 && B.cur) {
+      const J = B.cur, y1 = Math.min(N, J.row + 8); faceRows(J, J.row, y1); J.row = y1;
+      if (J.row === N) { paint(J, 0, N); putFace(B.tex, J); B.faces.push(J); B.cur = J.face < 5 ? newFace(J.face + 1, N) : null; }
+    }
+    if (B.cur) { raf = requestAnimationFrame(step); return; }
+    finish(B.tex); build = null; show(B);
+    $('stat').textContent = `Colored 6 × ${N} × ${N} points of the sphere in ${((performance.now() - B.t0) / 1000).toFixed(2)} s.`;
+  };
+  raf = requestAnimationFrame(step);
+}
+function recolor() {
+  drawKey();
+  if (build || !shown) { rebuild(); return; }
+  for (const J of shown.faces) { paint(J, 0, shown.N); putFace(shown.tex, J); }
+  finish(shown.tex); draw();
+}
+
+/* camera */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm3 = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const FOV = 0.6;
+const eye = () => [cam.dist * Math.cos(cam.el) * Math.cos(cam.az), cam.dist * Math.cos(cam.el) * Math.sin(cam.az), cam.dist * Math.sin(cam.el)];
+function basis() { const e = eye(), z = norm3(e), x = norm3(cross([0, 0, 1], z)), y = cross(z, x); return {e, x, y, z}; }
+let MVP = null;
+function mvp() {
+  const {e, x, y, z} = basis();
+  const Vm = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot3(x, e), -dot3(y, e), -dot3(z, e), 1];
+  const f = 1 / Math.tan(FOV / 2), n = 0.1, fa = 50, Pm = [f, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0];
+  const r = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + rr] * Vm[c * 4 + k]; r[c * 4 + rr] = s; }
+  return r;
+}
+const project = p => {
+  const m = MVP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+  return [(x / w + 1) / 2 * W, (1 - y / w) / 2 * W, w];
+};
+function draw() {
+  if (!gl || !W || !shown) return;
+  MVP = mvp();
+  const {e, x, y, z} = basis(), L = norm3([z[0] * 0.7 + y[0] * 0.55 - x[0] * 0.45, z[1] * 0.7 + y[1] * 0.55 - x[1] * 0.45, z[2] * 0.7 + y[2] * 0.55 - x[2] * 0.45]);
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.clearColor(col.paper[0], col.paper[1], col.paper[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(SP);
+  const aP = gl.getAttribLocation(SP, 'aPos');
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.sph); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(SP, 'uMVP'), false, MVP); gl.uniform3f(gl.getUniformLocation(SP, 'uEye'), ...e); gl.uniform3f(gl.getUniformLocation(SP, 'uL'), ...L);
+  gl.uniform1f(gl.getUniformLocation(SP, 'uLight'), S.light ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, shown.tex); gl.uniform1i(gl.getUniformLocation(SP, 'uTex'), 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.sphi); gl.drawElements(gl.TRIANGLES, nSph, gl.UNSIGNED_SHORT, 0);
+  if (S.grid) {
+    gl.useProgram(LP); const aL = gl.getAttribLocation(LP, 'aPos'); gl.enableVertexAttribArray(aL);
+    gl.uniformMatrix4fv(gl.getUniformLocation(LP, 'uMVP'), false, MVP);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.grid); gl.vertexAttribPointer(aL, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(gl.getUniformLocation(LP, 'uColor'), 1, 1, 1, 0.5); gl.drawArrays(gl.LINES, 0, nGrid[0]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.gridB); gl.vertexAttribPointer(aL, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(gl.getUniformLocation(LP, 'uColor'), 1, 1, 1, 0.9); gl.drawArrays(gl.LINES, 0, nGrid[1]);
+    gl.disable(gl.BLEND);
+  }
+  labels();
+}
+
+/* labels, hover marker */
+let hover = null;
+function text(t, p, c = '#fff') {
+  lctx.font = '600 14px "IBM Plex Sans", sans-serif'; lctx.textAlign = 'center'; lctx.textBaseline = 'middle'; lctx.lineJoin = 'round';
+  lctx.lineWidth = 3.5; lctx.strokeStyle = 'rgba(0,0,0,.85)'; lctx.strokeText(t, p[0], p[1]); lctx.fillStyle = c; lctx.fillText(t, p[0], p[1]);
+}
+function labels() {
+  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, lab.width, lab.height); lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!MVP) return;
+  const {z} = basis();
+  if (S.grid) for (const [t, p] of [['0', [0, 0, -1]], ['∞', [0, 0, 1]], ['1', [1, 0, 0]], ['−1', [-1, 0, 0]], ['i', [0, 1, 0]], ['−i', [0, -1, 0]]]) {
+    if (dot3(p, z) < 0.12) continue;
+    const q = project(p.map(v => v * 1.0)), o = project(p.map(v => v * 1.09));
+    lctx.fillStyle = '#fff'; lctx.strokeStyle = 'rgba(0,0,0,.8)'; lctx.lineWidth = 1.5; lctx.beginPath(); lctx.arc(q[0], q[1], 3.5, 0, 2 * Math.PI); lctx.fill(); lctx.stroke();
+    let dx = o[0] - q[0], dy = o[1] - q[1], dl = Math.hypot(dx, dy); if (dl < 1) { dx = 0; dy = -1; dl = 1; }
+    text(t, [Math.min(W - 14, Math.max(14, q[0] + dx / dl * 15)), Math.min(W - 12, Math.max(12, q[1] + dy / dl * 15))]);
+  }
+  if (hover) {
+    const p = project(hover.p);
+    for (const [w, c] of [[4.5, 'rgba(0,0,0,.85)'], [2, '#fff']]) { lctx.lineWidth = w; lctx.strokeStyle = c; lctx.beginPath(); lctx.arc(p[0], p[1], 7, 0, 2 * Math.PI); lctx.stroke(); }
+  }
+}
+function pickSphere(px, py) {
+  const {e, x, y, z} = basis(), t = Math.tan(FOV / 2), nx = (px / W) * 2 - 1, ny = 1 - (py / W) * 2;
+  const d = norm3([-z[0] + (nx * x[0] + ny * y[0]) * t, -z[1] + (nx * x[1] + ny * y[1]) * t, -z[2] + (nx * x[2] + ny * y[2]) * t]);
+  const b = dot3(e, d), c = dot3(e, e) - 1, disc = b * b - c;
+  if (disc < 0) return null;
+  const s = -b - Math.sqrt(disc); if (s < 0) return null;
+  return [e[0] + s * d[0], e[1] + s * d[1], e[2] + s * d[2]];
+}
+
+/* color key (flat, like the domain coloring page) */
+const kc = $('kc'), ko = $('ko'), kctx = kc.getContext('2d'), kotx = ko.getContext('2d'), KR = 2.2;
+let KW = 0;
+const ktoPx = (x, y) => [KW / 2 + x / (2 * KR) * KW, KW / 2 - y / (2 * KR) * KW];
+function drawKey() {
+  if (!KW) return;
+  const N = kc.width, J = {N, re: new Float32Array(N * N), im: new Float32Array(N * N), img: new ImageData(N, N), row: N};
+  for (let y = 0, q = 0; y < N; y++) for (let x = 0; x < N; x++, q++) { J.re[q] = (x + 0.5) / N * 2 * KR - KR; J.im[q] = KR - (y + 0.5) / N * 2 * KR; }
+  paint(J, 0, N); kctx.putImageData(J.img, 0, 0);
+  drawKeyOverlay();
+}
+function drawKeyOverlay() {
+  const g = kotx, w = KW;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ko.width, ko.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [cx, cy] = ktoPx(0, 0), r1 = w / (2 * KR);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.7)'; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, r1, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(0, cy); g.lineTo(w, cy); g.moveTo(cx, 0); g.lineTo(cx, w); g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  g.font = '600 12px "IBM Plex Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const [t, x, y] of [['1', 1, 0], ['−1', -1, 0], ['i', 0, 1], ['−i', 0, -1]]) { const [px, py] = ktoPx(x, y); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(t, px, py); g.fillStyle = '#fff'; g.fillText(t, px, py); }
+  if (hover && Number.isFinite(hover.w[0]) && Number.isFinite(hover.w[1])) {
+    let [x, y] = hover.w; const m = Math.hypot(x, y); if (m > KR * 0.97) { x *= KR * 0.97 / m; y *= KR * 0.97 / m; }
+    const [px, py] = ktoPx(x, y);
+    for (const [lw, c] of [[4, 'rgba(0,0,0,.85)'], [1.75, '#fff']]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.arc(px, py, 5.5, 0, 2 * Math.PI); g.stroke(); }
+  }
+}
+function readout() {
+  const el = $('read');
+  if (!hover) { el.innerHTML = '<b>Hover over the sphere</b><br>to read z and f(z) here; the color is marked on the key.'; return; }
+  const [zr, zi] = hover.z, w = hover.w, m = Math.hypot(w[0], w[1]), big = Math.hypot(zr, zi) > 1e6;
+  el.innerHTML = `<b>z</b><br>${big ? '≈ ∞' : cstr(zr, zi)}<br><b>|z|</b><br>${big ? '∞' : num(Math.hypot(zr, zi))}<br><b>f(z)</b><br>${cstr(w[0], w[1])}<br><b>|f(z)|</b><br>${Number.isFinite(m) ? num(m) : w[0] !== w[0] ? 'undefined' : '∞'}<br><b>arg f(z)</b><br>${Number.isFinite(m) && m > 0 ? num(Math.atan2(w[1], w[0]) * 180 / Math.PI, 2) + '°' : '—'}`;
+}
+
+/* ======== controls ======== */
+const exprIn = $('expr'), msg = $('msg');
+$('ex').insertAdjacentHTML('beforeend', EX.map((e, k) => `<option value="${k}">${e[1]}</option>`).join(''));
+$('scheme').innerHTML = SCHEMES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+function syncOptions() {
+  const sc = SCHEMES.find(s => s.id === S.scheme);
+  $('scheme').value = S.scheme; $('desc').textContent = sc.desc;
+  for (const el of document.querySelectorAll('[data-opt]')) el.hidden = !sc.opts.includes(el.dataset.opt);
+  const sq = (S.scheme === 'tiles' || S.scheme === 'polar') && S.square;
+  $('base').disabled = sq;
+  $('basenote').textContent = sq ? `Ring ratio e^(2π/${S.sectors}) ≈ ${num(Math.exp(2 * Math.PI / S.sectors), 3)}, chosen so rings and rays make squares.` : '';
+  $('basenote').hidden = !sq || !sc.opts.includes('basenote');
+  $('wheel').value = S.wheel; $('sectors').value = String(S.sectors); $('square').checked = S.square;
+  $('base').value = String(S.base); $('spacing').value = String(S.spacing);
+  $('grid').checked = S.grid; $('light').checked = S.light; $('detail').value = String(S.detail);
+}
+function setExpr(src) {
+  try {
+    const f = makeFast(parse(src));
+    fast = f; S.expr = src.trim(); exprIn.classList.remove('bad'); msg.classList.remove('bad');
+    msg.textContent = `Coloring each point of the sphere by f(z) = ${S.expr}.`;
+    return true;
+  } catch (e) {
+    exprIn.classList.add('bad'); msg.classList.add('bad');
+    msg.textContent = fast ? `${e.message}. Still showing f(z) = ${S.expr}.` : e.message;
+    return false;
+  }
+}
+exprIn.value = S.expr;
+if (!setExpr(S.expr)) { exprIn.value = EX[0][0]; setExpr(EX[0][0]); }
+syncOptions();
+let typing = 0;
+exprIn.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { if (setExpr(exprIn.value)) { save(); rebuild(); } }, 350); });
+$('fform').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); if (setExpr(exprIn.value)) { save(); rebuild(); } });
+$('ex').addEventListener('change', e => { const k = e.target.value; if (k === '') return; exprIn.value = EX[k][0]; if (setExpr(EX[k][0])) { save(); rebuild(); } e.target.value = ''; });
+$('scheme').addEventListener('change', e => { S.scheme = e.target.value; syncOptions(); save(); recolor(); });
+for (const [id, conv] of [['wheel', String], ['sectors', Number], ['base', Number], ['spacing', Number]]) $(id).addEventListener('change', e => { S[id] = conv(e.target.value); syncOptions(); save(); recolor(); });
+$('square').addEventListener('change', e => { S.square = e.target.checked; syncOptions(); save(); recolor(); });
+$('grid').addEventListener('change', e => { S.grid = e.target.checked; save(); draw(); });
+$('light').addEventListener('change', e => { S.light = e.target.checked; save(); draw(); });
+$('detail').addEventListener('change', e => { S.detail = +e.target.value; save(); rebuild(); });
+const turn = (az, el) => { cam.az = az; cam.el = el; draw(); };
+$('v0').addEventListener('click', () => turn(cam.az, -1.52));
+$('vinf').addEventListener('click', () => turn(cam.az, 1.52));
+$('veq').addEventListener('click', () => turn(cam.az, 0.05));
+$('zin').addEventListener('click', () => { cam.dist = Math.max(1.6, cam.dist / 1.25); draw(); });
+$('zout').addEventListener('click', () => { cam.dist = Math.min(10, cam.dist * 1.25); draw(); });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let spinRaf = 0, spinning = false;
+const spinStep = () => { if (!spinning) { spinRaf = 0; return; } cam.az += 0.004; draw(); spinRaf = requestAnimationFrame(spinStep); };
+$('spin').addEventListener('change', e => { spinning = e.target.checked && !reduce.matches; if (spinning && !spinRaf) spinRaf = requestAnimationFrame(spinStep); });
+
+const evPx = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; };
+let drag = null;
+cv.addEventListener('pointerdown', e => { const [x, y] = evPx(e); drag = {x, y, az: cam.az, el: cam.el}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('pointermove', e => {
+  const [x, y] = evPx(e);
+  if (drag) { const k = 2.6 / W; cam.az = drag.az - (x - drag.x) * k; cam.el = Math.max(-1.52, Math.min(1.52, drag.el + (y - drag.y) * k)); hover = null; draw(); return; }
+  if (e.pointerType === 'touch') return;
+  const p = pickSphere(x, y);
+  if (!p) { if (hover) { hover = null; labels(); drawKeyOverlay(); readout(); } $('coord').hidden = true; return; }
+  const [zr, zi] = toPlane(...p);
+  fast(zr, zi, tmp);
+  hover = {p, z: [zr, zi], w: [tmp.re, tmp.im]};
+  $('coord').textContent = `z = ${Math.hypot(zr, zi) > 1e6 ? '≈ ∞' : cstr(zr, zi, 3)}  ↦  f(z) = ${cstr(tmp.re, tmp.im, 3)}`; $('coord').hidden = false;
+  labels(); drawKeyOverlay(); readout();
+});
+const endDrag = () => { if (drag) { drag = null; cv.classList.remove('drag'); } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { $('coord').hidden = true; if (hover && !drag) { hover = null; labels(); drawKeyOverlay(); readout(); } });
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.min(10, Math.max(1.6, cam.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, {passive: false});
+
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = fig.getBoundingClientRect(), w = Math.round(Math.min(r.width, r.height) - 2);
+  if (w && w !== W) { W = w; cv.width = cv.height = Math.round(W * dpr); lab.width = lab.height = Math.round(W * dpr); if (!shown) rebuild(); else draw(); }
+  const k = kc.parentElement.getBoundingClientRect(), kw = Math.round(k.width);
+  if (kw && kw !== KW) { KW = kw; kc.width = kc.height = Math.round(KW * dpr); ko.width = ko.height = Math.round(KW * dpr); drawKey(); }
+};
+const ro = new ResizeObserver(resize); ro.observe(fig); ro.observe(kc.parentElement);
+const retheme = () => { readColors(); draw(); };
+const mo = new MutationObserver(retheme); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors(); readout();
+if (document.fonts) document.fonts.ready.then(() => { labels(); drawKeyOverlay(); });
+}
+</script>
+</body>
+</html>
