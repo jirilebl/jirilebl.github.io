@@ -47,7 +47,7 @@ i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
 <style>
 .stage{display:grid;gap:clamp(14px,1.8vw,22px);grid-template-areas:"pics" "ctl" "read"}
 @media (min-width:640px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pics pics" "ctl read";align-items:start}}
-@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) 330px;grid-template-areas:"pics ctl" "read ctl"}}
+@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto 1fr;grid-template-areas:"pics ctl" "read ctl"}}
 .pics{grid-area:pics;position:relative;display:grid;gap:26px}
 @media (min-width:640px){.pics{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3vw,40px)}}
 .pic{margin:0;display:flex;flex-direction:column}
@@ -124,6 +124,8 @@ select:focus-visible,.btn:focus-visible,input[type=text]:focus-visible{outline:2
 .card dl div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;border-bottom:1px solid var(--edge);padding:4px 0}
 .card dt{font-size:14px;color:var(--mute);flex:1 1 9em}
 .card dd{margin:0 0 0 auto;font:500 14px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+#rxi,#rf0,#rdf{flex:0 0 100%;white-space:nowrap}
+#rb{display:block;white-space:nowrap}
 .cnote{margin:0;font-size:14px;color:var(--mute)}
 </style>
   <section class="read" aria-label="What the automorphism does">

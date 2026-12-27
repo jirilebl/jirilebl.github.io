@@ -47,7 +47,7 @@ i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
 <style>
 .stage{display:grid;gap:clamp(12px,1.6vw,20px);grid-template-areas:"src" "img" "ctl" "read"}
 @media (min-width:640px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"src img" "ctl read";align-items:start}}
-@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;grid-template-areas:"src img ctl" "read read ctl"}}
+@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;grid-template-rows:auto 1fr;grid-template-areas:"src img ctl" "read read ctl"}}
 .pic{margin:0}
 #psrc{grid-area:src}#pimg{grid-area:img}
 .pic figcaption{font-size:15px;margin:0 0 6px;color:var(--mute);line-height:1.35;min-height:2.7em}
@@ -141,6 +141,11 @@ select:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-off
 .card dt{font-size:14px;color:var(--mute);flex:1 1 9em}
 .card dd{margin:0 0 0 auto;font:500 14px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
 .verdict{margin:0;font-size:14px;line-height:1.45;padding:6px 0 0 10px;border-left:3px solid var(--edge)}
+.verdict i,.verdict sup{line-height:0}
+/* fixed heights, so the cards do not jump as the numbers change length */
+#rAng,#rRat,#rCirc,#rArea,#rCR,#rAl,#rBe{flex:0 0 100%}
+@media (min-width:640px){.verdict{min-height:calc(4.35em + 6px)}}
+@media (min-width:1180px){#rCirc{min-height:3.1em}.verdict{min-height:calc(5.8em + 6px)}}
 .verdict.yes{border-color:var(--yes)}.verdict.no{border-color:var(--no)}
 .card .btn{flex:none;height:40px;align-self:flex-start;font-size:14px}
 .cnote{margin:0;font-size:14px;color:var(--mute)}
