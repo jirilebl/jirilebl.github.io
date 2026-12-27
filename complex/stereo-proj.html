@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stereographic Projection</title>
+<meta name="claude:search" content="An interactive 3D diagram of stereographic projection from the north pole N = (0, 0, 1) of the unit sphere onto the xy-plane as the complex plane. Drag a point z in the plane or its image P on the sphere, watch the line through N, see the formulas worked out with numbers and a cross-section with similar triangles, and show how circles, rays and lines in the plane become circles on the sphere.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, ninth of the set: calm, exact, a working instrument
+   IDEA a textbook figure come to life: sphere, plane and the line through the north pole, drawn in ink with hidden parts dashed
+   PICTURE the 3D construction itself, large, turning under the pointer; a flat cross-section beside it
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; z in blue, P in red-orange, each curve and its image share a colour
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: band with title, 3D figure left, point, formulas, cross-section and options right; phone: band, figure, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#fbfcfe,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--cz:light-dark(#1c64d6,#6ea8ff);--cp:light-dark(#d9480f,#ff8a57);--sph:light-dark(#9cc3ee,#3d6b9c);--pl:light-dark(#dfe8f4,#18242f);--grid:light-dark(#b8c8dc,#2f4254)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;font-size:15px;color:#dbe4ff;max-width:80ch}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Stereographic projection</h1>
+    <p>The unit sphere <i>X</i>² + <i>Y</i>² + <i>Z</i>² = 1, the complex plane as the <i>xy</i>-plane, and the north pole <i>N</i> = (0, 0, 1). The line from <i>N</i> through a point <i>z</i> of the plane meets the sphere again at exactly one point <i>P</i>.</p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media (min-width:820px){.work{grid-template-columns:minmax(0,1fr) minmax(310px,400px);align-items:stretch}}
+.stage{display:flex;flex-direction:column;align-items:center}
+.fig{position:relative;width:min(100%,max(300px,calc(100svh - 120px)));aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.fig canvas.drag{cursor:grabbing}
+.fig canvas.handle{cursor:move}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0;align-self:stretch;max-width:75ch}
+.panel{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0 0 8px}
+.pt{display:grid;grid-template-columns:14px auto minmax(0,1fr);gap:10px;align-items:center}
+.pt .sw{width:14px;height:14px;border-radius:50%}
+.pt label{font:italic 400 22px/1 "STIX Two Text",Georgia,serif;white-space:nowrap}
+.pt input{height:44px;width:100%;padding:0 12px;font:500 16px "IBM Plex Mono",monospace;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+.pt input.bad{border-color:#e5484d}
+.pt input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.status{font-size:14px;margin:8px 0 0}
+.calc{font-size:15px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.calc .k{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.calc .k:first-child{margin-top:0}
+.calc .n{font-family:"IBM Plex Mono",monospace;font-size:14px}
+.cz{color:var(--cz)}.cp{color:var(--cp)}
+.xs canvas{width:100%;aspect-ratio:16/10;display:block;border:1px solid var(--edge);border-radius:6px;background:var(--paper)}
+.xs p{font-size:13px;color:var(--mute);margin:6px 0 0}
+select,button{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+#fam{width:100%}
+button{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.famnote{font-size:14px;margin:8px 0 0}
+.row{display:flex;gap:10px;align-items:center;font-size:15px}
+.row select{flex:1 1 auto}
+[hidden]{display:none!important}
+</style>
+<main class="band wrap work">
+  <section class="stage">
+    <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="3D diagram of the unit sphere, the xy-plane and the line from the north pole through z and P. Drag z or P to move them, drag elsewhere to rotate."></canvas></div>
+    <p class="hint">Drag the blue point <i>z</i> in the plane or the red point <i>P</i> on the sphere; the other follows along the line through <i>N</i>. Drag anywhere else to turn the picture, and scroll to zoom. Dashed parts are hidden behind or inside the sphere; faded parts are behind the plane.</p>
+  </section>
+  <aside class="panel" aria-label="The point, the formulas and options">
+    <div>
+      <div class="pt"><span class="sw" style="background:var(--cz)"></span><label for="zin">z =</label><input id="zin" type="text" spellcheck="false" autocapitalize="off"></div>
+      <p class="status" id="status"></p>
+    </div>
+    <div>
+      <h2>The formulas, with these numbers</h2>
+      <p class="calc" id="calc"></p>
+    </div>
+    <div class="xs">
+      <h2>Cross-section through <i>N</i>, 0 and <i>z</i></h2>
+      <canvas id="xs" role="img" aria-label="The vertical plane through the north pole, the origin and z: the unit circle, the line from N through P to z."></canvas>
+      <p>The triangles <i>N</i>, 0, <i>z</i> and <i>N</i>, (0, <i>Z</i>), <i>P</i> are similar, which gives |<i>z</i>| = <i>s</i>/(1 − <i>Z</i>) where <i>s</i> = √(<i>X</i>² + <i>Y</i>²).</p>
+    </div>
+    <div>
+      <h2><label for="fam">Also show</label></h2>
+      <select id="fam">
+        <option value="none">Only the point</option>
+        <option value="lat">Circles |z| = r: latitude circles</option>
+        <option value="mer">Rays from 0: meridians</option>
+        <option value="grid">Lines Re z, Im z = constant</option>
+        <option value="circ" selected>A circle around z</option>
+        <option value="line">A line through z</option>
+      </select>
+      <div class="ctl" id="radrow" style="margin-top:8px"><label for="rad">Radius <b id="radv"></b></label><input type="range" id="rad" min="5" max="300" value="60"></div>
+      <div class="ctl" id="angrow" style="margin-top:8px"><label for="ang">Direction <b id="angv"></b></label><input type="range" id="ang" min="0" max="179" value="30"></div>
+      <label class="chk" id="raysrow"><input type="checkbox" id="rays" checked> Draw the lines from <i>N</i> through the curve</label>
+      <p class="famnote" id="famnote"></p>
+    </div>
+    <div>
+      <div class="btns"><button type="button" id="inf" class="go">Send z to ∞ and back</button></div>
+      <div class="btns" style="margin-top:8px"><button type="button" id="side">Side view</button><button type="button" id="topv">Top view</button><button type="button" id="reset">Reset</button></div>
+      <div class="row" style="margin-top:8px"><label for="size">Plane shown</label><select id="size"><option value="1.5">−1.5 to 1.5</option><option value="2.5" selected>−2.5 to 2.5</option><option value="4">−4 to 4</option></select></div>
+    </div>
+  </aside>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="cz" style="color:var(--cz)"></span><span data-k="cp" style="color:var(--cp)"></span><span data-k="sph" style="color:var(--sph)"></span><span data-k="pl" style="color:var(--pl)"></span><span data-k="grid" style="color:var(--grid)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+/* ======== expression engine: parser, constant folding, fast evaluator ======== */
+const F = {
+  sin: (x, y, o) => { o.re = Math.sin(x) * Math.cosh(y); o.im = Math.cos(x) * Math.sinh(y); },
+  cos: (x, y, o) => { o.re = Math.cos(x) * Math.cosh(y); o.im = -Math.sin(x) * Math.sinh(y); },
+  tan: (x, y, o) => { const a = Math.sin(x) * Math.cosh(y), b = Math.cos(x) * Math.sinh(y), c = Math.cos(x) * Math.cosh(y), d = -Math.sin(x) * Math.sinh(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  sinh: (x, y, o) => { o.re = Math.sinh(x) * Math.cos(y); o.im = Math.cosh(x) * Math.sin(y); },
+  cosh: (x, y, o) => { o.re = Math.cosh(x) * Math.cos(y); o.im = Math.sinh(x) * Math.sin(y); },
+  tanh: (x, y, o) => { const a = Math.sinh(x) * Math.cos(y), b = Math.cosh(x) * Math.sin(y), c = Math.cosh(x) * Math.cos(y), d = Math.sinh(x) * Math.sin(y), q = c * c + d * d; o.re = (a * c + b * d) / q; o.im = (b * c - a * d) / q; },
+  exp: (x, y, o) => { const r = Math.exp(x); o.re = r * Math.cos(y); o.im = r * Math.sin(y); },
+  log: (x, y, o) => { o.re = Math.log(Math.hypot(x, y)); o.im = Math.atan2(y, x); },
+  sqrt: (x, y, o) => { const r = Math.hypot(x, y), s = Math.sqrt(Math.max(0, (r - x) / 2)); o.re = Math.sqrt(Math.max(0, (r + x) / 2)); o.im = y < 0 ? -s : s; },
+  conj: (x, y, o) => { o.re = x; o.im = -y; },
+  abs: (x, y, o) => { o.re = Math.hypot(x, y); o.im = 0; },
+  re: (x, y, o) => { o.re = x; o.im = 0; },
+  im: (x, y, o) => { o.re = y; o.im = 0; },
+  arg: (x, y, o) => { o.re = Math.atan2(y, x); o.im = 0; }
+};
+F.ln = F.log;
+const POWI = (x, y, n, o) => {
+  let rr = 1, ri = 0, bx = x, by = y, k = n < 0 ? -n : n;
+  while (k > 0) { if (k & 1) { const t = rr * bx - ri * by; ri = rr * by + ri * bx; rr = t; } const t = bx * bx - by * by; by = 2 * bx * by; bx = t; k >>= 1; }
+  if (n < 0) { const q = rr * rr + ri * ri; o.re = rr / q; o.im = -ri / q; } else { o.re = rr; o.im = ri; }
+};
+const POW = (x, y, u, v, o) => {
+  if (v === 0 && Number.isInteger(u) && Math.abs(u) <= 1024) return POWI(x, y, u, o);
+  if (x === 0 && y === 0) { o.re = u > 0 ? 0 : NaN; o.im = u > 0 ? 0 : NaN; return; }
+  const lr = Math.log(Math.hypot(x, y)), li = Math.atan2(y, x), ar = u * lr - v * li, ai = u * li + v * lr, r = Math.exp(ar);
+  o.re = r * Math.cos(ai); o.im = r * Math.sin(ai);
+};
+const FN = Object.keys(F);
+const CONST = {i: [0, 1], e: [Math.E, 0], pi: [Math.PI, 0]};
+const NAMES = [...FN, 'i', 'e', 'pi', 'z'].sort((a, b) => b.length - a.length);
+function tokenize(src) {
+  const s = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/\*\*/g, '^').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[\d.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error(`Can't read the number at “${s.slice(i, i + 6)}”`);
+      out.push({t: 'num', v: parseFloat(m[0]), s: m[0]}); i += m[0].length; continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      const w = /^[a-z]+/i.exec(s.slice(i))[0], lw = w.toLowerCase(); i += w.length;
+      for (let j = 0; j < lw.length;) {
+        const nm = NAMES.find(n => lw.startsWith(n, j));
+        if (!nm) throw new Error(`Unknown name “${w}”; use z, i, e, pi and functions such as exp( ) or sin( )`);
+        out.push({t: FN.includes(nm) ? 'fn' : 'id', v: nm, s: nm}); j += nm.length;
+      }
+      continue;
+    }
+    if ('+-*/^()'.includes(ch)) { out.push({t: 'op', v: ch, s: ch}); i++; continue; }
+    throw new Error(`Unexpected character “${ch}”`);
+  }
+  return out;
+}
+function closure(ast) {
+  const Z = {re: 0, im: 0};
+  const b = n => {
+    const o = {re: 0, im: 0, ev: null};
+    if (n.t === 'num') { o.re = n.re; o.im = n.im; o.ev = () => {}; return o; }
+    if (n.t === 'z') { o.ev = () => { o.re = Z.re; o.im = Z.im; }; return o; }
+    if (n.t === 'neg') { const a = b(n.a); o.ev = () => { a.ev(); o.re = -a.re; o.im = -a.im; }; return o; }
+    if (n.t === 'fn') { const a = b(n.a), g = F[n.name]; o.ev = () => { a.ev(); g(a.re, a.im, o); }; return o; }
+    const a = b(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) { const e = n.b.re; o.ev = () => { a.ev(); POWI(a.re, a.im, e, o); }; return o; }
+    const c = b(n.b);
+    if (n.op === '+') o.ev = () => { a.ev(); c.ev(); o.re = a.re + c.re; o.im = a.im + c.im; };
+    else if (n.op === '-') o.ev = () => { a.ev(); c.ev(); o.re = a.re - c.re; o.im = a.im - c.im; };
+    else if (n.op === '*') o.ev = () => { a.ev(); c.ev(); const r = a.re * c.re - a.im * c.im; o.im = a.re * c.im + a.im * c.re; o.re = r; };
+    else if (n.op === '/') o.ev = () => { a.ev(); c.ev(); const q = c.re * c.re + c.im * c.im, r = (a.re * c.re + a.im * c.im) / q; o.im = (a.im * c.re - a.re * c.im) / q; o.re = r; };
+    else o.ev = () => { a.ev(); c.ev(); POW(a.re, a.im, c.re, c.im, o); };
+    return o;
+  };
+  const root = b(ast);
+  return (zr, zi, out) => { Z.re = zr; Z.im = zi; root.ev(); out.re = root.re; out.im = root.im; };
+}
+function parse(src) {
+  const tk = tokenize(src);
+  if (!tk.length) throw new Error('Type an expression in z, for example z^2 - 1');
+  let p = 0;
+  const isOp = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const num = (re, im) => ({t: 'num', re, im});
+  const fold = n => { const o = {re: 0, im: 0}; closure(n)(0, 0, o); return num(o.re, o.im); };
+  const bin = (op, a, b) => { const n = {t: 'bin', op, a, b}; return a.t === 'num' && b.t === 'num' ? fold(n) : n; };
+  const una = (t, a, name) => { const n = {t, a, name}; return a.t === 'num' ? fold(n) : n; };
+  const expect = v => { if (!isOp(v)) throw new Error(tk[p] ? `Expected “${v}” before “${tk[p].s}”` : `Missing “${v}”`); p++; };
+  const starts = () => { const t = tk[p]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || (t.t === 'op' && t.v === '(')); };
+  const expr = () => { let n = term(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; n = bin(o, n, term()); } return n; };
+  const term = () => { let n = unary(); for (;;) { if (isOp('*')) { p++; n = bin('*', n, unary()); } else if (isOp('/')) { p++; n = bin('/', n, unary()); } else if (starts()) n = bin('*', n, power()); else return n; } };
+  const unary = () => { if (isOp('-')) { p++; return una('neg', unary()); } if (isOp('+')) { p++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (isOp('^')) { p++; return bin('^', b, unary()); } return b; };
+  const primary = () => {
+    const t = tk[p++];
+    if (!t) throw new Error('The expression ends too early');
+    if (t.t === 'num') return num(t.v, 0);
+    if (t.t === 'id') return t.v === 'z' ? {t: 'z'} : num(CONST[t.v][0], CONST[t.v][1]);
+    if (t.t === 'fn') { if (!isOp('(')) throw new Error(`Write ${t.v}( … ) with parentheses`); p++; const a = expr(); expect(')'); return una('fn', a, t.v); }
+    if (t.v === '(') { const a = expr(); expect(')'); return a; }
+    throw new Error(`Unexpected “${t.s}”`);
+  };
+  const root = expr();
+  if (p < tk.length) throw new Error(`Unexpected “${tk[p].s}”`);
+  return root;
+}
+function codegen(ast) {
+  let k = 0; const L = [];
+  const lit = x => '(' + String(x) + ')';
+  const g = n => {
+    if (n.t === 'num') return [lit(n.re), lit(n.im)];
+    if (n.t === 'z') return ['zr', 'zi'];
+    const v = k++, r = 'r' + v, i = 'i' + v;
+    if (n.t === 'neg') { const [a, b] = g(n.a); L.push(`const ${r}=-${a},${i}=-${b};`); return [r, i]; }
+    if (n.t === 'fn') { const [a, b] = g(n.a); L.push(`F.${n.name}(${a},${b},O);const ${r}=O.re,${i}=O.im;`); return [r, i]; }
+    const [a, b] = g(n.a);
+    if (n.op === '^' && n.b.t === 'num' && n.b.im === 0 && Number.isInteger(n.b.re) && Math.abs(n.b.re) <= 1024) {
+      if (n.b.re === 2) L.push(`const ${r}=${a}*${a}-${b}*${b},${i}=2*${a}*${b};`); else L.push(`P(${a},${b},${n.b.re},O);const ${r}=O.re,${i}=O.im;`);
+      return [r, i];
+    }
+    const [c, d] = g(n.b);
+    if (n.op === '+') L.push(`const ${r}=${a}+${c},${i}=${b}+${d};`);
+    else if (n.op === '-') L.push(`const ${r}=${a}-${c},${i}=${b}-${d};`);
+    else if (n.op === '*') L.push(`const ${r}=${a}*${c}-${b}*${d},${i}=${a}*${d}+${b}*${c};`);
+    else if (n.op === '/') L.push(`const q${v}=${c}*${c}+${d}*${d},${r}=(${a}*${c}+${b}*${d})/q${v},${i}=(${b}*${c}-${a}*${d})/q${v};`);
+    else L.push(`W(${a},${b},${c},${d},O);const ${r}=O.re,${i}=O.im;`);
+    return [r, i];
+  };
+  const [r, i] = g(ast);
+  L.push(`out.re=${r};out.im=${i};`);
+  return new Function('F', 'P', 'W', `const O={re:0,im:0};return function(zr,zi,out){${L.join('')}}`)(F, POWI, POW);
+}
+function makeFast(ast) {
+  const slow = closure(ast);
+  try {
+    const fast = codegen(ast), a = {re: 0, im: 0}, b = {re: 0, im: 0};
+    const eq = (u, v) => u === v || (u !== u && v !== v) || Math.abs(u - v) <= 1e-9 * (1 + Math.abs(v));
+    for (const [x, y] of [[0.3, 0.2], [-1.1, 0.7], [1.7, -0.4]]) { fast(x, y, a); slow(x, y, b); if (!eq(a.re, b.re) || !eq(a.im, b.im)) return slow; }
+    return fast;
+  } catch (e) { return slow; }
+}
+
+/* ======== formatting ======== */
+const num = (x, d = 4) => { if (!Number.isFinite(x)) return '∞'; if (Math.abs(x) >= 1e6) return x.toExponential(2).replace(/-/g, '−'); let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const cstr = (re, im, d = 4) => {
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (I === 0) return num(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : num(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return num(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+function parseConst(src) { const a = parse(src); if (a.t !== 'num' || !Number.isFinite(a.re) || !Number.isFinite(a.im)) throw new Error('use a number such as 1.5 + i'); return a; }
+
+/* ======== geometry ======== */
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const toSphere = (x, y) => { const q = x * x + y * y, d = 1 + q; return Number.isFinite(q) ? [2 * x / d, 2 * y / d, (q - 1) / d] : [0, 0, 1]; };
+const toPlane = (X, Y, Z) => { const d = Math.max(1e-9, 1 - Z); return [X / d, Y / d]; };
+const N = [0, 0, 1];
+const seg3 = (a, b, n) => { const out = []; for (let k = 0; k <= n; k++) out.push(add(a, mul(sub(b, a), k / n))); return out; };
+let handles = null;
+
+/* ======== state ======== */
+const S = {zx: 1.5, zy: 1, fam: 'circ', rad: 0.6, ang: 30, rays: true, L: 2.5};
+const CAM0 = {az: -1.02, el: 0.42, dist: 9}, cam = {...CAM0}, FOV = 0.6;
+const KEY = 'stereographic-projection-v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    for (const k of ['zx', 'zy', 'rad', 'ang']) if (Number.isFinite(s[k])) S[k] = s[k];
+    if (['none', 'lat', 'mer', 'grid', 'circ', 'line'].includes(s.fam)) S.fam = s.fam;
+    if ([1.5, 2.5, 4].includes(s.L)) S.L = s.L;
+    if (typeof s.rays === 'boolean') S.rays = s.rays;
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ======== camera and projection ======== */
+const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig');
+let W = 0, dpr = 1, B = null;
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+function setBasis() {
+  const e = [cam.dist * Math.cos(cam.el) * Math.cos(cam.az), cam.dist * Math.cos(cam.el) * Math.sin(cam.az), cam.dist * Math.sin(cam.el)];
+  const z = norm(e), x = norm(cross([0, 0, 1], z)), y = cross(z, x);
+  B = {e, x, y, z, f: W / 2 / Math.tan(FOV / 2)};
+}
+const proj = p => { const v = sub(p, B.e), cz = -dot(v, B.z); return [W / 2 + B.f * dot(v, B.x) / cz, W / 2 - B.f * dot(v, B.y) / cz, cz]; };
+function ray(px, py) { const t = Math.tan(FOV / 2), nx = (px / W) * 2 - 1, ny = 1 - (py / W) * 2; return norm(add(mul(B.z, -1), add(mul(B.x, nx * t), mul(B.y, ny * t)))); }
+/* 0: visible, 1: behind or inside the sphere, 2: behind the plane */
+function vis(Q) {
+  const E = B.e, d = sub(Q, E), a = dot(d, d), b = 2 * dot(E, d), c = dot(E, E) - 1, disc = b * b - 4 * a * c;
+  if (disc > 0) { const t1 = (-b - Math.sqrt(disc)) / (2 * a); if (t1 > 1e-6 && t1 < 1 - 1e-4) return 1; }
+  if (Math.abs(Q[2]) > 1e-6 && Math.sign(Q[2]) !== Math.sign(E[2])) { const t = E[2] / (E[2] - Q[2]), X = E[0] + t * d[0], Y = E[1] + t * d[1]; if (Math.abs(X) <= S.L && Math.abs(Y) <= S.L) return 2; }
+  return 0;
+}
+function poly(pts, color, width = 2, alpha = 1) {
+  if (pts.length < 2) return;
+  const P = pts.map(p => p ? proj(p) : null);
+  let run = [], st = -1;
+  const flush = () => {
+    if (run.length > 1) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.globalAlpha = alpha * (st === 0 ? 1 : st === 1 ? 0.5 : 0.42); if (st === 1) ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(run[0][0], run[0][1]); for (let k = 1; k < run.length; k++) ctx.lineTo(run[k][0], run[k][1]); ctx.stroke(); ctx.restore();
+    }
+    run = [];
+  };
+  for (let k = 0; k < pts.length - 1; k++) {
+    if (!pts[k] || !pts[k + 1] || P[k][2] <= 0.05 || P[k + 1][2] <= 0.05) { flush(); st = -1; continue; }
+    const s = vis(mul(add(pts[k], pts[k + 1]), 0.5));
+    if (s !== st) { flush(); st = s; run.push(P[k]); }
+    run.push(P[k + 1]);
+  }
+  flush();
+}
+function label(t, p, c, dx = 10, dy = -10, font = 'italic 600 17px "STIX Two Text", Georgia, serif') {
+  const q = proj(p); ctx.font = font; ctx.textAlign = dx < 0 ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 4; ctx.strokeStyle = col.paper; ctx.strokeText(t, q[0] + dx, q[1] + dy); ctx.fillStyle = c; ctx.fillText(t, q[0] + dx, q[1] + dy);
+}
+function dot2(p, c, r = 6, ring = true) {
+  const q = proj(p), hidden = vis(p) !== 0;
+  ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 2 * Math.PI);
+  if (hidden) { ctx.fillStyle = col.paper; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
+  else { ctx.fillStyle = c; ctx.fill(); if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = col.paper; ctx.stroke(); } }
+  return q;
+}
+
+/* ======== families of curves in the plane and their images ======== */
+const HUES = ['#7b4fd6', '#0e9f8e', '#c99400', '#e8418c', '#2b9a4a', '#f08a24', '#00a6c8', '#b5179e', '#5b5bd6', '#d1495b'];
+function curves() {
+  const out = [], T = 260, far = u => Math.tan(u);
+  const lineCurve = (ax, ay, dx, dy, c) => { const pts = []; for (let k = 1; k < T; k++) { const s = far(-Math.PI / 2 + Math.PI * k / T); pts.push([ax + s * dx, ay + s * dy]); } out.push({pts, c, closedAtInf: true}); };
+  if (S.fam === 'lat') [0.5, 1, 2, 3].forEach((r, k) => { const pts = []; for (let j = 0; j <= T; j++) { const a = 2 * Math.PI * j / T; pts.push([r * Math.cos(a), r * Math.sin(a)]); } out.push({pts, c: HUES[k], r}); });
+  if (S.fam === 'mer') for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, pts = []; for (let j = 0; j < T; j++) { const s = far(Math.PI / 2 * j / T); pts.push([s * Math.cos(a), s * Math.sin(a)]); } pts.push([1e7 * Math.cos(a), 1e7 * Math.sin(a)]); out.push({pts, c: HUES[k % HUES.length]}); }
+  if (S.fam === 'grid') { [-2, -1, 0, 1, 2].forEach((a, k) => lineCurve(a, 0, 0, 1, HUES[k])); [-2, -1, 0, 1, 2].forEach((b, k) => lineCurve(0, b, 1, 0, HUES[(k + 5) % HUES.length])); }
+  if (S.fam === 'circ') { const pts = []; for (let j = 0; j <= T; j++) { const a = 2 * Math.PI * j / T; pts.push([S.zx + S.rad * Math.cos(a), S.zy + S.rad * Math.sin(a)]); } out.push({pts, c: HUES[0], rays: true}); }
+  if (S.fam === 'line') { const a = S.ang * Math.PI / 180; lineCurve(S.zx, S.zy, Math.cos(a), Math.sin(a), HUES[0]); out[out.length - 1].rays = true; }
+  return out;
+}
+function drawCurves(list) {
+  const L = S.L * 1.0001;
+  for (const cu of list) {
+    const plane = cu.pts.map(([x, y]) => Math.abs(x) <= L && Math.abs(y) <= L ? [x, y, 0] : null);
+    poly(plane, cu.c, 2.25);
+    const sph = cu.pts.map(([x, y]) => toSphere(x, y));
+    if (cu.closedAtInf) { sph.unshift([0, 0, 1]); sph.push([0, 0, 1]); }
+    poly(sph, cu.c, 2.75);
+    if (S.rays && cu.rays) {
+      const step = Math.max(1, Math.floor(cu.pts.length / 18));
+      for (let j = 0; j < cu.pts.length; j += step) {
+        const [x, y] = cu.pts[j]; if (Math.abs(x) > L || Math.abs(y) > L) continue;
+        const P = toSphere(x, y), end = (x * x + y * y) < 1 ? P : [x, y, 0];
+        poly(seg3(N, end, 24), cu.c, 1, 0.55);
+      }
+    }
+  }
+}
+
+/* ======== the 3D figure ======== */
+function draw() {
+  if (!W) return;
+  setBasis();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col.paper; ctx.fillRect(0, 0, W, W);
+  const L = S.L, corners = [[-L, -L, 0], [L, -L, 0], [L, L, 0], [-L, L, 0]].map(proj);
+  ctx.globalAlpha = 0.75; ctx.fillStyle = col.pl; ctx.beginPath(); corners.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  for (let v = -Math.floor(L * 2) / 2; v <= L + 1e-9; v += 0.5) {
+    const strong = Math.abs(v - Math.round(v)) < 1e-9;
+    poly(seg3([v, -L, 0], [v, L, 0], 60), col.grid, strong ? 1.25 : 0.75);
+    poly(seg3([-L, v, 0], [L, v, 0], 60), col.grid, strong ? 1.25 : 0.75);
+  }
+  poly(seg3([-L, 0, 0], [L, 0, 0], 60), col.mute, 1.5); poly(seg3([0, -L, 0], [0, L, 0], 60), col.mute, 1.5);
+  /* sphere: translucent disc bounded by its silhouette */
+  const E = B.e, dE = Math.hypot(...E), c0 = mul(E, 1 / (dE * dE)), rs = Math.sqrt(1 - 1 / (dE * dE)), sil = [];
+  for (let k = 0; k <= 120; k++) { const a = 2 * Math.PI * k / 120; sil.push(proj(add(c0, add(mul(B.x, rs * Math.cos(a)), mul(B.y, rs * Math.sin(a)))))); }
+  const hl = proj(norm(add(mul(B.z, 1), add(mul(B.y, 0.55), mul(B.x, -0.45))))), ctr = proj([0, 0, 0]), rad = Math.hypot(sil[0][0] - ctr[0], sil[0][1] - ctr[1]);
+  const g = ctx.createRadialGradient(hl[0], hl[1], rad * 0.05, ctr[0], ctr[1], rad * 1.05);
+  g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, col.sph);
+  ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = g; ctx.beginPath(); sil.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = col.mute; ctx.lineWidth = 1.25; ctx.beginPath(); sil.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+  /* faint latitude and longitude lines for shape, then the equator */
+  for (const lat of [-60, -30, 30, 60]) { const zz = Math.sin(lat * Math.PI / 180), r = Math.cos(lat * Math.PI / 180), pts = []; for (let k = 0; k <= 96; k++) { const a = 2 * Math.PI * k / 96; pts.push([r * Math.cos(a), r * Math.sin(a), zz]); } poly(pts, col.mute, 0.75, 0.4); }
+  for (let m = 0; m < 6; m++) { const a = m * Math.PI / 6, pts = []; for (let k = 0; k <= 96; k++) { const t = 2 * Math.PI * k / 96; pts.push([Math.cos(t) * Math.cos(a), Math.cos(t) * Math.sin(a), Math.sin(t)]); } poly(pts, col.mute, 0.75, 0.4); }
+  { const pts = []; for (let k = 0; k <= 160; k++) { const a = 2 * Math.PI * k / 160; pts.push([Math.cos(a), Math.sin(a), 0]); } poly(pts, col.ink, 1.75); }
+  /* coordinate axis for Z */
+  poly(seg3([0, 0, -1.35], [0, 0, 1.45], 40), col.mute, 1.25);
+  drawCurves(curves());
+  /* the projection line */
+  const P = toSphere(S.zx, S.zy), Z3 = [S.zx, S.zy, 0], tP = 2 / (1 + S.zx * S.zx + S.zy * S.zy), tEnd = Math.max(1, tP) * 1.12 + 0.05;
+  const line = []; for (let k = 0; k <= 60; k++) { const t = tEnd * k / 60; line.push(add(N, mul(sub(Z3, N), t))); }
+  poly(line, col.ink, 2);
+  poly([Z3, [S.zx, 0, 0]], col.cz, 1, 0.5); poly([Z3, [0, S.zy, 0]], col.cz, 1, 0.5);
+  dot2([0, 0, 0], col.ink, 3, false); label('0', [0, 0, 0], col.mute, -8, 10, '600 13px "IBM Plex Sans", sans-serif');
+  label('x', [S.L * 1.06, 0, 0], col.mute, 4, 0); label('y', [0, S.L * 1.06, 0], col.mute, 4, 0); label('Z', [0, 0, 1.5], col.mute, 6, 0);
+  dot2(N, col.ink, 5.5); label('N', N, col.ink, 10, -12);
+  dot2(P, col.cp, 7); label('P', P, col.cp, 11, -12);
+  if (Math.abs(S.zx) <= S.L * 2 && Math.abs(S.zy) <= S.L * 2) { dot2(Z3, col.cz, 7); label('z', Z3, col.cz, 11, 12); }
+  handles = {z: proj(Z3), P: proj(P), Pvis: vis(P) === 0};
+}
+
+/* ======== cross-section ======== */
+const xs = $('xs'), xctx = xs.getContext('2d');
+function drawXS() {
+  const w = xs.clientWidth, h = xs.clientHeight; if (!w) return;
+  xs.width = Math.round(w * dpr); xs.height = Math.round(h * dpr); const g = xctx; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = col.paper; g.fillRect(0, 0, w, h);
+  const r = Math.hypot(S.zx, S.zy), q = r * r, sP = 2 * r / (1 + q), ZP = (q - 1) / (q + 1);
+  const xmax = Math.max(1.6, Math.min(r * 1.15, 12)), xmin = -1.25, ymin = -1.3, ymax = 1.35, k = Math.min(w / (xmax - xmin), h / (ymax - ymin));
+  const ox = (w - k * (xmax - xmin)) / 2 - xmin * k, oy = h / 2 + (ymax + ymin) / 2 * k;
+  const T = (s, z) => [ox + s * k, oy - z * k];
+  g.strokeStyle = col.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(0, T(0, 0)[1]); g.lineTo(w, T(0, 0)[1]); g.moveTo(T(0, 0)[0], 0); g.lineTo(T(0, 0)[0], h); g.stroke();
+  g.strokeStyle = col.mute; g.lineWidth = 1.5; g.beginPath(); g.arc(...T(0, 0), k, 0, 2 * Math.PI); g.stroke();
+  g.fillStyle = 'rgba(28,100,214,.08)'; g.beginPath(); g.moveTo(...T(0, 1)); g.lineTo(...T(0, 0)); g.lineTo(...T(r, 0)); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(217,72,15,.12)'; g.beginPath(); g.moveTo(...T(0, 1)); g.lineTo(...T(0, ZP)); g.lineTo(...T(sP, ZP)); g.closePath(); g.fill();
+  g.strokeStyle = col.cp; g.setLineDash([4, 4]); g.lineWidth = 1.25; g.beginPath(); g.moveTo(...T(0, ZP)); g.lineTo(...T(sP, ZP)); g.lineTo(...T(sP, 0)); g.stroke(); g.setLineDash([]);
+  const tE = Math.max(1, 2 / (1 + q)) * 1.1;
+  g.strokeStyle = col.ink; g.lineWidth = 1.75; g.beginPath(); g.moveTo(...T(0, 1)); g.lineTo(...T(r * tE, 1 - tE)); g.stroke();
+  const pt = (s, z, c, t, dx, dy) => { const [x, y] = T(s, z); g.fillStyle = c; g.beginPath(); g.arc(x, y, 5, 0, 2 * Math.PI); g.fill(); g.font = 'italic 600 15px "STIX Two Text", Georgia, serif'; g.textAlign = dx < 0 ? 'right' : 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = col.paper; g.strokeText(t, x + dx, y + dy); g.fillText(t, x + dx, y + dy); };
+  pt(0, 1, col.ink, 'N', 8, -6); pt(0, 0, col.ink, '0', -8, 10); if (r * k < w) pt(r, 0, col.cz, 'z', 6, 12); pt(sP, ZP, col.cp, 'P', 8, -8);
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = col.mute; g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText(`|z| = ${num(r, 3)}`, 8, h - 22); g.fillText(`s = ${num(sP, 3)}, Z = ${num(ZP, 3)}`, 8, h - 6);
+}
+
+/* ======== the formulas panel ======== */
+const famNotes = {
+  none: '',
+  lat: 'A circle |z| = r goes to the circle of latitude Z = (r² − 1)/(r² + 1). The unit circle is the equator; smaller circles go south, larger ones north.',
+  mer: 'A ray from 0 goes to half a meridian, from the south pole (z = 0) up to N (z → ∞).',
+  grid: 'Every line in the plane goes to a circle on the sphere through N, because the line runs off to ∞ in both directions. The colored circles meet at N at the same angles as the lines meet in the plane.',
+  circ: 'A circle in the plane goes to a circle on the sphere; the thin lines from N form a cone through both. Make the circle pass through 0 or grow it until it surrounds 0 and watch where its image sits.',
+  line: 'A line goes to a circle through N. Together with N, the line spans a plane, and that plane cuts the sphere in this circle.'
+};
+function updatePanel() {
+  const x = S.zx, y = S.zy, q = x * x + y * y, [X, Y, Z] = toSphere(x, y), d = q + 1;
+  const big = q > 1e8;
+  $('calc').innerHTML =
+    `<span class="k">The point in the plane</span><i class="cz">z</i> = <i>x</i> + <i>iy</i> = <span class="n">${cstr(x, y)}</span>, |<i>z</i>|² = <span class="n">${num(q)}</span>` +
+    `<span class="k">Its point on the sphere</span><i class="cp">P</i> = (2<i>x</i>, 2<i>y</i>, |<i>z</i>|² − 1) / (|<i>z</i>|² + 1)<br>= (<span class="n">${num(2 * x)}, ${num(2 * y)}, ${num(q - 1)}</span>) / <span class="n">${num(d)}</span><br>= (<span class="n">${num(X)}, ${num(Y)}, ${num(Z)}</span>)` +
+    `<span class="k">And back again</span><i class="cz">z</i> = (<i>X</i> + <i>iY</i>) / (1 − <i>Z</i>) = (<span class="n">${cstr(X, Y)}</span>) / <span class="n">${num(1 - Z)}</span> = <span class="n">${big ? '∞' : cstr(...toPlane(X, Y, Z))}</span>` +
+    `<span class="k">Check</span><i>X</i>² + <i>Y</i>² + <i>Z</i>² = <span class="n">${num(X * X + Y * Y + Z * Z, 6)}</span>`;
+  const where = Math.abs(q - 1) < 1e-9 ? '|z| = 1, so P is on the equator (Z = 0) and P = z.' : q < 1 ? `|z| < 1, so P is in the southern hemisphere (Z < 0); along the line from N you reach z first and then P.` : `|z| > 1, so P is in the northern hemisphere (Z > 0); along the line from N you reach P first and then z.`;
+  $('status').textContent = q === 0 ? 'z = 0 goes to the south pole (0, 0, −1).' : where;
+  if (document.activeElement !== $('zin')) { $('zin').value = cstr(x, y, 3).replace(/−/g, '-'); $('zin').classList.remove('bad'); }
+  $('radrow').hidden = S.fam !== 'circ'; $('angrow').hidden = S.fam !== 'line'; $('raysrow').hidden = !['circ', 'line'].includes(S.fam);
+  $('radv').textContent = num(S.rad, 2); $('angv').textContent = `${S.ang}°`; $('famnote').textContent = famNotes[S.fam];
+  for (const id of ['rad', 'ang']) { const el = $(id); el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+}
+function update() { draw(); drawXS(); updatePanel(); save(); }
+
+/* ======== interaction ======== */
+let drag = null, anim = null;
+const evPx = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; };
+function setZ(x, y) { const m = Math.hypot(x, y); if (m > 1e4) { x *= 1e4 / m; y *= 1e4 / m; } S.zx = x; S.zy = y; }
+cv.addEventListener('pointerdown', e => {
+  stopAnim();
+  const [px, py] = evPx(e); let mode = 'rot';
+  if (handles) {
+    const dz = Math.hypot(px - handles.z[0], py - handles.z[1]), dp = Math.hypot(px - handles.P[0], py - handles.P[1]);
+    if (dp < 16 && handles.Pvis && dp <= dz) mode = 'P'; else if (dz < 16) mode = 'z'; else if (dp < 16) mode = 'P';
+  }
+  drag = {mode, px, py, az: cam.az, el: cam.el}; cv.setPointerCapture(e.pointerId); cv.classList.add(mode === 'rot' ? 'drag' : 'handle');
+});
+cv.addEventListener('pointermove', e => {
+  const [px, py] = evPx(e);
+  if (!drag) { if (handles) { const near = Math.hypot(px - handles.z[0], py - handles.z[1]) < 16 || Math.hypot(px - handles.P[0], py - handles.P[1]) < 16; cv.classList.toggle('handle', near); } return; }
+  if (drag.mode === 'rot') { const k = 2.6 / W; cam.az = drag.az - (px - drag.px) * k; cam.el = Math.max(-1.5, Math.min(1.5, drag.el + (py - drag.py) * k)); update(); return; }
+  const d = ray(px, py), E = B.e;
+  if (drag.mode === 'z') { if (Math.abs(d[2]) < 1e-6) return; const t = -E[2] / d[2]; if (t <= 0) return; setZ(E[0] + t * d[0], E[1] + t * d[1]); }
+  else {
+    const b = dot(E, d), c = dot(E, E) - 1, disc = b * b - c;
+    let Pp;
+    if (disc >= 0) { const t = -b - Math.sqrt(disc); Pp = add(E, mul(d, t)); }
+    else { const t = -b; Pp = norm(add(E, mul(d, t))); }
+    const [x, y] = toPlane(...Pp); setZ(x, y);
+  }
+  update();
+});
+const end = () => { if (drag) { drag = null; cv.classList.remove('drag', 'handle'); } };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.min(20, Math.max(4, cam.dist * Math.exp(e.deltaY * 0.0012))); update(); }, {passive: false});
+$('zin').addEventListener('input', () => { try { const c = parseConst($('zin').value); setZ(c.re, c.im); $('zin').classList.remove('bad'); stopAnim(); draw(); drawXS(); updatePanel(); save(); } catch (err) { $('zin').classList.add('bad'); } });
+$('zin').addEventListener('change', updatePanel);
+$('fam').addEventListener('change', e => { S.fam = e.target.value; update(); });
+$('rad').addEventListener('input', e => { S.rad = +e.target.value / 100; update(); });
+$('ang').addEventListener('input', e => { S.ang = +e.target.value; update(); });
+$('rays').addEventListener('change', e => { S.rays = e.target.checked; update(); });
+$('size').addEventListener('change', e => { S.L = +e.target.value; cam.dist = {1.5: 6.5, 2.5: 9, 4: 13}[S.L]; update(); });
+$('side').addEventListener('click', () => { cam.el = 0.02; update(); });
+$('topv').addEventListener('click', () => { cam.el = 1.5; update(); });
+$('reset').addEventListener('click', () => { Object.assign(cam, CAM0, {dist: {1.5: 6.5, 2.5: 9, 4: 13}[S.L]}); update(); });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); if (anim.done) anim.done(); anim = null; $('inf').textContent = 'Send z to ∞ and back'; } }
+$('inf').addEventListener('click', () => {
+  if (anim) { stopAnim(); return; }
+  let r0 = Math.hypot(S.zx, S.zy), a = Math.atan2(S.zy, S.zx); if (r0 < 0.05) { r0 = 0.5; a = 0.6; }
+  if (reduce.matches) return;
+  const t0 = performance.now(), dur = 5200, R = 80;
+  anim = {raf: 0, done: () => { S.zx = r0 * Math.cos(a); S.zy = r0 * Math.sin(a); update(); }};
+  $('inf').textContent = 'Stop';
+  const step = now => {
+    const u = Math.min(1, (now - t0) / dur), v = u < 0.5 ? u * 2 : (1 - u) * 2, s = (1 - Math.cos(Math.PI * v)) / 2, r = r0 * Math.pow(R / r0, s);
+    S.zx = r * Math.cos(a); S.zy = r * Math.sin(a); draw(); drawXS(); updatePanel();
+    if (u < 1) anim.raf = requestAnimationFrame(step); else stopAnim();
+  };
+  anim.raf = requestAnimationFrame(step);
+});
+
+/* sizing and theme */
+const resize = () => { dpr = Math.min(2, window.devicePixelRatio || 1); const r = fig.getBoundingClientRect(); W = Math.round(Math.min(r.width, r.height) - 2); cv.width = cv.height = Math.round(W * dpr); update(); };
+const ro = new ResizeObserver(resize); ro.observe(fig); ro.observe(xs);
+const retheme = () => { readColors(); update(); };
+const mo = new MutationObserver(retheme); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+$('fam').value = S.fam; $('rad').value = Math.round(S.rad * 100); $('ang').value = S.ang; $('rays').checked = S.rays; $('size').value = String(S.L);
+cam.dist = {1.5: 6.5, 2.5: 9, 4: 13}[S.L];
+if (document.fonts) document.fonts.ready.then(update);
+}
+</script>
+</body>
+</html>
