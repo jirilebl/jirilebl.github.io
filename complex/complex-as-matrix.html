@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplying by a + ib, or Any 2×2 Matrix</title>
+<meta name="claude:search" content="An interactive comparison of multiplication by a complex number a + ib, written as the real matrix [a −b; b a], with an arbitrary real 2×2 matrix [a c; b d]. A grid with an F, the unit square, the unit circle and the arrows 1 and i is drawn on the left and its image on the right. Sliders, draggable arrow tips and a smooth random animation show that complex multiplication only rotates and scales (keeping angles, circles and orientation), while a general matrix can shear, stretch and flip. Readouts give the angle, the determinant, the Cauchy–Riemann conditions a = d, c = −b, and the decomposition z ↦ αz + βz̄.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, one of a set: calm, exact, a working instrument
+   IDEA put the key and its image side by side so that "only rotate and scale" versus "anything linear" is seen, not told
+   PICTURE a coloured grid with an F, the unit square, the unit circle and the arrows 1 and i, and the same things after the map
+   COLOUR white page, ink #13202c, deep blue band #1d3fb8; image of 1 and first column orange #d9480f, image of i and second column blue #1c64d6, the F green
+   TYPE STIX Two Text for the title and math letters; IBM Plex Sans for the interface; IBM Plex Mono for numbers
+   LAYOUT laptop: two pictures and a control column, readouts under the pictures; tablet: pictures in a row, controls and readouts below; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1318);--ink:light-dark(#13202c,#e4ebf1);--mute:light-dark(#56636f,#97a6b4);--paper:light-dark(#fbfcfe,#0a1014);--panel:light-dark(#f3f6fa,#121a21);--edge:light-dark(#d3dce6,#263441);--track:light-dark(#d6deea,#2a3846);--acc:light-dark(#1d3fb8,#86a2ff);--band:light-dark(#1d3fb8,#14276a);--grid:light-dark(#e3e9f1,#1a2631);--c1:light-dark(#d9480f,#ff8a57);--c2:light-dark(#1c64d6,#6ea8ff);--fcol:light-dark(#2b9a4a,#5fd08a);--circ:light-dark(#8e44ad,#c08bea);--yes:light-dark(#2b9a4a,#5fd08a);--no:light-dark(#c92a2a,#ff8787)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+i{font-family:"STIX Two Text",Georgia,serif;font-size:1.08em}
+[hidden]{display:none!important}
+.imat{display:inline-grid;grid-template-columns:auto auto;gap:0 .6em;vertical-align:middle;line-height:1.12;padding:.05em .45em;margin:0 .15em;position:relative;font:italic 1.02em "STIX Two Text",Georgia,serif;text-align:center}
+.imat::before,.imat::after{content:"";position:absolute;top:0;bottom:0;width:.28em;border:1.5px solid currentColor}
+.imat::before{left:0;border-right:0}.imat::after{right:0;border-left:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font:600 clamp(28px,3.6vw,40px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;font-size:15px;color:#dbe4ff;max-width:92ch;line-height:1.75}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Multiplying by <i>a</i> + <i>ib</i>, or applying any 2×2 matrix</h1>
+    <p>Multiplying <i>z</i> = <i>x</i> + <i>iy</i> by <i>a</i> + <i>ib</i> gives (<i>ax</i> − <i>by</i>) + <i>i</i>(<i>bx</i> + <i>ay</i>). On the plane that is the matrix <span class="imat"><span>a</span><span>−b</span><span>b</span><span>a</span></span>, which can only rotate and scale. A general real matrix <span class="imat"><span>a</span><span>c</span><span>b</span><span>d</span></span> can also shear, stretch one direction more than another, or flip the plane over.</p>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;gap:clamp(12px,1.6vw,20px);grid-template-areas:"src" "img" "ctl" "read"}
+@media (min-width:640px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"src img" "ctl read";align-items:start}}
+@media (min-width:1180px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;grid-template-areas:"src img ctl" "read read ctl"}}
+.pic{margin:0}
+#psrc{grid-area:src}#pimg{grid-area:img}
+.pic figcaption{font-size:15px;margin:0 0 6px;color:var(--mute);line-height:1.35;min-height:2.7em}
+.pic figcaption b{color:var(--ink);font-weight:600}
+.k1t{color:var(--c1);font-weight:600}.k2t{color:var(--c2);font-weight:600}
+.fig{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--paper)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#ci{touch-action:none}
+</style>
+<main class="band wrap">
+<div class="stage">
+  <figure class="pic" id="psrc"><figcaption><b>The key:</b> the plane of <i>z</i> = <i>x</i> + <i>iy</i>. <span class="k1t">Orange lines</span> run in the direction of 1, <span class="k2t">blue lines</span> in the direction of <i>i</i>.</figcaption><div class="fig" id="fs"><canvas id="cs" role="img" aria-label="The source plane: a grid of orange horizontal and blue vertical lines, the unit square with a green letter F, the dashed unit circle, and arrows to 1 and i with a counterclockwise 90 degree angle between them."></canvas></div></figure>
+  <figure class="pic" id="pimg"><figcaption id="capImg"></figcaption><div class="fig" id="fi"><canvas id="ci" role="img" aria-label="The image of the key under the current map. Drag the tips of the two arrows to change the numbers."></canvas></div></figure>
+
+<style>
+.panel{grid-area:ctl;display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 18px}
+.panel h2{font:600 16px/1.2 "IBM Plex Sans",sans-serif;margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:8px;background:var(--bg)}
+.seg button small{display:block;font:italic 15px "STIX Two Text",Georgia,serif;opacity:.85}
+.seg button{height:52px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:500 14px/1.15 "IBM Plex Sans",sans-serif;cursor:pointer;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.matbox{background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.matbox .cx{font:500 16px "IBM Plex Mono",monospace}
+.mat{display:flex;align-items:center;gap:12px}
+.mat .lhs{font:italic 22px "STIX Two Text",Georgia,serif}
+.brk{display:grid;grid-template-columns:auto auto;gap:4px 16px;padding:4px 14px;position:relative}
+.brk::before,.brk::after{content:"";position:absolute;top:0;bottom:0;width:9px;border:2px solid var(--ink)}
+.brk::before{left:0;border-right:0}.brk::after{right:0;border-left:0}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:58px;line-height:1.15}
+.cell i{font-size:16px}
+.cell b{font:500 17px "IBM Plex Mono",monospace}
+.cell.k1{color:var(--c1)}.cell.k2{color:var(--c2)}
+.matbox .act,.matbox .note{font-size:14px;color:var(--mute);text-align:center;margin:0}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.ctl label i{font-size:18px}
+.ctl b{font:500 14px "IBM Plex Mono",monospace;white-space:nowrap}
+.ctl.k1{--c:var(--c1)}.ctl.k2{--c:var(--c2)}
+.ctl.k1 b{color:var(--c1)}.ctl.k2 b{color:var(--c2)}
+.ctl.locked{opacity:.62}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;--lo:50%;--hi:50%}
+input[type=range]:disabled{cursor:not-allowed}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--track) var(--lo),var(--c) var(--lo),var(--c) var(--hi),var(--track) var(--hi))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--c);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--c)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--track) var(--lo),var(--c) var(--lo),var(--c) var(--hi),var(--track) var(--hi))}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:3px solid var(--panel)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+select,.btn{height:44px;padding:0 10px;font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px}
+select{width:100%}
+.btn{flex:1 1 0;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+select:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.row2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px}
+.small{font-size:14px;color:var(--mute);margin:0}
+</style>
+  <section class="panel" aria-label="Controls">
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="mC" aria-pressed="true">Complex number<small>a + ib</small></button>
+      <button type="button" id="mM" aria-pressed="false">Any 2×2 matrix<small>a, b, c, d</small></button>
+    </div>
+    <div class="matbox">
+      <div class="cx" id="cxline"></div>
+      <div class="mat"><span class="lhs">M =</span>
+        <div class="brk">
+          <div class="cell k1"><i id="la">a</i><b id="ma"></b></div><div class="cell k2"><i id="lc">c</i><b id="mc"></b></div>
+          <div class="cell k1"><i id="lb">b</i><b id="mb"></b></div><div class="cell k2"><i id="ld">d</i><b id="md"></b></div>
+        </div>
+      </div>
+      <p class="act" id="act"></p>
+      <p class="note">Column 1 is the image of 1; column 2 is the image of <i>i</i>.</p>
+    </div>
+    <div class="ctl k1"><label for="sa"><span><i>a</i></span><b id="va"></b></label><input type="range" id="sa" min="-2" max="2" step="0.01"></div>
+    <div class="ctl k1"><label for="sb"><span><i>b</i></span><b id="vb"></b></label><input type="range" id="sb" min="-2" max="2" step="0.01"></div>
+    <div class="ctl k2" id="wc"><label for="sc"><span id="tc"><i>c</i></span><b id="vc"></b></label><input type="range" id="sc" min="-2" max="2" step="0.01"></div>
+    <div class="ctl k2" id="wd"><label for="sd"><span id="td"><i>d</i></span><b id="vd"></b></label><input type="range" id="sd" min="-2" max="2" step="0.01"></div>
+    <div class="btns"><button type="button" class="btn go" id="anim" aria-pressed="false">Animate randomly</button><button type="button" class="btn" id="reset">Reset</button></div>
+    <div class="row2"><label for="speed">Speed</label><select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+    <div class="row2"><label for="ex">Examples</label><select id="ex"></select></div>
+    <p class="small">You can also drag the arrow tips in the right picture.</p>
+  </section>
+
+<style>
+.read{grid-area:read;display:grid;gap:12px}
+@media (min-width:1180px){.read{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{border:1px solid var(--edge);border-radius:8px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card h3{font:600 15px/1.25 "IBM Plex Sans",sans-serif;margin:0}
+.card dl{margin:0;display:flex;flex-direction:column}
+.card dl div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;border-bottom:1px solid var(--edge);padding:4px 0}
+.card dt{font-size:14px;color:var(--mute);flex:1 1 9em}
+.card dd{margin:0 0 0 auto;font:500 14px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.verdict{margin:0;font-size:14px;line-height:1.45;padding:6px 0 0 10px;border-left:3px solid var(--edge)}
+.verdict.yes{border-color:var(--yes)}.verdict.no{border-color:var(--no)}
+.card .btn{flex:none;height:40px;align-self:flex-start;font-size:14px}
+.cnote{margin:0;font-size:14px;color:var(--mute)}
+.foot{font-size:14px;color:var(--mute);margin:0;grid-column:1/-1}
+</style>
+  <section class="read" aria-label="What the map does" aria-live="off">
+    <div class="card"><h3>Right angles and circles</h3>
+      <dl>
+        <div><dt>Angle from the image of 1 to the image of <i>i</i></dt><dd id="rAng"></dd></div>
+        <div><dt>Length ratio: image of <i>i</i> to image of 1</dt><dd id="rRat"></dd></div>
+        <div><dt>The unit circle goes to</dt><dd id="rCirc"></dd></div>
+      </dl>
+    </div>
+    <div class="card"><h3>Orientation and area</h3>
+      <dl>
+        <div><dt id="rDetL">det M = <i>ad</i> − <i>bc</i></dt><dd id="rDet"></dd></div>
+        <div><dt>Area of the image of the unit square</dt><dd id="rArea"></dd></div>
+      </dl>
+      <p class="verdict" id="rOri"></p>
+    </div>
+    <div class="card"><h3>Is M multiplication by a complex number?</h3>
+      <p class="cnote">Every real 2×2 matrix acts as M<i>z</i> = α<i>z</i> + β<i>z̄</i>.</p>
+      <dl>
+        <div><dt><i>a</i> − <i>d</i> and <i>b</i> + <i>c</i></dt><dd id="rCR"></dd></div>
+        <div><dt>α, the coefficient of <i>z</i></dt><dd id="rAl"></dd></div>
+        <div><dt>β, the coefficient of <i>z̄</i></dt><dd id="rBe"></dd></div>
+      </dl>
+      <p class="verdict" id="rCx"></p>
+      <button type="button" class="btn" id="drop" hidden>Drop the β<i>z̄</i> part</button>
+    </div>
+    <p class="foot">M is multiplication by a complex number exactly when <i>a</i> = <i>d</i> and <i>c</i> = −<i>b</i>, that is, when β = 0. If M is the Jacobian matrix <span class="imat"><span>u<sub>x</sub></span><span>u<sub>y</sub></span><span>v<sub>x</sub></span><span>v<sub>y</sub></span></span> of <i>f</i> = <i>u</i> + <i>iv</i>, these are the Cauchy–Riemann equations, with α = ∂<i>f</i>/∂<i>z</i> and β = ∂<i>f</i>/∂<i>z̄</i>.</p>
+  </section>
+</div>
+</main>
+<div id="swatch" hidden><span data-k="paper" style="color:var(--paper)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="mute" style="color:var(--mute)"></span><span data-k="grid" style="color:var(--grid)"></span><span data-k="c1" style="color:var(--c1)"></span><span data-k="c2" style="color:var(--c2)"></span><span data-k="fcol" style="color:var(--fcol)"></span><span data-k="circ" style="color:var(--circ)"></span></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const VH = 2.5, LIM = 2, EPS = 5e-4;
+const S = {mode: 'complex', a: 0.8, b: 0.6, c: -0.6, d: 0.8, speed: 1};
+const KEY = 'complex-vs-matrix-v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (s.mode === 'complex' || s.mode === 'matrix') S.mode = s.mode;
+    for (const k of 'abcd') if (Number.isFinite(s[k]) && Math.abs(s[k]) <= LIM) S[k] = s[k];
+    if ([0.5, 1, 2].includes(s.speed)) S.speed = s.speed;
+  }
+} catch (e) {}
+const sync = () => { if (S.mode === 'complex') { S.c = -S.b; S.d = S.a; } };
+sync();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const clamp = x => Math.max(-LIM, Math.min(LIM, x));
+const r2 = x => Math.round(x * 100) / 100;
+
+/* ======== formatting ======== */
+const num = (x, d = 3) => { if (!Number.isFinite(x)) return '∞'; let s = String(+x.toFixed(d)); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+const fix = (x, d = 2) => { let s = x.toFixed(d); if (/^-0\.?0*$/.test(s)) s = s.slice(1); return s.replace('-', '−'); };
+const cstr = (re, im, d = 3) => {
+  const R = +re.toFixed(d), I = +im.toFixed(d);
+  if (I === 0) return num(R, d);
+  const ip = (Math.abs(I) === 1 ? '' : num(Math.abs(I), d)) + 'i';
+  if (R === 0) return (I < 0 ? '−' : '') + ip;
+  return num(R, d) + (I < 0 ? ' − ' : ' + ') + ip;
+};
+
+/* ======== colours ======== */
+const col = {};
+const readColors = () => { for (const el of $('swatch').children) col[el.dataset.k] = getComputedStyle(el).color; };
+
+/* ======== drawing ======== */
+const FSHAPE = [[0.5, 0.14], [0.64, 0.14], [0.64, 0.44], [0.84, 0.44], [0.84, 0.57], [0.64, 0.57], [0.64, 0.72], [0.92, 0.72], [0.92, 0.86], [0.5, 0.86]];
+let dpr = 1;
+const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+function tag(g, Wd, t, x, y, c, align = 'center', font = '600 14px "IBM Plex Sans", sans-serif') {
+  g.font = font; const w = g.measureText(t).width;
+  let left = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  left = Math.max(4, Math.min(Wd - 4 - w, left)); y = Math.max(11, Math.min(Wd - 11, y));
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = col.paper; g.strokeText(t, left, y); g.fillStyle = c; g.fillText(t, left, y);
+}
+/* clip the line p + s·d to the square [−B, B]²: returns [s0, s1] or null */
+function clip(p, d, B) {
+  let s0 = -Infinity, s1 = Infinity;
+  for (let i = 0; i < 2; i++) {
+    if (Math.abs(d[i]) < 1e-14) { if (Math.abs(p[i]) > B) return null; }
+    else { let u = (-B - p[i]) / d[i], v = (B - p[i]) / d[i]; if (u > v) [u, v] = [v, u]; s0 = Math.max(s0, u); s1 = Math.min(s1, v); }
+  }
+  return s0 < s1 ? [s0, s1] : null;
+}
+/* the images of the lines through t·step (t a multiple of 1/2), all in the direction dir */
+function family(g, P, k, dir, step, color) {
+  const lv = Math.hypot(dir[0], dir[1]); if (lv < 1e-9) return;
+  const cr = Math.abs(dir[0] * step[1] - dir[1] * step[0]), R = VH * Math.SQRT2, B = VH + 0.3;
+  const jmax = cr < 1e-9 ? 0 : Math.min(600, Math.floor(R * lv / cr / 0.5) + 1);
+  const gap = cr < 1e-9 ? Infinity : 0.5 * cr / lv * k;
+  let every = gap < 3 ? Math.ceil(3 / gap) : 1; if (every > 1 && every % 2) every++;
+  const segs = [[], [], []];
+  for (let j = -jmax; j <= jmax; j++) {
+    if (j % every) continue;
+    const t = j / 2, p = [t * step[0], t * step[1]], s = clip(p, dir, B); if (!s) continue;
+    segs[j === 0 ? 0 : j % 2 === 0 ? 1 : 2].push([P(p[0] + s[0] * dir[0], p[1] + s[0] * dir[1]), P(p[0] + s[1] * dir[0], p[1] + s[1] * dir[1])]);
+  }
+  const sty = [[2.6, 1], [1.4, 0.6], [1, 0.32]];
+  g.strokeStyle = color; g.lineCap = 'butt';
+  for (const i of [2, 1, 0]) { if (!segs[i].length) continue; g.lineWidth = sty[i][0]; g.globalAlpha = sty[i][1]; g.beginPath(); for (const [a, b] of segs[i]) { g.moveTo(...a); g.lineTo(...b); } g.stroke(); }
+  g.globalAlpha = 1;
+}
+function arrow(g, [x0, y0], [x1, y1], color, wd = 3.5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return;
+  g.strokeStyle = g.fillStyle = color; g.lineWidth = wd; g.lineCap = 'round';
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = Math.min(14, L * 0.55);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * h * 0.8, y1 - uy * h * 0.8); g.stroke();
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * h - uy * h * 0.45, y1 - uy * h + ux * h * 0.45); g.lineTo(x1 - ux * h + uy * h * 0.45, y1 - uy * h - ux * h * 0.45); g.closePath(); g.fill();
+}
+/* signed angle from v to w, drawn as a small arc with an arrowhead */
+function angleMark(g, Wd, P, v, w) {
+  if (Math.hypot(...v) < EPS || Math.hypot(...w) < EPS) return;
+  const th = Math.atan2(v[0] * w[1] - v[1] * w[0], v[0] * w[0] + v[1] * w[1]); if (Math.abs(th) < 1e-3) return;
+  const f1 = Math.atan2(v[1], v[0]), [ox, oy] = P(0, 0), r = 21, n = Math.max(4, Math.ceil(Math.abs(th) / 0.05));
+  g.strokeStyle = g.fillStyle = col.ink; g.lineWidth = 1.75; g.lineCap = 'round'; g.beginPath();
+  for (let s = 0; s <= n; s++) { const a = f1 + th * s / n * 0.93; const x = ox + r * Math.cos(a), y = oy - r * Math.sin(a); s ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  const e = f1 + th, ex = ox + r * Math.cos(e), ey = oy - r * Math.sin(e), sg = Math.sign(th), tx = -Math.sin(e) * sg, ty = -Math.cos(e) * sg;
+  g.beginPath(); g.moveTo(ex + tx * 2, ey + ty * 2); g.lineTo(ex - tx * 7 - ty * 4, ey - ty * 7 + tx * 4); g.lineTo(ex - tx * 7 + ty * 4, ey - ty * 7 - tx * 4); g.closePath(); g.fill();
+  const mid = f1 + th / 2;
+  tag(g, Wd, `${num(Math.abs(th) * 180 / Math.PI, 1)}°`, ox + (r + 14) * Math.cos(mid), oy - (r + 14) * Math.sin(mid), col.ink, 'center', '600 13px "IBM Plex Sans", sans-serif');
+}
+function drawPicture(g, Wd, m, image) {
+  if (!Wd) return null;
+  const k = Wd / (2 * VH), P = (x, y) => [Wd / 2 + x * k, Wd / 2 - y * k], mp = (x, y) => [m[0] * x + m[2] * y, m[1] * x + m[3] * y], Q = (x, y) => P(...mp(x, y));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.paper; g.fillRect(0, 0, Wd, Wd);
+  if (image) {
+    g.strokeStyle = col.grid; g.lineWidth = 1; g.beginPath();
+    for (let j = -2 * VH; j <= 2 * VH; j++) { const [x] = P(j / 2, 0), [, y] = P(0, j / 2); g.moveTo(x, 0); g.lineTo(x, Wd); g.moveTo(0, y); g.lineTo(Wd, y); }
+    g.stroke();
+    g.strokeStyle = col.mute; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(0, Wd / 2); g.lineTo(Wd, Wd / 2); g.moveTo(Wd / 2, 0); g.lineTo(Wd / 2, Wd); g.stroke(); g.globalAlpha = 1;
+  }
+  const v = [m[0], m[1]], w = [m[2], m[3]];
+  family(g, P, k, v, w, col.c1);
+  family(g, P, k, w, v, col.c2);
+  g.fillStyle = col.ink; g.globalAlpha = 0.08; poly(g, [Q(0, 0), Q(1, 0), Q(1, 1), Q(0, 1)]); g.fill(); g.globalAlpha = 1;
+  g.save(); g.setLineDash([6, 5]); g.strokeStyle = col.circ; g.lineWidth = 2; g.beginPath();
+  for (let s = 0; s <= 160; s++) { const t = 2 * Math.PI * s / 160, [x, y] = Q(Math.cos(t), Math.sin(t)); s ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke(); g.restore();
+  g.fillStyle = col.fcol; g.globalAlpha = 0.92; poly(g, FSHAPE.map(p => Q(...p))); g.fill(); g.globalAlpha = 1;
+  /* tick labels on the (reference) axes */
+  const tf = '11px "IBM Plex Sans", sans-serif';
+  for (const t of [-2, -1, 1, 2]) {
+    if (!image && t === 1) continue;
+    const [x, y] = P(t, 0); tag(g, Wd, num(t, 0), x, y + 13, col.mute, 'center', tf);
+    const [x2, y2] = P(0, t); tag(g, Wd, (t === 1 ? '' : t === -1 ? '−' : num(t, 0)) + 'i', x2 - 7, y2, col.mute, 'right', tf);
+  }
+  angleMark(g, Wd, P, v, w);
+  const O = P(0, 0), A = P(...v), Bp = P(...w);
+  arrow(g, O, A, col.c1); arrow(g, O, Bp, col.c2);
+  g.fillStyle = col.ink; g.beginPath(); g.arc(O[0], O[1], 3.5, 0, 2 * Math.PI); g.fill();
+  tag(g, Wd, '0', O[0] - 9, O[1] + 13, col.ink, 'center', '600 13px "IBM Plex Sans", sans-serif');
+  const mf = 'italic 18px "STIX Two Text", Georgia, serif';
+  const lab = (pt, vec, text, c) => {
+    const L = Math.hypot(...vec); if (L < EPS) { tag(g, Wd, text, O[0] + 16, O[1] - 16, c, 'left', mf); return; }
+    const ux = vec[0] / L, uy = -vec[1] / L; tag(g, Wd, text, pt[0] + ux * 20, pt[1] + uy * 20, c, ux > 0.35 ? 'left' : ux < -0.35 ? 'right' : 'center', mf);
+  };
+  if (image) {
+    const cx = S.mode === 'complex';
+    lab(A, v, cx ? 'a + ib' : '(a, b)', col.c1); lab(Bp, w, cx ? 'i(a + ib)' : '(c, d)', col.c2);
+    for (const [pt, c] of [[A, col.c1], [Bp, col.c2]]) { g.lineWidth = 2; g.strokeStyle = c; g.beginPath(); g.arc(pt[0], pt[1], 10, 0, 2 * Math.PI); g.stroke(); }
+  } else { lab(A, v, '1', col.c1); lab(Bp, w, 'i', col.c2); }
+  return {k, A, B: Bp};
+}
+
+/* ======== readouts ======== */
+function readouts() {
+  const {a, b, c, d} = S, det = a * d - b * c, dot = a * c + b * d, l1 = Math.hypot(a, b), l2 = Math.hypot(c, d);
+  const al = [(a + d) / 2, (b - c) / 2], be = [(a - d) / 2, (b + c) / 2], ma = Math.hypot(...al), mb = Math.hypot(...be), s1 = ma + mb, s2 = Math.abs(ma - mb);
+  const cx = S.mode === 'complex';
+  if (l1 < EPS || l2 < EPS) $('rAng').textContent = 'undefined';
+  else { const deg = Math.atan2(det, dot) * 180 / Math.PI, ad = Math.abs(deg); $('rAng').textContent = ad < 0.05 ? '0° (on one line)' : 180 - ad < 0.05 ? '180° (on one line)' : `${num(ad, 1)}° ${deg > 0 ? 'counterclockwise' : 'clockwise'}`; }
+  $('rRat').textContent = l1 < EPS ? 'undefined' : num(l2 / l1, 3);
+  $('rCirc').textContent = s1 < EPS ? 'the point 0' : s2 < EPS ? `a segment of length ${num(2 * s1, 3)}` : Math.abs(s1 - s2) < EPS ? `a circle of radius ${num(s1, 3)}` : `an ellipse, semi-axes ${num(s1, 3)} and ${num(s2, 3)}`;
+  $('rDetL').innerHTML = cx ? 'det M = <i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>' : 'det M = <i>ad</i> − <i>bc</i>';
+  $('rDet').textContent = num(det, 3); $('rArea').textContent = num(Math.abs(det), 3);
+  const ori = $('rOri');
+  if (Math.abs(det) < EPS) { ori.className = 'verdict no'; ori.textContent = s1 < EPS ? 'det = 0: the whole plane goes to the single point 0.' : 'det = 0: the whole plane is flattened onto a line.'; }
+  else if (det > 0) { ori.className = 'verdict yes'; ori.textContent = `Orientation is kept: the F still reads correctly, and the turn from 1 to i stays counterclockwise.${cx ? ' For a + ib this is automatic, since a² + b² > 0.' : ''}`; }
+  else { ori.className = 'verdict no'; ori.textContent = 'Orientation is reversed: the F is mirrored, and the turn from 1 to i is now clockwise.'; }
+  $('rCR').textContent = cx ? '0 and 0 (built in)' : `${num(a - d, 3)} and ${num(b + c, 3)}`;
+  $('rAl').textContent = cstr(...al, 3); $('rBe').textContent = cstr(...be, 3);
+  const v = $('rCx'), drop = $('drop');
+  if (mb < EPS) {
+    v.className = 'verdict yes';
+    const r = ma, th = Math.atan2(al[1], al[0]) * 180 / Math.PI;
+    v.innerHTML = r < EPS ? 'Yes, it is multiplication by 0.' : `Yes. ${cx ? '<i>a</i> + <i>ib</i>' : 'α'} = ${cstr(...al, 3)} = <i>r e</i><sup><i>i</i>θ</sup> with <i>r</i> = ${num(r, 3)} and θ = ${num(th, 2)}°: rotate by θ, then scale by <i>r</i>.`;
+    drop.hidden = true;
+  } else {
+    v.className = 'verdict no';
+    v.innerHTML = ma < EPS ? `No. Here α = 0, so M<i>z</i> = β<i>z̄</i>: conjugate, then multiply by β. That keeps circles and the sizes of angles, but reverses orientation.` : 'No: the part β<i>z̄</i> is not zero, so M is not multiplication by any complex number.';
+    drop.hidden = cx;
+  }
+}
+
+/* ======== panel ======== */
+const sl = {a: $('sa'), b: $('sb'), c: $('sc'), d: $('sd')};
+function panel() {
+  const cx = S.mode === 'complex';
+  $('mC').setAttribute('aria-pressed', String(cx)); $('mM').setAttribute('aria-pressed', String(!cx));
+  for (const key of 'abcd') {
+    const el = sl[key], x = S[key];
+    if (document.activeElement !== el || raf) el.value = x;
+    const p = (x + LIM) / (2 * LIM) * 100; el.style.setProperty('--lo', Math.min(50, p) + '%'); el.style.setProperty('--hi', Math.max(50, p) + '%');
+    $('v' + key).textContent = fix(x); $('m' + key).textContent = fix(x);
+  }
+  sl.c.disabled = sl.d.disabled = cx; $('wc').classList.toggle('locked', cx); $('wd').classList.toggle('locked', cx);
+  $('tc').innerHTML = cx ? '<i>c</i> = −<i>b</i>' : '<i>c</i>'; $('td').innerHTML = cx ? '<i>d</i> = <i>a</i>' : '<i>d</i>';
+  $('lc').textContent = cx ? '−b' : 'c'; $('ld').textContent = cx ? 'a' : 'd';
+  $('cxline').hidden = !cx; $('cxline').innerHTML = `<i>a</i> + <i>ib</i> = ${cstr(S.a, S.b, 2)}`;
+  $('act').innerHTML = cx ? '(<i>a</i> + <i>ib</i>)(<i>x</i> + <i>iy</i>) = (<i>ax</i> − <i>by</i>) + <i>i</i>(<i>bx</i> + <i>ay</i>)' : '(<i>x</i>, <i>y</i>) ↦ (<i>ax</i> + <i>cy</i>, <i>bx</i> + <i>dy</i>)';
+  $('capImg').innerHTML = cx ? '<b>The image</b> under <i>z</i> ↦ (<i>a</i> + <i>ib</i>)<i>z</i>, drawn over the original axes' : '<b>The image</b> under (<i>x</i>, <i>y</i>) ↦ M(<i>x</i>, <i>y</i>), drawn over the original axes';
+  $('speed').value = String(S.speed);
+}
+
+/* ======== render ======== */
+const cs = $('cs'), ci = $('ci'), gs = cs.getContext('2d'), gi = ci.getContext('2d');
+let Ws = 0, Wi = 0, geo = null;
+function render() {
+  drawPicture(gs, Ws, [1, 0, 0, 1], false);
+  geo = drawPicture(gi, Wi, [S.a, S.b, S.c, S.d], true);
+  panel(); readouts();
+}
+
+/* ======== smooth random motion ======== */
+let raf = 0, last = 0;
+const WD = {keys: [], u: 0};
+const rk = () => {
+  if (S.mode === 'complex') { const r = 0.45 + 1.35 * Math.random(), t = 2 * Math.PI * Math.random(); return [r * Math.cos(t), r * Math.sin(t)]; }
+  return [0, 0, 0, 0].map(() => 3.6 * Math.random() - 1.8);
+};
+const catmull = (p0, p1, p2, p3, u) => 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+function wanderStart() { const cur = S.mode === 'complex' ? [S.a, S.b] : [S.a, S.b, S.c, S.d]; WD.keys = [cur, cur, rk(), rk()]; WD.u = 0; }
+function wanderStep(dt) {
+  WD.u += dt * S.speed / 2.2;
+  while (WD.u >= 1) { WD.u -= 1; WD.keys.shift(); WD.keys.push(rk()); }
+  const [p0, p1, p2, p3] = WD.keys, val = p1.map((_, i) => clamp(catmull(p0[i], p1[i], p2[i], p3[i], WD.u)));
+  if (S.mode === 'complex') { S.a = val[0]; S.b = val[1]; sync(); } else [S.a, S.b, S.c, S.d] = val;
+}
+function stopAnim() {
+  if (raf) cancelAnimationFrame(raf); raf = 0;
+  $('anim').textContent = 'Animate randomly'; $('anim').setAttribute('aria-pressed', 'false'); save();
+}
+function startAnim() {
+  wanderStart(); $('anim').textContent = 'Stop'; $('anim').setAttribute('aria-pressed', 'true'); last = performance.now();
+  const step = now => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; wanderStep(dt); render(); raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+
+/* ======== controls ======== */
+const setMode = mode => { if (S.mode === mode) return; S.mode = mode; sync(); if (raf) wanderStart(); render(); save(); };
+$('mC').addEventListener('click', () => setMode('complex'));
+$('mM').addEventListener('click', () => setMode('matrix'));
+for (const key of 'abcd') sl[key].addEventListener('input', e => { if (raf) stopAnim(); S[key] = +e.target.value; sync(); render(); });
+for (const key of 'abcd') sl[key].addEventListener('change', save);
+$('anim').addEventListener('click', () => raf ? stopAnim() : startAnim());
+$('reset').addEventListener('click', () => { stopAnim(); S.a = 1; S.b = 0; S.c = 0; S.d = 1; sync(); render(); save(); });
+$('speed').addEventListener('change', e => { S.speed = +e.target.value; save(); });
+$('drop').addEventListener('click', () => { stopAnim(); const A = r2((S.a + S.d) / 2), B = r2((S.b - S.c) / 2); S.a = S.d = A; S.b = B; S.c = -B; render(); save(); });
+const EX = [
+  {g: 'Complex numbers'},
+  {n: '1: nothing moves', v: [1, 0]},
+  {n: 'i: a quarter turn', v: [0, 1]},
+  {n: '1 + i: turn by 45°, scale by √2', v: [1, 1]},
+  {n: '2: scale by 2', v: [2, 0]},
+  {n: '−1: a half turn', v: [-1, 0]},
+  {n: '0.5 + 0.866i: turn by 60°', v: [0.5, 0.866]},
+  {n: '0.6 − 0.8i: turn clockwise by 53°', v: [0.6, -0.8]},
+  {g: 'Other real matrices'},
+  {n: 'Shear: (x, y) ↦ (x + y, y)', v: [1, 0, 1, 1]},
+  {n: 'Stretch: (x, y) ↦ (2x, y)', v: [2, 0, 0, 1]},
+  {n: 'Conjugation: z ↦ z̄', v: [1, 0, 0, -1]},
+  {n: 'Reflection in the line y = x', v: [0, 1, 1, 0]},
+  {n: 'Projection onto the x-axis', v: [1, 0, 0, 0]},
+  {n: 'A general matrix', v: [1.2, -0.3, 0.8, 0.6]},
+  {n: 'A quarter turn, written as a matrix', v: [0, 1, -1, 0]}
+];
+{
+  let html = '<option value="">Choose an example…</option>', open = false;
+  EX.forEach((e, i) => { if (e.g) { html += (open ? '</optgroup>' : '') + `<optgroup label="${e.g}">`; open = true; } else html += `<option value="${i}">${e.n}</option>`; });
+  $('ex').innerHTML = html + '</optgroup>';
+}
+$('ex').addEventListener('change', e => {
+  const x = EX[e.target.value]; e.target.value = ''; if (!x) return; stopAnim();
+  if (x.v.length === 2) { S.mode = 'complex'; [S.a, S.b] = x.v; sync(); } else { S.mode = 'matrix'; [S.a, S.b, S.c, S.d] = x.v; }
+  render(); save();
+});
+
+/* drag the tips of the arrows in the image */
+{
+  let drag = 0;
+  const pos = e => { const r = ci.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const hit = ([x, y]) => {
+    if (!geo) return 0;
+    const d1 = Math.hypot(x - geo.A[0], y - geo.A[1]), d2 = Math.hypot(x - geo.B[0], y - geo.B[1]);
+    if (Math.min(d1, d2) > 22) return 0; return d2 < d1 ? 2 : 1;
+  };
+  const apply = ([px, py]) => {
+    const x = clamp(r2((px - Wi / 2) / geo.k)), y = clamp(r2((Wi / 2 - py) / geo.k));
+    if (drag === 1) { S.a = x; S.b = y; }
+    else if (S.mode === 'complex') { S.a = y; S.b = clamp(-x); }
+    else { S.c = x; S.d = y; }
+    sync(); render();
+  };
+  ci.addEventListener('pointerdown', e => { const p = pos(e); drag = hit(p); if (!drag) return; if (raf) stopAnim(); ci.setPointerCapture(e.pointerId); ci.style.cursor = 'grabbing'; apply(p); e.preventDefault(); });
+  ci.addEventListener('pointermove', e => { const p = pos(e); if (drag) apply(p); else ci.style.cursor = hit(p) ? 'grab' : 'default'; });
+  const end = () => { if (drag) save(); drag = 0; ci.style.cursor = 'default'; };
+  ci.addEventListener('pointerup', end); ci.addEventListener('pointercancel', end);
+}
+
+/* sizing and theme */
+const resize = () => {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  Ws = Math.round($('fs').getBoundingClientRect().width - 2); Wi = Math.round($('fi').getBoundingClientRect().width - 2);
+  cs.width = cs.height = Math.round(Ws * dpr); ci.width = ci.height = Math.round(Wi * dpr);
+  render();
+};
+const ro = new ResizeObserver(resize); ro.observe($('fs')); ro.observe($('fi'));
+const retheme = () => { readColors(); render(); };
+new MutationObserver(retheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors(); render();
+if (document.fonts) document.fonts.ready.then(render);
+}
+</script>
+</body>
+</html>
