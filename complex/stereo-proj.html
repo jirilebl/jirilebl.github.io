@@ -109,11 +109,11 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;
     <div>
       <h2><label for="fam">Also show</label></h2>
       <select id="fam">
-        <option value="none">Only the point</option>
+        <option value="none" selected>Only the point</option>
         <option value="lat">Circles |z| = r: latitude circles</option>
         <option value="mer">Rays from 0: meridians</option>
         <option value="grid">Lines Re z, Im z = constant</option>
-        <option value="circ" selected>A circle around z</option>
+        <option value="circ">A circle around z</option>
         <option value="line">A line through z</option>
       </select>
       <div class="ctl" id="radrow" style="margin-top:8px"><label for="rad">Radius <b id="radv"></b></label><input type="range" id="rad" min="5" max="300" value="60"></div>
@@ -297,7 +297,7 @@ const seg3 = (a, b, n) => { const out = []; for (let k = 0; k <= n; k++) out.pus
 let handles = null;
 
 /* ======== state ======== */
-const S = {zx: 1.5, zy: 1, fam: 'circ', rad: 0.6, ang: 30, rays: true, L: 2.5};
+const S = {zx: 1.5, zy: 1, fam: 'none', rad: 0.6, ang: 30, rays: true, L: 2.5};
 const CAM0 = {az: -1.02, el: 0.42, dist: 9}, cam = {...CAM0}, FOV = 0.6;
 const KEY = 'stereographic-projection-v1';
 try {
