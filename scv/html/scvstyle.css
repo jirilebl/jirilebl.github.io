@@ -904,3 +904,11 @@ cite                 { font-style: normal; }
 .ltx_page_nav a + a {
   margin-left: 1em;
 }
+
+/* do softer white/black, but only on screen */
+@media screen {
+  html {
+	background-color: #F4F4F5;
+	color: #1F2328;
+  }
+}
