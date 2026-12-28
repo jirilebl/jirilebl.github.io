@@ -5,25 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sierpinski Triangle via a Chaos Game</title>
 <style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #0d1318);
+    --ink: light-dark(#1d1d1f, #e4ebf1);
+    --mute: light-dark(#444, #97a6b4);
+    --paper: light-dark(#fff, #0a1014);
+    --edge: light-dark(#b9bcc2, #263441);
+    --btn: light-dark(#fff, #121a21);
+    --btn-hover: light-dark(#eef2f8, #1c2833);
+    --btn-edge: light-dark(#9aa0a8, #3a4c5c);
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 16px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #f4f5f7;
-    color: #1d1d1f;
+    background: var(--bg);
+    color: var(--ink);
   }
   .wrap { max-width: 920px; margin: 0 auto; }
   h1 { font-size: 1.2rem; margin: 0 0 4px; }
-  #status { margin: 0 0 10px; color: #444; min-height: 1.4em; }
+  #status { margin: 0 0 10px; color: var(--mute); min-height: 1.4em; }
 
   .stage {
     position: relative;
     width: min(100%, max(320px, calc((100vh - 240px) * 1.5)));
     aspect-ratio: 3 / 2;
     margin: 0 auto;
-    background: #fff;
-    border: 1px solid #b9bcc2;
+    background: var(--paper);
+    color: light-dark(#000, #e4ebf1);   /* the three vertices, drawn on the canvas */
+    border: 1px solid var(--edge);
     border-radius: 6px;
     cursor: crosshair;
     overflow: hidden;
@@ -46,15 +60,15 @@
   button {
     font: inherit; font-size: 0.95rem;
     padding: 6px 14px;
-    border: 1px solid #9aa0a8; border-radius: 5px;
-    background: #fff; color: inherit; cursor: pointer;
+    border: 1px solid var(--btn-edge); border-radius: 5px;
+    background: var(--btn); color: inherit; cursor: pointer;
   }
-  button:hover:not(:disabled) { background: #eef2f8; }
+  button:hover:not(:disabled) { background: var(--btn-hover); }
   button:disabled { opacity: 0.45; cursor: default; }
   button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; min-width: 7.5em; }
   button.primary:hover:not(:disabled) { background: #1a5fd0; }
   .check { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; margin-left: 6px; }
-  #count { margin-left: auto; font-variant-numeric: tabular-nums; color: #444; font-size: 0.95rem; }
+  #count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--mute); font-size: 0.95rem; }
 
   @media (max-width: 600px) {
     .controls { grid-template-columns: 1fr; }
@@ -96,11 +110,11 @@
 <script>
 (() => {
   // ---------- settings ----------
-  const VERTEX_R = 5;          // radius of the three black points (CSS px)
+  const VERTEX_R = 5;          // radius of the three vertices (CSS px)
   const START_R  = 3;          // radius of the blue starting point
   const DOT_R    = 1.6;        // radius of each new blue dot
   const BLUE     = '#1f6feb';
-  const HILITE   = '#f08c00';  // ring around the randomly chosen black point
+  const HILITE   = '#f08c00';  // ring around the randomly chosen vertex
   const SLIDE    = 0.35;       // fraction of the animation spent sliding to the new spot
   const ITER_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75,
     100, 125, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1250, 1500, 2000, 2500,
@@ -111,10 +125,11 @@
   const $ = id => document.getElementById(id);
   const stage = $('stage'), dotsCv = $('dots'), fxCv = $('fx');
   const dctx = dotsCv.getContext('2d');   // permanent layer: blue dots
-  const fctx = fxCv.getContext('2d');     // overlay: black points + animations
+  const fctx = fxCv.getContext('2d');     // overlay: vertices + animations
   const itersIn = $('iters'), delayIn = $('delay');
   const runBtn = $('runBtn'), stepBtn = $('stepBtn'), clearBtn = $('clearBtn'), resetBtn = $('resetBtn');
   const showLines = $('showLines'), statusEl = $('status'), countEl = $('count');
+  const stageStyle = getComputedStyle(stage);   // live, so it follows light/dark changes
 
   itersIn.max = ITER_CHOICES.length - 1;
   itersIn.value = ITER_CHOICES.indexOf(DEFAULT_ITERS);
@@ -122,7 +137,7 @@
   // ---------- state ----------
   // Points are stored as fractions of the box's width/height, so resizing the window is harmless.
   let W = 0, H = 0;
-  let vertices = [];     // the three black points
+  let vertices = [];     // the three vertices
   let start = null;      // the blue starting point
   let points = [];       // every blue dot produced by the iteration
   let current = null;    // the most recent blue dot
@@ -191,11 +206,11 @@
       const t = Math.max(u, 0);
 
       if (!e.from) {               // a point just placed by a click: one pulse
-        ring(fctx, e.at, 4 + 16 * easeOut(t), e.color, 2, 1 - t);
+        ring(fctx, e.at, 4 + 16 * easeOut(t), e.color || stageStyle.color, 2, 1 - t);
         continue;
       }
 
-      if (showLines.checked) {     // dashed line from the last blue dot to the chosen black point
+      if (showLines.checked) {     // dashed line from the last blue dot to the chosen vertex
         const [x0, y0] = px(e.from), [x1, y1] = px(e.vertex);
         fctx.save();
         fctx.globalAlpha = 0.6 * (1 - t);
@@ -226,7 +241,7 @@
     }
     effects = alive;
 
-    fctx.fillStyle = '#000';       // black points stay on top of everything
+    fctx.fillStyle = stageStyle.color;   // vertices stay on top of everything
     for (const v of vertices) fillDot(fctx, v, VERTEX_R);
   }
 
@@ -284,9 +299,9 @@
     $('delayVal').textContent = d === 0 ? 'as fast as possible' : (d / 1000).toFixed(2) + ' s';
 
     let msg;
-    if (vertices.length < 3) msg = `Click in the box to place black point ${vertices.length + 1} of 3.`;
+    if (vertices.length < 3) msg = `Click in the box to place vertex ${vertices.length + 1} of 3.`;
     else if (!start)         msg = 'Click to place the blue starting point.';
-    else if (running)        msg = 'Running: each step picks one of the black points at random and moves halfway toward it.';
+    else if (running)        msg = 'Running: each step picks one of the vertices at random and moves halfway toward it.';
     else if (doneThisRun >= target) msg = `Done. Press “Run again” to add ${target.toLocaleString()} more.`;
     else                     msg = 'Paused.';
     statusEl.textContent = msg;
@@ -312,7 +327,7 @@
 
     if (vertices.length < 3) {
       vertices.push(p);
-      effects.push({ at: p, color: '#000', t0: now, dur: 600 });
+      effects.push({ at: p, t0: now, dur: 600 });
     } else {
       start = current = p;
       dctx.fillStyle = BLUE;
@@ -343,7 +358,7 @@
     updateUI();
   });
 
-  clearBtn.addEventListener('click', () => {   // keep the black points, choose a new start
+  clearBtn.addEventListener('click', () => {   // keep the vertices, choose a new start
     running = false;
     start = current = null;
     points = [];
