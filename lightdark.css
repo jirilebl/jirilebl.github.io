@@ -1,0 +1,18 @@
+/* Light/dark mode for index.html, using the same mechanism and colors as the
+ * demo pages.  Load after basicstyle.css and bookpages.css, it only overrides
+ * the colors set there. */
+:root {color-scheme:light dark;}
+:root[data-theme=light] {color-scheme:light;}
+:root[data-theme=dark] {color-scheme:dark;}
+
+@media screen {
+ body, div.thebody {
+  background-color:light-dark(#ffffff,#0d1318);
+  color:light-dark(#13202c,#e4ebf1);
+ }
+ /* light link colors are those of basicstyle.css */
+ a:link {color:light-dark(#900b09,#ff9a8a);}
+ a:visited {color:light-dark(#500805,#d9a79f);}
+ a:hover {color:light-dark(#ff0000,#ffc9c0);}
+ a:active {color:light-dark(#ff0000,#ffc9c0);}
+}
